@@ -144,6 +144,14 @@ app_license = "mit"
 # 		"on_trash": "method"
 # 	}
 # }
+doc_events = {
+    "Contact": {
+        "on_update": "rental_management.rental_management.contact.contact_sync",
+    },
+    "Google Contacts":{
+        "validate":"rental_management.rental_management.contact.validate_is_default"
+        }
+}
 
 # Scheduled Tasks
 # ---------------
@@ -242,3 +250,11 @@ app_license = "mit"
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
 
+fixtures = [{
+    "dt": "Custom Field",
+    "filters": [
+		["name", "in", [
+        'Google Contacts-custom_is_default',
+          ]]
+	]
+}]
