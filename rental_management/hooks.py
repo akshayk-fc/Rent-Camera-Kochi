@@ -44,7 +44,9 @@ app_license = "mit"
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {"Customer" : "public/js/customer.js"}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_list_js = {"Customer" : "public/js/customer_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -144,14 +146,14 @@ app_license = "mit"
 # 		"on_trash": "method"
 # 	}
 # }
-doc_events = {
-    "Contact": {
-        "on_update": "rental_management.rental_management.contact.contact_sync",
-    },
-    "Google Contacts":{
-        "validate":"rental_management.rental_management.contact.validate_is_default"
-        }
-}
+# doc_events = {
+#     "Contact": {
+#         "on_update": "rental_management.rental_management.contact.contact_sync",
+#     },
+#     "Google Contacts":{
+#         "validate":"rental_management.rental_management.contact.validate_is_default"
+#         }
+# }
 
 # Scheduled Tasks
 # ---------------
@@ -255,6 +257,10 @@ fixtures = [{
     "filters": [
 		["name", "in", [
         'Google Contacts-custom_is_default',
+        'Customer-custom_otp',
+        'Customer-custom_verify_otp',
+        'Customer-custom_send_otp'
+
           ]]
 	]
 }]
