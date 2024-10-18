@@ -15,3 +15,4 @@ def validate_enable(doc, method=None):
     if doc.enable:
         if frappe.db.exists('Google Contacts', {'enable': 1, 'name': ['!=', doc.name]}):
             frappe.throw('Enabled Google Contact Already Exists')
+
