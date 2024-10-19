@@ -3,6 +3,8 @@ from frappe import _
 from frappe.integrations.google_oauth import GoogleOAuth
 from frappe.model.document import Document
 from frappe.integrations.doctype.google_contacts.google_contacts import sync
+from frappe.integrations.doctype.google_contacts.google_contacts import sync_contacts_from_google_contacts
+
 
 @frappe.whitelist()
 def contact_sync(doc, method=None):
