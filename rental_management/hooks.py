@@ -8,6 +8,7 @@ app_license = "mit"
 # Apps
 # ------------------
 
+
 # required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
@@ -146,6 +147,7 @@ app_license = "mit"
 # }
 doc_events = {
     "Contact": {
+        "validate":"rental_management.rental_management.contact.validate_contact_name",
         "on_update": "rental_management.rental_management.contact.contact_sync",
     },
     "Google Contacts":{
@@ -249,6 +251,8 @@ doc_events = {
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
+
+
 
 
 
