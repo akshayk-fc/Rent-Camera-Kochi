@@ -21,3 +21,4 @@ def validate_enable(doc, method=None):
 def validate_contact_name(doc,method=None):
     if not doc.first_name:
         doc.first_name=doc.full_name or doc.name
+        
