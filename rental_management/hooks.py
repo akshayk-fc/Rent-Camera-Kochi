@@ -146,10 +146,11 @@ doctype_list_js = {"Customer" : "public/js/customer_list.js"}
 # }
 doc_events = {
     "Contact": {
+        "validate":"rental_management.rental_management.contact.validate_contact_name",
         "on_update": "rental_management.rental_management.contact.contact_sync",
     },
     "Google Contacts":{
-        "validate":"rental_management.rental_management.contact.validate_is_default"
+        "validate":"rental_management.rental_management.contact.validate_enable"
         }
 }
 
