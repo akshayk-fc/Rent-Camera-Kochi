@@ -7,7 +7,9 @@ app_license = "mit"
 
 # Apps
 # ------------------
-
+api = [
+    {"endpoint": "/api/price-list", "function": "rental_management.web_api.items.get_price_lists"}
+]
 # required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
@@ -149,6 +151,11 @@ doc_events = {
         "validate":"rental_management.rental_management.contact.validate_contact_name",
         "on_update": "rental_management.rental_management.contact.contact_sync",
     },
+
+    "Item": {
+        "on_update": "rental_management.web_api.items.get_item_list",  # Ensure correct method path here
+    },
+
     "Google Contacts":{
         "validate":"rental_management.rental_management.contact.validate_enable"
         }
@@ -186,6 +193,11 @@ doc_events = {
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "rental_management.event.get_events"
 # }
+override_whitelisted_methods = {
+    "rental_app.api.item_group.get_item_groups": "rental_management.web_api.items.get_item_groups",
+    'GET /api/item-list': 'rental_management.web_api.items.get_item_list',
+}
+
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
@@ -265,3 +277,5 @@ fixtures = [{
           ]]
 	]
 }]
+
+website_route_rules = [{'from_route': '/dashboard/<path:app_path>', 'to_route': 'dashboard'},]
