@@ -1,35 +1,55 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import './App.css'
+import React, { useState } from "react";
+// import './App.css'
 import { FrappeProvider } from 'frappe-react-sdk'
+import SideNav from "./component/Sidenav/SideNav";
+import CameraList from "./component/CameraList/CameraList";
+import CardList from "./component/CardList";
+import Header from "./component/Header/Header";
+import RentalCart from "./component/RentalCart/RentalCart";
 function App() {
-  const [count, setCount] = useState(0)
-
+	const [activeComponent, setActiveComponent] = useState("cameraList");
+	const [isComponentSidenavVisible, setIsComponentSidenavVisible] = useState(true);
+	const toggleComponentSidenav = () => {
+	  setIsComponentSidenavVisible(prevState => !prevState); // Toggle the current visibility state
+	};
+  
+	const handleTabChange = (tab) => {
+	  setActiveComponent(tab === "return" ? "cardList" : "cameraList");
+	};
   return (
 	<div className="App">
+		
 	  <FrappeProvider>
-		<div>
-	  <div>
-		<a href="https://vitejs.dev" target="_blank">
-		  <img src="/vite.svg" className="logo" alt="Vite logo" />
-		</a>
-		<a href="https://reactjs.org" target="_blank">
-		  <img src={reactLogo} className="logo react" alt="React logo" />
-		</a>
-	  </div>
-	  <h1>Vite + React + Frappe</h1>
-	  <div className="card">
-		<button onClick={() => setCount((count) => count + 1)}>
-		  count is {count}
-		</button>
-		<p>
-		  Edit <code>src/App.jsx</code> and save to test HMR
-		</p>
-	  </div>
-	  <p className="read-the-docs">
-		Click on the Vite and React logos to learn more
-	  </p>
-	  </div>
+	  <div className="App grid gap-2 grid-rows-[auto,1fr] min-h-screen">
+     
+	 <div className="w-full mb-2">
+	 <Header onButtonClick={toggleComponentSidenav}/>
+	 </div>
+
+	 <div className="grid w-full relative grid-cols-12 gap-2">
+	   <div className="col-span-12 sm:col-span-3">
+	   {isComponentSidenavVisible &&  <SideNav onTabChange={handleTabChange} />}
+	   </div>
+
+	   <div
+		 className={`${
+		   activeComponent === "cameraList"
+			 ? "col-span-12 sm:col-span-6"
+			 : "col-span-12 sm:col-span-9"
+		 }`}
+	   >
+		 {activeComponent === "cameraList" ? <CameraList /> : <CardList />}
+	   </div>
+
+	   {/* Rental Cart */}
+	   {activeComponent === "cameraList" && (
+		 <div className="col-span-12 sm:col-span-3">
+		   <RentalCart />
+		 </div>
+	   )}
+	 </div>
+   </div>
+
 	  </FrappeProvider>
 	</div>
   )

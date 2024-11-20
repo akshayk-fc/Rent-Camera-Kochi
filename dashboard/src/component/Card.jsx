@@ -1,0 +1,73 @@
+import React, { useState } from 'react';
+import { UserIcon, CalendarIcon } from '@heroicons/react/24/outline';
+import ReturnOrderPopup from './ReturnOrderPopup/ReturnOrderPopup'; // Import the modal
+
+const Card = ({ id, customer, date, price, advanceAmount, brand, model, status }) => {
+  const [modalOpen, setModalOpen] = useState(false); // State to control modal visibility
+  const balanceAmount = price - advanceAmount;
+
+  return (
+    <div className="border border-gray-500 w-full min-h-[251px] max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
+      {/* Header Section */}
+      <div className="flex justify-between items-center p-2">
+        <p className="text-gray-600 font-semibold text-base">ID{id}</p>
+        <button
+          className={`px-3 py-0.25 text-white text-xs rounded-lg ${
+            status === 'Active'
+              ? 'bg-green-500 '
+              : status === 'Overdue'
+              ? 'bg-red-500 '
+              : status === 'Due Today'
+              ? 'bg-orange-500 '
+              : status === 'Due Tomorrow'
+              ? 'bg-blue-500'
+              : status === 'Partially Returned'
+              ? 'bg-gray-900 '
+              : 'bg-gray-500'
+          }`}
+        >
+          {status}
+        </button>
+      </div>
+      <div className="flex-grow p-2 font-barlow ">
+        <p className="font-semibold mt-1 mb-1">
+          {brand}
+          <span className="text-gray-400"> {model}</span>
+        </p>
+        <div className="flex items-center">
+          <UserIcon className="w-5 h-5 text-yellow-600 mr-3" />
+          <h2 className="text-lg font-semibold">{customer}</h2>
+        </div>
+        <div className="flex items-center mb-2">
+          <CalendarIcon className="w-5 h-5 text-yellow-600 mr-3" />
+          <h3 className="text-lg">{date}</h3>
+        </div>
+        <div className="flex justify-between ">
+          <p className="font-semibold">Total Agreement</p>
+          <p className="mr-3 text-gray-600">Rs {price}</p>
+        </div>
+        <div className="flex justify-between ">
+          <p className="font-semibold text-base">Advance Amount</p>
+          <p className="mr-3 text-gray-600">Rs {advanceAmount}</p>
+        </div>
+        <div className="flex justify-between mb-2">
+          <p className="font-semibold">Balance Amount</p>
+          <p className="mr-3 text-gray-600">Rs {balanceAmount}</p>
+        </div>
+      </div>
+      <div>
+        <button
+          onClick={() => setModalOpen(true)} // Open the popup when clicked
+          className="w-full bg-yellow-500 text-black rounded-b-lg mt-auto"
+        >
+          RETURN PROCESS
+        </button>
+
+        {/* Render the ReturnOrderPopup and pass the necessary props */}
+        <ReturnOrderPopup show={modalOpen} onClose={() => setModalOpen(false)} />
+      </div>
+    </div>
+  );
+};
+
+export default Card;
