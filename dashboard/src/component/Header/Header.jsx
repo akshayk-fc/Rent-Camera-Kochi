@@ -1,0 +1,163 @@
+import React, { useState } from "react";
+import { FaSearch, FaBars } from "react-icons/fa";
+import { PiCaretDownBold } from "react-icons/pi";
+import headerprofile from "../../assets/images/header/header-profile-pic.png";
+import cameralogo from "../../assets/images/header/camera_logo.png";
+
+function Header({ onButtonClick }) {
+  const navItems = {
+    SHOP: ["Category 1", "Category 2", "Category 3"],
+    RENT: ["Rental 1", "Rental 2", "Rental 3"],
+    CUSTOMISE: ["Option 1", "Option 2", "Option 3"],
+    BRANDS: ["Brand 1", "Brand 2", "Brand 3"],
+  };
+
+  const [isNavbarVisible, setIsNavbarVisible] = useState(false);
+
+  const toggleNavbar = () => setIsNavbarVisible(!isNavbarVisible);
+
+  // Non-Dropdown Nav Items
+  const additionalNavItems = ["OUR COLLECTIONS", "SALE", "OUR SERVICES", "CONTACT US"];
+
+  return (
+    <header className="w-full">
+      {/* Top Navbar */}
+      <div className="bg-yellow-400 p-2 flex items-center justify-between w-full">
+        {/* Logo */}
+        <div className="flex items-center">
+          <img
+            src={cameralogo}
+            alt="Logo"
+            className="h-12 w-auto"
+          />
+        </div>
+
+        {/* Search Bar (Visible on medium and larger screens) */}
+        <div className="hidden md:flex items-center border rounded-md w-1/2">
+          <input
+            type="text"
+            placeholder="Search..."
+            className="w-full p-2 text-gray-700"
+          />
+          <div className="bg-black text-white p-3 h-10">
+            <FaSearch />
+          </div>
+        </div>
+
+        {/* FAQ and Profile (For larger screens) */}
+        <span className="hidden md:inline text-black font-semibold text-lg">
+          FAQ?
+        </span>
+        <img
+          src={headerprofile}
+          alt="Profile"
+          className="h-10 w-10 rounded-full"
+        />
+      </div>
+
+      {/* Mobile Search Bar */}
+      <div className="flex md:hidden p-2 items-center bg-yellow-400">
+        <div className="flex items-center border rounded-md w-full">
+          <input
+            type="text"
+            placeholder="Search..."
+            className="w-full p-2 text-gray-700"
+          />
+          <div className="bg-black text-white p-3 h-10">
+            <FaSearch />
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Navbar */}
+      <div className="bg-black text-white p-3 flex justify-between md:justify-center items-center">
+        {/* Hamburger Menu (Visible on small screens) */}
+        <a
+              href="#home"
+              className="block py-1 px-2 hover:bg-gray-200 hover:text-black"
+              onClick={onButtonClick}>
+              HOME
+            </a>
+        <FaBars
+          className="md:hidden cursor-pointer text-lg"
+          onClick={toggleNavbar}
+        />
+
+        {/* Nav Items (Visible on medium and larger screens) */}
+        <ul className="hidden md:flex space-x-4">
+          {Object.keys(navItems).map((item, index) => (
+            <li key={index} className="group relative list-none">
+              <a href="#" className="flex items-center space-x-1 text-white">
+                <span>{item}</span>
+                <PiCaretDownBold className="group-hover:rotate-180 transition-transform" />
+              </a>
+              <ul className="absolute hidden group-hover:block bg-black text-white mt-2 w-40 shadow-lg rounded z-50">
+                {navItems[item].map((dropdownItem, idx) => (
+                  <li
+                    key={idx}
+                    className="px-4 py-2 hover:bg-gray-200 hover:text-black"
+                  >
+                    <a href="#">{dropdownItem}</a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+
+          {/* Non-Dropdown Items */}
+          {additionalNavItems.map((item, index) => (
+            <li key={index} className="list-none">
+              <a
+                href={`#${item.replace(/\s+/g, "").toLowerCase()}`}
+                className="text-white hover:text-yellow-500 no-underline"
+              >
+                {item}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Mobile Navbar Menu (Collapsible) */}
+      {isNavbarVisible && (
+        <div className="md:hidden bg-black text-white p-3">
+          {Object.keys(navItems).map((item, index) => (
+            <details key={index} className="w-full">
+              <summary className="flex justify-between cursor-pointer px-2 py-1">
+                {item}
+                <PiCaretDownBold />
+              </summary>
+              <ul className="pl-4 mt-1">
+                {navItems[item].map((dropdownItem, idx) => (
+                  <li
+                    key={idx}
+                    className="py-1 hover:bg-gray-200 hover:text-black"
+                  >
+                    <a href="#" className="block">
+                      {dropdownItem}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+
+          {/* Non-Dropdown Items for Mobile */}
+          <div className="mt-3">
+            {additionalNavItems.map((item, index) => (
+              <a
+                key={index}
+                href={`#${item.replace(/\s+/g, "").toLowerCase()}`}
+                className="block py-1 px-2 hover:bg-gray-200 hover:text-black"
+              >
+                {item}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
+
+export default Header;
