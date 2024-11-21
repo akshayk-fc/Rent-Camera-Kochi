@@ -15,9 +15,9 @@ const SideNav = ({ onTabChange }) => {
 
   return (
     <div>
-      <div className="p-5 w-full  border-r border-gray-300 text-sm">
+      <div className="px-5 py-1 max-full  border-r border-gray-300 text-sm">
         {/* Tab buttons */}
-        <div className="flex flex-wrap mb-4 gap-2">
+        <div className="flex flex-wrap mb-4 gap-1">
           <button
             className={`flex-1 px-4 py-2 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
               activeTab === "rental" ? "bg-yellow-400 text-white border-none" : "bg-white text-black"
@@ -60,7 +60,7 @@ const SideNav = ({ onTabChange }) => {
                 </div>
 
                 <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
-                  <label htmlFor="pickup" className="text-gray-700 bg-yellow-400 px-4 py-3 w-full rounded-lg ">
+                  <label htmlFor="pickup" className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px]  rounded-lg ">
                     PICKUP
                   </label>
                   <DatePicker
@@ -73,7 +73,7 @@ const SideNav = ({ onTabChange }) => {
                 </div> 
 
                 <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
-                  <label htmlFor="return" className="text-gray-700 bg-yellow-400 px-4 py-3 w-full rounded-lg ">
+                  <label htmlFor="return" className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg ">
                     RETURN
                   </label>
                   <DatePicker
@@ -86,7 +86,7 @@ const SideNav = ({ onTabChange }) => {
                 </div>
 
                 <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
-                  <label htmlFor="actualreturn" className="text-gray-700 bg-yellow-400 px-4 py-3 w-full rounded-lg">
+                  <label htmlFor="actualreturn" className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg">
                     ACTUAL RETURN
                   </label>
                   <DatePicker
@@ -155,7 +155,7 @@ const SideNav = ({ onTabChange }) => {
                   />
                 </div>
 
-                <button className="mt-2 px-2 w-full py-1 bg-yellow-400 text-grey rounded-lg hover:bg-yellow-500 rounded-md">
+                <button className="mt-2 px-2 w-full py-1 bg-yellow-400 text-grey rounded-lg hover:bg-yellow-500">
                   Apply Discount
                 </button>
               </div>
@@ -185,7 +185,7 @@ const SideNav = ({ onTabChange }) => {
                   Clear Filters
                 </button>
                 <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
-                  <label htmlFor="pickup" className="text-gray-700 bg-yellow-400 px-4 py-3 w-full rounded-lg ">
+                  <label htmlFor="pickup" className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg ">
                     PICKUP
                   </label>
                   <DatePicker
@@ -198,7 +198,7 @@ const SideNav = ({ onTabChange }) => {
                 </div>
 
                 <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
-                  <label htmlFor="return" className="text-gray-700 bg-yellow-400 px-4 py-3 w-full rounded-lg ">
+                  <label htmlFor="return" className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg ">
                     RETURN
                   </label>
                   <DatePicker
@@ -211,7 +211,7 @@ const SideNav = ({ onTabChange }) => {
                 </div>
 
                 <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
-                  <label htmlFor="actualreturn" className="text-gray-700 bg-yellow-400 px-4 py-3 w-full rounded-lg ">
+                  <label htmlFor="actualreturn" className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg ">
                     ACTUAL RETURN
                   </label>
                   <DatePicker

@@ -21,11 +21,11 @@ function App() {
 		
 	  <FrappeProvider>
 	  <div className="App grid gap-2 grid-rows-[auto,1fr] min-h-screen">
-     
-	 <div className="w-full mb-2">
+      <div className="w-full mb-2">
 	 <Header onButtonClick={toggleComponentSidenav}/>
 	 </div>
 
+	
 	 <div className="grid w-full relative grid-cols-12 gap-2">
 	   <div className="col-span-12 sm:col-span-3">
 	   {isComponentSidenavVisible &&  <SideNav onTabChange={handleTabChange} />}

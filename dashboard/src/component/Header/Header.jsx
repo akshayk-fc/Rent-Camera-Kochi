@@ -3,9 +3,11 @@ import { FaSearch, FaBars } from "react-icons/fa";
 import { PiCaretDownBold } from "react-icons/pi";
 import headerprofile from "../../assets/images/header/header-profile-pic.png";
 import cameralogo from "../../assets/images/header/camera_logo.png";
+// import { HiViewList } from "react-icons/hi";
 
 function Header({ onButtonClick }) {
   const navItems = {
+    // HOME:[],
     SHOP: ["Category 1", "Category 2", "Category 3"],
     RENT: ["Rental 1", "Rental 2", "Rental 3"],
     CUSTOMISE: ["Option 1", "Option 2", "Option 3"],
@@ -69,25 +71,25 @@ function Header({ onButtonClick }) {
         </div>
       </div>
 
-      {/* Bottom Navbar */}
-      <div className="bg-black text-white p-3 flex justify-between md:justify-center items-center">
-        {/* Hamburger Menu (Visible on small screens) */}
-        <a
-              href="#home"
-              className="block py-1 px-2 hover:bg-gray-200 hover:text-black"
-              onClick={onButtonClick}>
-              HOME
-            </a>
+      {/* <div className="bg-black text-white p-3 flex justify-between md:justify-center items-center">
+        
+      
         <FaBars
           className="md:hidden cursor-pointer text-lg"
           onClick={toggleNavbar}
         />
 
-        {/* Nav Items (Visible on medium and larger screens) */}
         <ul className="hidden md:flex space-x-4">
+          <li className="px-4 py-2 hover:bg-gray-200 hover:text-black"></li>
+           
+        <a
+              href="#home"
+              >
+              HOME
+            </a>
           {Object.keys(navItems).map((item, index) => (
             <li key={index} className="group relative list-none">
-              <a href="#" className="flex items-center space-x-1 text-white">
+              <a href="#" className="flex items-center space-x-3 text-white">
                 <span>{item}</span>
                 <PiCaretDownBold className="group-hover:rotate-180 transition-transform" />
               </a>
@@ -104,7 +106,6 @@ function Header({ onButtonClick }) {
             </li>
           ))}
 
-          {/* Non-Dropdown Items */}
           {additionalNavItems.map((item, index) => (
             <li key={index} className="list-none">
               <a
@@ -116,10 +117,10 @@ function Header({ onButtonClick }) {
             </li>
           ))}
         </ul>
-      </div>
+      </div> */}
 
-      {/* Mobile Navbar Menu (Collapsible) */}
-      {isNavbarVisible && (
+      
+      {/* {isNavbarVisible && (
         <div className="md:hidden bg-black text-white p-3">
           {Object.keys(navItems).map((item, index) => (
             <details key={index} className="w-full">
@@ -142,7 +143,7 @@ function Header({ onButtonClick }) {
             </details>
           ))}
 
-          {/* Non-Dropdown Items for Mobile */}
+          
           <div className="mt-3">
             {additionalNavItems.map((item, index) => (
               <a
@@ -155,7 +156,8 @@ function Header({ onButtonClick }) {
             ))}
           </div>
         </div>
-      )}
+      )} */}
+      
     </header>
   );
 }
