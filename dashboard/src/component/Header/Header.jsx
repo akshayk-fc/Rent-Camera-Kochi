@@ -70,8 +70,7 @@ function Header({ onButtonClick }) {
       </div>
 
       {/* Bottom Navbar */}
-      <div className="bg-black text-white p-3 flex justify-between md:justify-center items-center">
-        {/* Hamburger Menu (Visible on small screens) */}
+      {/* <div className="bg-black text-white p-3 flex justify-between md:justify-center items-center">
         <a
               href="#home"
               className="block py-1 px-2 hover:bg-gray-200 hover:text-black"
@@ -83,7 +82,6 @@ function Header({ onButtonClick }) {
           onClick={toggleNavbar}
         />
 
-        {/* Nav Items (Visible on medium and larger screens) */}
         <ul className="hidden md:flex space-x-4">
           {Object.keys(navItems).map((item, index) => (
             <li key={index} className="group relative list-none">
@@ -104,7 +102,6 @@ function Header({ onButtonClick }) {
             </li>
           ))}
 
-          {/* Non-Dropdown Items */}
           {additionalNavItems.map((item, index) => (
             <li key={index} className="list-none">
               <a
@@ -116,7 +113,7 @@ function Header({ onButtonClick }) {
             </li>
           ))}
         </ul>
-      </div>
+      </div> */}
 
       {/* Mobile Navbar Menu (Collapsible) */}
       {isNavbarVisible && (
