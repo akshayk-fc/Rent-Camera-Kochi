@@ -197,36 +197,59 @@ frappe.listview_settings['Customer'] = {
                     { label: __('Customer Name'), fieldname: 'customer_name', fieldtype: 'Data', reqd: 1 },
                     { label: __('Mobile Number'), fieldname: 'mobile_no', fieldtype: 'Data', reqd: 1 },
                     { label: __('OTP'), fieldname: 'otp', fieldtype: 'Data', hidden: 1 },
-                    { label: __('Verify OTP'), fieldname: 'otp_verified', fieldtype: 'Check', hidden: 1 },   {
+                    { label: __('Verify OTP'), fieldname: 'otp_verified', fieldtype: 'Check', hidden: 1 },   
+                    {
                         fieldtype: 'HTML',
                         fieldname: 'confirmation_message',
                         options: '<p>I hereby confirm that all the information provided is accurate and has been successfully verified.</p>',
                         hidden: 1
                     },
-                    { label: __('Save'), fieldname: 'save_details', fieldtype: 'Button', hidden: 1, click: function() {
-                        let data = dialog.get_values();
-                        if (!data.otp_verified) {
-                            frappe.msgprint(__('Please verify the OTP before saving.'));
-                            return;
-                        }
-                        frappe.call({
-                            method: "rental_management.rental_management.otp.customer_otp.handle_otp_and_customer",
-                            args: {
-                                mobile_no: data.mobile_no,
-                                customer_name: data.customer_name,
-                                otp_value: data.otp,  
-                                action: "save_customer"
-                            },
-                            callback: function(r) {
-                                if (r.message.success) {
-                                    frappe.msgprint(r.message.message);
-                                    dialog.hide();
-                                } else {
-                                    frappe.msgprint(r.message.message);
-                                }
+                    { 
+                        label: __('Save'), 
+                        fieldname: 'save_details', 
+                        fieldtype: 'Button', 
+                        hidden: 1, 
+                        click: function() {
+                            // Disable the Save button and hide it
+                            dialog.set_df_property('save_details', 'hidden', 1);
+                            dialog.set_df_property('save_details', 'disabled', 1);
+                        
+                            let data = dialog.get_values();
+                            if (!data.otp_verified) {
+                                frappe.msgprint(__('Please verify the OTP before saving.'));
+                                // Re-enable and show the Save button after 3 seconds
+                                setTimeout(() => {
+                                    dialog.set_df_property('save_details', 'hidden', 0);
+                                    dialog.set_df_property('save_details', 'disabled', 0);
+                                }, 3000);
+                                return;
                             }
-                        });
-                    }}
+                        
+                            frappe.call({
+                                method: "rental_management.rental_management.otp.customer_otp.handle_otp_and_customer",
+                                args: {
+                                    mobile_no: data.mobile_no,
+                                    customer_name: data.customer_name,
+                                    otp_value: data.otp,  
+                                    action: "save_customer"
+                                },
+                                callback: function(r) {
+                                    if (r.message.success) {
+                                        frappe.msgprint(r.message.message);
+                                        dialog.hide(); // Hide the dialog on successful save
+                                    } else {
+                                        frappe.msgprint(r.message.message);
+                                        // Re-enable and show the Save button after 3 seconds
+                                        setTimeout(() => {
+                                            dialog.set_df_property('save_details', 'hidden', 0);
+                                            dialog.set_df_property('save_details', 'disabled', 0);
+                                        }, 3000);
+                                    }
+                                }
+                            });
+                        }
+                    }
+                        
                 ],
                 primary_action_label: __('Send OTP'),
                 primary_action: function(data) {
@@ -247,7 +270,8 @@ frappe.listview_settings['Customer'] = {
                                 // Show OTP input fields
                                 dialog.set_df_property('otp', 'hidden', 0);
                                 dialog.set_df_property('otp_verified', 'hidden', 0);
-                                dialog.set_df_property('save_details', 'hidden', 0);
+                                dialog.set_df_property('save_details', 'hidden', 0, 'disabled', 1);
+                                
                                 dialog.refresh();
                             } else {
                                 frappe.msgprint(r.message.message);
@@ -262,3 +286,4 @@ frappe.listview_settings['Customer'] = {
         });
     }
 };
+
