@@ -3,7 +3,7 @@ import { ShoppingCartIcon } from '@heroicons/react/24/outline';
 
 const Rentlistview = ({ id, price, brand, model, status, data }) => { 
   return (
-    <div className="border border-gray-500 w-full min-h-[147px] max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500 font-barlow">
+    <div className="border border-gray-500 w-full min-w-[215px] min-h-[147px] bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500 font-barlow">
       {/* Header Section */}
       <div className="flex justify-between items-center p-2">
         <p className="text-gray-600 font-semibold text-base">ID {id}</p>

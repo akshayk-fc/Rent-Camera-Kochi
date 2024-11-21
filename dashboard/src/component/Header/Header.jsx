@@ -71,9 +71,14 @@ function Header({ onButtonClick }) {
         </div>
       </div>
 
+      {/* Bottom Navbar */}
       {/* <div className="bg-black text-white p-3 flex justify-between md:justify-center items-center">
-        
-      
+        <a
+              href="#home"
+              className="block py-1 px-2 hover:bg-gray-200 hover:text-black"
+              onClick={onButtonClick}>
+              HOME
+            </a>
         <FaBars
           className="md:hidden cursor-pointer text-lg"
           onClick={toggleNavbar}
