@@ -45,7 +45,6 @@ api = [
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-doctype_js = {"Customer" : "public/js/customer.js"}
 doctype_list_js = {"Customer" : "public/js/customer_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -193,10 +192,6 @@ doc_events = {
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "rental_management.event.get_events"
 # }
-override_whitelisted_methods = {
-    "rental_app.api.item_group.get_item_groups": "rental_management.web_api.items.get_item_groups",
-    'GET /api/item-list': 'rental_management.web_api.items.get_item_list',
-}
 
 #
 # each overriding function accepts a `data` argument;
@@ -267,13 +262,13 @@ fixtures = [{
     "dt": "Custom Field",
     "filters": [
 		["name", "in", [
-        'Google Contacts-custom_is_default',
         "Customer-custom_verify_otp",
         "Customer-custom_alternate_number",
         "OTP Verification-custom_alternate_phone",
         "OTP Verification-custom_alternate_otp",
         "Customer-custom_verify_alternate_otp",
         "Item-custom_show_in_rental_screen",
+        "Price List-custom_counter"
         
 
           ]]
