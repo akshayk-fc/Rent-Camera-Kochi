@@ -271,7 +271,8 @@ fixtures = [{
         "OTP Verification-custom_alternate_otp",
         "Customer-custom_verify_alternate_otp",
         "Price List-custom_counter",
-        "Item-custom_show_in_screen",
+
+        "Item-custom_show_in_rental_screen",
         
 
           ]]
