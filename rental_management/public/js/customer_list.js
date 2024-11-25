@@ -89,18 +89,15 @@ frappe.listview_settings['Customer'] = {
                             if (r.message.success) {
                                 frappe.msgprint(r.message.message);
 
-                                // Show OTP and Timer fields
                                 dialog.set_df_property('otp', 'hidden', 0);
                                 dialog.set_df_property('otp_timer', 'hidden', 0);
                                 dialog.set_df_property('otp_verified', 'hidden', 0);
                                 dialog.set_df_property('save_details', 'hidden', 0);
                                 dialog.set_df_property('save_details', 'disabled', 1);
 
-                                // Start OTP Timer
                                 let timerField = dialog.get_field('otp_timer');
-                                clearInterval(otpTimerInterval); // Clear any existing timer
-                                startOTPTimer(timerField); // Start a new timer
-
+                                clearInterval(otpTimerInterval); 
+                                startOTPTimer(timerField); 
                                 // Change the primary action to "Resend OTP"
                                 dialog.set_primary_action(__('Resend OTP'), function() {
                                     if (!data.customer_name || !data.mobile_no) {
@@ -117,8 +114,8 @@ frappe.listview_settings['Customer'] = {
                                         callback: function(r) {
                                             if (r.message.success) {
                                                 frappe.msgprint(r.message.message);
-                                                clearInterval(otpTimerInterval); // Clear the previous timer
-                                                startOTPTimer(timerField); // Restart the timer
+                                                clearInterval(otpTimerInterval); 
+                                                startOTPTimer(timerField); 
                                             } else {
                                                 frappe.msgprint(r.message.message);
                                             }

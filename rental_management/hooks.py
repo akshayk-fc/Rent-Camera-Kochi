@@ -192,6 +192,9 @@ doc_events = {
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "rental_management.event.get_events"
 # }
+override_whitelisted_methods = {
+    "frappe.desk.reportview.delete_items": "rental_management.rental_management.otp.customer_otp.custom_delete_items"
+}
 
 #
 # each overriding function accepts a `data` argument;
