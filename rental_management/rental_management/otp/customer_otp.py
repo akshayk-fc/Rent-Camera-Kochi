@@ -1,8 +1,11 @@
 import random
 import string
-import frappe
+import frappe 
+from frappe import _
 from frappe.utils import get_datetime, add_to_date, now_datetime
 from datetime import datetime
+from frappe.desk.reportview import delete_bulk as core_delete_bulk
+
 @frappe.whitelist()
 def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, action=None):
     try:
@@ -46,3 +49,38 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "OTP/Customer Handling Error")
         return {"success": False, "message": str(e)}
+
+# function to customize delete message in customer list
+@frappe.whitelist()
+def custom_delete_items():
+    """Custom delete function for selected items with a message for Customer doctype."""
+    import json
+
+    items = sorted(json.loads(frappe.form_dict.get("items")), reverse=True)
+    doctype = frappe.form_dict.get("doctype")
+
+    if doctype == "Customer":
+        # Custom logic for Customer doctype
+        undeleted_items = []
+        for name in items:
+            try:
+                frappe.delete_doc(doctype, name)
+                frappe.msgprint(
+                    _(f"Customer {name} deleted successfully"),
+                    title=_("Success"),
+                )
+                frappe.db.commit()
+            except Exception:
+                undeleted_items.append(name)
+                frappe.db.rollback()
+        if undeleted_items:
+            frappe.msgprint(
+                _(f"Failed to delete {len(undeleted_items)} customers: {', '.join(undeleted_items)}"),
+                title=_("Failed"),
+            )
+    else:
+        # For other doctypes, use the original logic
+        if len(items) > 10:
+            frappe.enqueue("frappe.desk.reportview.delete_bulk", doctype=doctype, items=items)
+        else:
+            core_delete_bulk(doctype, items)
