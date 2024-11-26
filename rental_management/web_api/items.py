@@ -98,10 +98,12 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
         page_size = int(page_size)
     except ValueError:
         page_size = 20  
+
     start = (page - 1) * page_size
     limit = page_size
     
-    filters = []
+    filters = ["i.custom_show_in_rental_screen = 1"]  # Filter for items with 'Show in Rental' checked
+    
     if category_id:
         filters.append(f"i.item_group = '{category_id}'")
     if brand_id:
@@ -109,7 +111,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
     if price_list_id:
         filters.append(f"ip.price_list = '{price_list_id}'")
 
-    where_clause = " AND ".join(filters) if filters else "1=1"
+    where_clause = " AND ".join(filters)
 
     query = f"""
         SELECT 
@@ -126,9 +128,12 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabPrice List` pl ON pl.name = ip.price_list
         WHERE 
             {where_clause}
+        ORDER BY 
+            i.item_name ASC  -- Sort alphabetically by item name
         LIMIT 
             {start}, {limit}
     """
+    
     print(f"Running query: {query}")
 
     items = frappe.db.sql(query, as_dict=True)
@@ -136,3 +141,4 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
     print(f"Query Result: {items}")
     
     return items
+
