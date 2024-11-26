@@ -66,7 +66,10 @@ const SideNav = ({ onTabChange }) => {
                   <DatePicker
                 selected={pickupDate}
                 onChange={(date) => setPickupDate(date)}
-                dateFormat="dd/MM/yyyy"
+                dateFormat="dd/MM/yyyy h:mm aa"
+                showTimeSelect
+    timeFormat="HH:mm"
+    timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
               />
@@ -79,7 +82,10 @@ const SideNav = ({ onTabChange }) => {
                   <DatePicker
                 selected={returnDate}
                 onChange={(date) => setReturnDate(date)}
-                dateFormat="dd/MM/yyyy"
+                dateFormat="dd/MM/yyyy h:mm aa"
+                showTimeSelect
+    timeFormat="HH:mm"
+    timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
               />
@@ -92,7 +98,10 @@ const SideNav = ({ onTabChange }) => {
                   <DatePicker
                 selected={actualReturnDate}
                 onChange={(date) => setActualReturnDate(date)}
-                dateFormat="dd/MM/yyyy"
+                dateFormat="dd/MM/yyyy h:mm aa"
+                showTimeSelect
+    timeFormat="HH:mm"
+    timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
               />
@@ -181,7 +190,7 @@ const SideNav = ({ onTabChange }) => {
                   
                   
                 </div>
-                <button className="mt-2 px-2 mb-2 w-full py-1 bg-yellow-400 text-grey rounded-xl hover:bg-yellow-500 rounded-md">
+                <button className="mt-2 px-2 mb-2 w-full py-1 bg-yellow-400 text-grey rounded-xl hover:bg-yellow-500">
                   Clear Filters
                 </button>
                 <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
@@ -191,7 +200,10 @@ const SideNav = ({ onTabChange }) => {
                   <DatePicker
                 selected={extendpickupDate}
                 onChange={(date) => setExtendPickupDate(date)}
-                dateFormat="dd/MM/yyyy"
+                dateFormat="dd/MM/yyyy h:mm aa"
+                showTimeSelect
+    timeFormat="HH:mm"
+    timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
               />
@@ -204,7 +216,10 @@ const SideNav = ({ onTabChange }) => {
                   <DatePicker
                 selected={extendreturnDate}
                 onChange={(date) => setExtendReturnDate(date)}
-                dateFormat="dd/MM/yyyy"
+                dateFormat="dd/MM/yyyy h:mm aa"
+                showTimeSelect
+    timeFormat="HH:mm"
+    timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
               />
@@ -217,7 +232,10 @@ const SideNav = ({ onTabChange }) => {
                   <DatePicker
                 selected={extendactualReturnDate}
                 onChange={(date) => setExtendActualReturnDate(date)}
-                dateFormat="dd/MM/yyyy"
+                dateFormat="dd/MM/yyyy h:mm aa"
+                showTimeSelect
+    timeFormat="HH:mm"
+    timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
               />
