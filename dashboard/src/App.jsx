@@ -9,6 +9,8 @@ import RentalCart from "./component/RentalCart/RentalCart";
 function App() {
 	const [activeComponent, setActiveComponent] = useState("cameraList");
 	const [isComponentSidenavVisible, setIsComponentSidenavVisible] = useState(true);
+	const [selectedCategory, setSelectedCategory] = useState(""); 
+  	const [selectedBrands, setSelectedBrands] = useState("");
 	const toggleComponentSidenav = () => {
 	  setIsComponentSidenavVisible(prevState => !prevState); // Toggle the current visibility state
 	};
@@ -28,7 +30,18 @@ function App() {
 	
 	 <div className="grid w-full relative grid-cols-12 gap-2">
 	   <div className="col-span-12 sm:col-span-3">
-	   {isComponentSidenavVisible &&  <SideNav onTabChange={handleTabChange} />}
+	   {isComponentSidenavVisible &&  
+	   		<SideNav
+				onFiltersChange={(category, brand) => {
+					setSelectedCategory(category);
+					setSelectedBrands(brand);
+				}}
+				onTabChange={handleTabChange}
+				selectedCategory={selectedCategory} 
+				setSelectedCategory={setSelectedCategory}
+				selectedBrands={selectedBrands}
+				setSelectedBrands={setSelectedBrands}
+			/>}
 	   </div>
 
 	   <div
@@ -38,7 +51,11 @@ function App() {
 			 : "col-span-12 sm:col-span-9"
 		 }`}
 	   >
-		 {activeComponent === "cameraList" ? <CameraList /> : <CardList />}
+		 {activeComponent === "cameraList" ? 
+		 	<CameraList 
+		 		selectedCategory={selectedCategory} 
+				selectedBrands={selectedBrands} 
+			/> : <CardList />}
 	   </div>
 
 	   {/* Rental Cart */}
