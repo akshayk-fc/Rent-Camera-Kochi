@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { getCameraList } from "../../services/api.jsx";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
 import CartModal from "../CartModal/CartModal.jsx";
 import { LuShoppingCart } from "react-icons/lu";
@@ -6,112 +7,14 @@ import { IoMdAdd, IoMdRemove, IoIosArrowDown } from "react-icons/io";
 import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import { HiViewList } from "react-icons/hi";
 import canonImage from "../../assets/images/canon.png";
-import nikonImage from "../../assets/images/nikon.png";
-import sonyImage from "../../assets/images/sony.png";
-import goproImage from "../../assets/images/gopro.png";
-// import Rentlistview from '../Rentlistview';
 import Rentlist from "../RentList.jsx";
 
 
 const CameraList = () => {
-  const cameras = [
-    {
-      id: 1,
-      brand: "Canon",
-      name: "5D Mark III Body",
-      status: "Available",
-      price: 2000,
-      image: canonImage,
-    },
-    {
-      id: 2,
-      brand: "Nikon",
-      name: "5D Mark III Body",
-      status: "Reserved",
-      price: 1400,
-      image: nikonImage,
-    },
-    {
-      id: 3,
-      brand: "Sony",
-      name: "a76 V",
-      status: "Rented",
-      price: 2000,
-      image: sonyImage,
-    },
-    {
-      id: 4,
-      brand: "GoPro",
-      name: "HERO09 Black",
-      status: "Reserved",
-      price: 2000,
-      image: goproImage,
-    },
-    {
-      id: 1,
-      brand: "Canon",
-      name: "5D Mark III Body",
-      status: "Available",
-      price: 2000,
-      image: canonImage,
-    },
-    {
-      id: 2,
-      brand: "Nikon",
-      name: "5D Mark III Body",
-      status: "Reserved",
-      price: 1400,
-      image: nikonImage,
-    },
-    {
-      id: 3,
-      brand: "Sony",
-      name: "a76 V",
-      status: "Rented",
-      price: 2000,
-      image: sonyImage,
-    },
-    {
-      id: 4,
-      brand: "GoPro",
-      name: "HERO09 Black",
-      status: "Reserved",
-      price: 2000,
-      image: goproImage,
-    },
-    {
-      id: 1,
-      brand: "Canon",
-      name: "5D Mark III Body",
-      status: "Available",
-      price: 2000,
-      image: canonImage,
-    },
-    {
-      id: 2,
-      brand: "Nikon",
-      name: "5D Mark III Body",
-      status: "Reserved",
-      price: 1400,
-      image: nikonImage,
-    },
-    {
-      id: 3,
-      brand: "Sony",
-      name: "a76 V",
-      status: "Rented",
-      price: 2000,
-      image: sonyImage,
-    },
-    {
-      id: 4,
-      brand: "GoPro",
-      name: "HERO09 Black",
-      status: "Reserved",
-      price: 2000,
-      image: goproImage,
-    },
-  ];
+
+  const [cameras, setCameras] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("grid");
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [quantities, setQuantities] = useState({});
@@ -119,6 +22,28 @@ const CameraList = () => {
   const [isSortActive, setIsSortActive] = useState(false);
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getCameraList();
+        const formattedData = data.map((item, index) => ({
+          id: index + 1,
+          brand: item.item_name,
+          name: item.item_description,
+          status: "Available", 
+          price: item.price || 0,
+          image: canonImage
+        }));
+        setCameras(formattedData);
+      } catch (err) {
+        setError(err.message || "Failed to fetch data");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
 
   const toggleSort = () => setIsSortActive(!isSortActive);
 
@@ -154,6 +79,9 @@ const CameraList = () => {
   };
 
   const closeCart = () => setIsCartOpen(false);
+
+  if (loading) return <p>Loading cameras...</p>;
+  if (error) return <p>Error: {error}</p>;
 
   return (
     <div className="flex justify-center items-center font-barlow">
@@ -222,7 +150,7 @@ const CameraList = () => {
           </div>
           
           {activeTab === "grid" && (
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap w-full justify-center gap-2">
                 {cameras.map((camera, index) => (
                   <div
                     key={index}
