@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { getCameraList } from "../../services/api.jsx";
+import { useState, useEffect } from "react";
+import { getCameraList, getPriceLists } from "../../services/api.jsx";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
 import CartModal from "../CartModal/CartModal.jsx";
 import { LuShoppingCart } from "react-icons/lu";
@@ -9,13 +9,13 @@ import { HiViewList } from "react-icons/hi";
 import canonImage from "../../assets/images/canon.png";
 import Rentlist from "../RentList.jsx";
 
-
-const CameraList = () => {
-
+const CameraList = ({ selectedCategory, selectedBrands }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("grid");
+  const [priceLists, setPriceLists] = useState([]);
+  const [selectedPriceList, setSelectedPriceList] = useState("24 Hour");
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [quantities, setQuantities] = useState({});
   const [showRentOptions, setShowRentOptions] = useState(false);
@@ -24,17 +24,46 @@ const CameraList = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchPriceLists = async () => {
       try {
-        const data = await getCameraList();
-        const formattedData = data.map((item, index) => ({
-          id: index + 1,
-          brand: item.item_name,
-          name: item.item_description,
-          status: "Available", 
-          price: item.price || 0,
-          image: canonImage
-        }));
+        const data = await getPriceLists();
+        setPriceLists(data);
+      } catch (err) {
+        console.error("Error fetching price lists:", err);
+      }
+    };
+
+    fetchPriceLists();
+  }, []);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const filters = {};
+        if (selectedCategory) filters.category_id = selectedCategory;
+        if (selectedBrands) filters.brand_id = selectedBrands;
+        if (selectedPriceList) filters.price_list_name = selectedPriceList;
+
+        const data = await getCameraList({
+          ...filters,
+          // price_list_id: "Hourly",
+          page: 1,
+          page_size: 20,
+        });
+
+        const formattedData = data
+          .filter((item) => item.price_list_name === selectedPriceList)
+          .map((item) => ({
+            id: item.item_id,
+            brand: item.brand_id,
+            name: item.item_name,
+            status: "Available",
+            price: item.price || 0,
+            price_list: item.price_list_name,
+            image: canonImage,
+          }));
+
         setCameras(formattedData);
       } catch (err) {
         setError(err.message || "Failed to fetch data");
@@ -42,8 +71,17 @@ const CameraList = () => {
         setLoading(false);
       }
     };
-    fetchData();
-  }, []);
+
+    if (selectedCategory || selectedBrands) {
+      fetchData();
+    } else {
+      fetchData();
+    }
+  }, [selectedCategory, selectedBrands, selectedPriceList]);
+
+  const handlePriceListChange = (priceList) => {
+    setSelectedPriceList(priceList);
+  };
 
   const toggleSort = () => setIsSortActive(!isSortActive);
 
@@ -85,7 +123,7 @@ const CameraList = () => {
 
   return (
     <div className="flex justify-center items-center font-barlow">
-      <div className="main-container">
+      <div className="w-full main-container">
         <div className="flex flex-wrap items-center justify-between p-2">
           <div className="flex flex-1 items-center gap-1.5 mb-4 flex-wrap rent-options-container">
             <button
@@ -109,15 +147,19 @@ const CameraList = () => {
               </button>
             ) : (
               <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
-                <button className="bg-white text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px]">
-                  12 Hours
-                </button>
-                <button className="bg-white text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px]">
-                  Hourly
-                </button>
-                <button className="bg-white text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px]">
-                  Daily
-                </button>
+                {priceLists
+                .filter((priceList) => priceList.enabled === 1)
+                .map((priceList) => (
+                  <button
+                    key={priceList.price_list_name}
+                    onClick={() => handlePriceListChange(priceList.price_list_name)}
+                    className={`bg-white text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px]  ${
+                      selectedPriceList === priceList.price_list_name ? "bg-[#F5C725]" : ""
+                    }`}
+                  >
+                    {priceList.price_list_name}
+                  </button>
+                ))}
                 <button
                   className="bg-white text-black border-none px-4 py-1 text-xs rounded-md h-[25px]"
                   onClick={toggleRentOptions}
@@ -148,13 +190,14 @@ const CameraList = () => {
               <HiViewList style={{ fontSize: "24", color: "#F5C725" }} />
             </button>
           </div>
-          
+
           {activeTab === "grid" && (
-              <div className="flex flex-wrap w-full justify-center gap-2">
-                {cameras.map((camera, index) => (
+            <div className="flex flex-wrap w-full justify-center gap-2">
+              {cameras.length > 0 ? (
+                cameras.map((camera, index) => (
                   <div
                     key={index}
-                    className="w-full h-[215px] min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
+                    className="w-full max-w-[400px] h-[215px] min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
                     onClick={() => openModal(camera)}
                   >
                     <div
@@ -189,7 +232,7 @@ const CameraList = () => {
                         {camera.status}
                       </p>
                       <p className="text-xs mt-[1px] font-[370]">
-                        Per day <strong>Rs {camera.price}</strong>
+                      {camera.price_list} <strong>Rs {camera.price}</strong>
                       </p>
                     </div>
                     <div className="flex items-center justify-end h-[40px] mt-[-33px]">
@@ -215,31 +258,30 @@ const CameraList = () => {
                       </div>
                     </div>
                   </div>
-                ))}
-                {selectedCamera && (
-                  <CameraDetails
-                    camera={selectedCamera}
-                    onClose={closeModal}
-                    onAddToCart={addToCart}
-                  />
-                )}
+                ))
+              ) : (
+                <p className="text-gray-500 font-bold text-lg mt-5">No items found.</p>
+              )}
+              {selectedCamera && (
+                <CameraDetails
+                  camera={selectedCamera}
+                  onClose={closeModal}
+                  onAddToCart={addToCart}
+                />
+              )}
 
-                {isCartOpen && (
-                  <CartModal
-                    cartItems={cartItems}
-                    onClose={closeCart}
-                    Quantityplus={increaseQuantity}
-                    Quantityminus={decreaseQuantity}
-                    Quantity={quantities}
-                  />
-                )}
-              </div>
-
+              {isCartOpen && (
+                <CartModal
+                  cartItems={cartItems}
+                  onClose={closeCart}
+                  Quantityplus={increaseQuantity}
+                  Quantityminus={decreaseQuantity}
+                  Quantity={quantities}
+                />
+              )}
+            </div>
           )}
-          {activeTab === "list" && (
-              <Rentlist />
-          )}
-
+          {activeTab === "list" && <Rentlist cameras={cameras} />}
         </div>
       </div>
     </div>

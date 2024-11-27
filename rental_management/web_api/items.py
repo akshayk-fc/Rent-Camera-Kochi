@@ -73,7 +73,7 @@ def get_item_brands(search_term=None):
 @frappe.whitelist(allow_guest=True)
 def get_price_lists():
     
-    price_lists = frappe.get_all('Price List', fields=['name', 'currency'])
+    price_lists = frappe.get_all('Price List', fields=['name', 'currency', 'enabled'])
 
     response = []
     for price_list in price_lists:
@@ -81,7 +81,8 @@ def get_price_lists():
             'price_list_id': price_list['name'],
             'price_list_name': frappe.get_value('Price List', price_list['name'], 'price_list_name'),
             'currency': price_list['currency'],
-            'validity': None
+            'validity': None,
+            'enabled': price_list['enabled']
         })
     return response
 
