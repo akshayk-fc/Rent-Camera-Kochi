@@ -1,0 +1,111 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "BE.#####",
+ "creation": "2024-11-20 12:12:29.301305",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_hnlm",
+  "amended_from",
+  "quotation",
+  "rental_to_date",
+  "rental_from_date",
+  "sales_order",
+  "actual_to_date",
+  "customer",
+  "status",
+  "rental_items"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_hnlm",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Booking Entry",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Reserved\nRented\nReturned\nPayment pending\nDocument pending to return\nComplete"
+  },
+  {
+   "fieldname": "rental_from_date",
+   "fieldtype": "Datetime",
+   "label": "Rental from date"
+  },
+  {
+   "fieldname": "rental_to_date",
+   "fieldtype": "Datetime",
+   "label": "Rental to date"
+  },
+  {
+   "fieldname": "actual_to_date",
+   "fieldtype": "Datetime",
+   "label": "Actual to date"
+  },
+  {
+   "fieldname": "rental_items",
+   "fieldtype": "Table",
+   "label": "Rental items",
+   "options": "Booking details Table"
+  },
+  {
+   "fieldname": "quotation",
+   "fieldtype": "Link",
+   "label": "Quotation",
+   "options": "Quotation"
+  },
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "label": "Sales Order",
+   "options": "Sales Order"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_calendar_and_gantt": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2024-11-26 10:38:06.310772",
+ "modified_by": "Administrator",
+ "module": "Rental Management",
+ "name": "Booking Entry",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

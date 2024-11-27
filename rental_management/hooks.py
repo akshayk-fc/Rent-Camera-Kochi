@@ -157,7 +157,10 @@ doc_events = {
 
     "Google Contacts":{
         "validate":"rental_management.rental_management.contact.validate_enable"
-        }
+        },
+        "Quotation": {
+        "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
+    }
 }
 
 # Scheduled Tasks
@@ -272,7 +275,11 @@ fixtures = [{
         "Customer-custom_verify_alternate_otp",
         "Price List-custom_counter",
         "Item-custom_show_in_rental_screen",
-        
+        "Quotation-custom_rental_items",
+        "Quotation-custom_actual_to_date",
+        "Quotation-custom_rental_to_date",
+        "Quotation-custom_rental_from_date",
+        "Quotation-custom_booking_details"
 
           ]]
 	]

@@ -1,0 +1,72 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2024-11-25 10:33:50.602276",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_1hho",
+  "rental_item_id",
+  "item_name",
+  "pricelist_name",
+  "price",
+  "quantity",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_1hho",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "rental_item_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Rental Item ID"
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Item Name"
+  },
+  {
+   "fieldname": "pricelist_name",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Pricelist Name",
+   "options": "Price List"
+  },
+  {
+   "fieldname": "price",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Price"
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Quantity"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Amount"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2024-11-25 15:09:44.951616",
+ "modified_by": "Administrator",
+ "module": "Rental Management",
+ "name": "Booking details Table",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
