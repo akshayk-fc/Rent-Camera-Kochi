@@ -56,12 +56,12 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
           .filter((item) => item.price_list_name === selectedPriceList)
           .map((item) => ({
             id: item.item_id,
-            brand: item.brand_id,
+            brand: item.brand_name,
             name: item.item_name,
             status: "Available",
             price: item.price || 0,
             price_list: item.price_list_name,
-            image: canonImage,
+            image: item.item_image,
           }));
 
         setCameras(formattedData);

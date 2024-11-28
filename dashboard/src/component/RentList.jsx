@@ -4,7 +4,7 @@ import Rentlistview from './Rentlistview';
 
 const Rentlist = ({ cameras }) => {
     return (
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap w-full justify-center gap-2">
         {cameras.map((data, index) => (
           <div key={index} className="flex-none">
             <Rentlistview 
