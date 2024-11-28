@@ -13,6 +13,7 @@ const Rentlist = ({ cameras }) => {
               price={data.price}  
               brand={data.brand || "N/A"}  
               model={data.name || "N/A"} 
+              price_list={data.price_list}
             />
           </div>
         ))}

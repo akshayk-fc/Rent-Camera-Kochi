@@ -62,6 +62,7 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
             price: item.price || 0,
             price_list: item.price_list_name,
             image: item.item_image,
+            description: item.item_description
           }));
 
         setCameras(formattedData);

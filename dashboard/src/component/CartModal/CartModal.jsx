@@ -88,7 +88,7 @@ const CartModal = ({
                       {item.name}
                     </div>
                       <p className="mt-[5px]">
-                        1 day <strong>Rs {item.price}</strong>
+                      {item.price_list} <strong>Rs {item.price}</strong>
                       </p>
                     <div className="flex items-center justify-end h-[40px] mt-[-33px]">
                       <div
