@@ -92,8 +92,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
           <div className="mt-5 text-[14px] text-[#555] text-left border-t-2 border-[#4B5150]">
             <h3 className="text-base font-bold text-[#F5C725]">Description</h3>
             <p className="text-[10px]">
-              {camera.description ||
-                "The ARRI ALEXA 35 is a groundbreaking digital cinema camera that sets a new standard for the industry. Featuring a Super 35 format 4.6K sensor and REVEAL Color Science, this camera delivers stunning image quality with 17 stops of dynamic range, providing filmmakers with more flexibility in both high and low-light conditions. The ALEXA 35 excels in capturing natural skin tones, rich colors, and impressive low-light performance, making it a versatile tool for diverse shooting environments."}
+            {camera.description ? stripHtml(camera.description) : safe}
             </p>
           </div>
         </div>
@@ -103,3 +102,8 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
 }
 
 export default CameraDetails;
+
+function stripHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return doc.body.textContent || "";
+}

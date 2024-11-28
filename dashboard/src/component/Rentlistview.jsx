@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShoppingCartIcon } from '@heroicons/react/24/outline'; 
 
-const Rentlistview = ({ id, price, brand, model, status, data }) => { 
+const Rentlistview = ({ id, price, price_list, brand, model, status, data }) => { 
   return (
     <div className="border border-gray-500 w-full min-w-[215px] min-h-[147px] bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500 font-barlow">
       {/* Header Section */}
@@ -27,7 +27,7 @@ const Rentlistview = ({ id, price, brand, model, status, data }) => {
 
 <div className="flex items-center justify-between">
   <p className="ml-2">
-    <span className="font-semibold text-gray-500">Per Day </span>
+    <span className="font-semibold text-gray-500">{price_list} </span>
     <span className="font-semibold text-gray-900 ml-2">Rs {price}</span>
   </p>
   <div className="bg-yellow-400 rounded-full p-2 m-2">

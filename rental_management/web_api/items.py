@@ -118,15 +118,19 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
         SELECT 
             i.name AS item_id,
             i.item_name,
+            i.image AS item_image,
             i.description AS item_description,
             ip.price_list_rate AS price,
-            pl.price_list_name
+            pl.price_list_name,
+            b.name AS brand_name  -- Fetch the brand name from tabBrand
         FROM 
             `tabItem` i
         LEFT JOIN 
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
+        LEFT JOIN 
+            `tabBrand` b ON b.name = i.brand  -- Join with tabBrand to get the brand name
         WHERE 
             {where_clause}
         ORDER BY 
@@ -142,4 +146,5 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
     print(f"Query Result: {items}")
     
     return items
+
 
