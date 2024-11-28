@@ -268,20 +268,22 @@ fixtures = [{
     "dt": "Custom Field",
     "filters": [
 		["name", "in", [
-        "Customer-custom_verify_otp",
-        "Customer-custom_alternate_number",
-        "OTP Verification-custom_alternate_phone",
-        "OTP Verification-custom_alternate_otp",
-        "Customer-custom_verify_alternate_otp",
-        "Price List-custom_counter",
-        "Item-custom_show_in_rental_screen",
-        "Quotation-custom_rental_items",
-        "Quotation-custom_actual_to_date",
-        "Quotation-custom_rental_to_date",
-        "Quotation-custom_rental_from_date",
-        "Quotation-custom_booking_details"
 
-          ]]
+            'Customer-custom_verify_otp',
+            'Customer-custom_alternate_number',
+            'OTP Verification-custom_alternate_phone',
+            'OTP Verification-custom_alternate_otp',
+            'Customer-custom_verify_alternate_otp',
+            'Price List-custom_counter',
+            'Item-custom_show_in_rental_screen',
+            'Quotation-custom_rental_items',
+            'Quotation-custom_actual_to_date',
+            'Quotation-custom_rental_to_date',
+            'Quotation-custom_rental_from_date',
+            'Quotation-custom_booking_details',
+            'Price List-custom_valid_hour'
+            
+        ]]
 	]
 }]
 
