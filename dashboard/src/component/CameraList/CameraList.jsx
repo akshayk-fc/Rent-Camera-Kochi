@@ -6,7 +6,7 @@ import { LuShoppingCart } from "react-icons/lu";
 import { IoMdAdd, IoMdRemove, IoIosArrowDown } from "react-icons/io";
 import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import { HiViewList } from "react-icons/hi";
-import canonImage from "../../assets/images/canon.png";
+// import canonImage from "../../assets/images/canon.png";
 import Rentlist from "../RentList.jsx";
 
 const CameraList = ({ selectedCategory, selectedBrands }) => {
@@ -17,7 +17,7 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
   const [priceLists, setPriceLists] = useState([]);
   const [selectedPriceList, setSelectedPriceList] = useState("24 Hour");
   const [selectedCamera, setSelectedCamera] = useState(null);
-  const [quantities, setQuantities] = useState({});
+  // const [quantities, setQuantities] = useState({});
   const [showRentOptions, setShowRentOptions] = useState(false);
   const [isSortActive, setIsSortActive] = useState(false);
   const [cartItems, setCartItems] = useState([]);
@@ -94,19 +94,19 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
     setSelectedCamera(null);
   };
 
-  const increaseQuantity = (id) => {
-    setQuantities((prevQuantities) => ({
-      ...prevQuantities,
-      [id]: (prevQuantities[id] || 0) + 1,
-    }));
-  };
+  // const increaseQuantity = (id) => {
+  //   setQuantities((prevQuantities) => ({
+  //     ...prevQuantities,
+  //     [id]: (prevQuantities[id] || 0) + 1,
+  //   }));
+  // };
 
-  const decreaseQuantity = (id) => {
-    setQuantities((prevQuantities) => ({
-      ...prevQuantities,
-      [id]: Math.max((prevQuantities[id] || 0) - 1, 0),
-    }));
-  };
+  // const decreaseQuantity = (id) => {
+  //   setQuantities((prevQuantities) => ({
+  //     ...prevQuantities,
+  //     [id]: Math.max((prevQuantities[id] || 0) - 1, 0),
+  //   }));
+  // };
 
   const toggleRentOptions = () => {
     setShowRentOptions(!showRentOptions);
@@ -238,24 +238,22 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
                     </div>
                     <div className="flex items-center justify-end h-[40px] mt-[-33px]">
                       <div
-                        className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-[51px] h-[19px] rounded-full px-3"
+                        className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <button
+                        {/* <button
                           onClick={() => decreaseQuantity(camera.id)}
                           className="bg-transparent border-none"
                         >
                           <IoMdRemove className="text-[12px] text-[#F5C725] bg-[#262E2C] rounded-full flex items-center justify-center" />
-                        </button>
-                        <span className="text-sm">
-                          {quantities[camera.id] || 0}
-                        </span>
-                        <button
+                        </button> */}
+                        <span className="text-sm">Quantity: <strong className="font-bold text-[15px]">{quantities[camera.id] || 0}</strong></span>
+                        {/* <button
                           onClick={() => increaseQuantity(camera.id)}
                           className="bg-transparent border-none"
                         >
                           <IoMdAdd className="text-[12px] text-[#F5C725] bg-[#262E2C] rounded-full flex items-center justify-center" />
-                        </button>
+                        </button> */}
                       </div>
                     </div>
                   </div>
@@ -275,8 +273,8 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
                 <CartModal
                   cartItems={cartItems}
                   onClose={closeCart}
-                  Quantityplus={increaseQuantity}
-                  Quantityminus={decreaseQuantity}
+                  // Quantityplus={increaseQuantity}
+                  // Quantityminus={decreaseQuantity}
                   Quantity={quantities}
                 />
               )}

@@ -7,7 +7,8 @@ const API_BASE_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/met
 export const getCameraList = async ( params) => {
   try {
     const response = await axios.get(`${API_BASE_URL}.get_item_list`,
-      { params }
+      { params },
+      console.log(CURRENT_PORT)
     );
     return response.data.message;
   } catch (error) {
@@ -48,3 +49,5 @@ export const getPriceLists = async () => {
     throw error;
   }
 };
+
+

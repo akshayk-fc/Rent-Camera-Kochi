@@ -73,7 +73,6 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                       <input
                         type="checkbox"
                         className="form-checkbox accent-[#F5C725]"
-                        checked={item.checked}
                       />
                     </div>
                   </div>

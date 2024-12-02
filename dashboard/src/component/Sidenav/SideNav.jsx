@@ -4,7 +4,17 @@ import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
 
-const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedBrands, setSelectedBrands, onFiltersChange }) => {
+const SideNav = ({
+  onTabChange,
+  selectedCategory,
+  setSelectedCategory,
+  selectedBrands,
+  setSelectedBrands,
+  onFiltersChange,
+  categories
+}) => {
+
+
   const [activeTab, setActiveTab] = useState("rental");
   const [pickupDate, setPickupDate] = useState(null);
   const [returnDate, setReturnDate] = useState(null);
@@ -12,34 +22,16 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
   const [extendactualReturnDate, setExtendActualReturnDate] = useState(null);
-  const [categories, setCategories] = useState([]);
-  const [brands, setBrands] = useState([])
-  
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await getCategories();
-        const fortmattedData = response.map((category_data) => ({
-          id: category_data.category_id,
-          name: category_data.category_name,
-          item_count: category_data.item_count
-        }));
-        setCategories(fortmattedData);
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      }
-    };
-    fetchCategories();
-  }, []);
+  const [brands, setBrands] = useState([]);
 
   useEffect(() => {
     const fetchBrands = async () => {
       try {
         const response = await getBrands();
-        const formattedData = response.map(brand_data => ({
+        const formattedData = response.map((brand_data) => ({
           id: brand_data.brand_id,
           name: brand_data.brand_name,
-          item_count: brand_data.item_count
+          item_count: brand_data.item_count,
         }));
         setBrands(formattedData);
       } catch (error) {
@@ -52,9 +44,8 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
   const handleClearFilter = () => {
     setSelectedCategory("");
     setSelectedBrands("");
-    onFiltersChange("", ""); 
+    onFiltersChange("", "");
   };
-  
 
   return (
     <div>
@@ -64,7 +55,7 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
           <button
             className={`flex-1 px-4 py-2 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
               activeTab === "rental"
-                ? "bg-yellow-400 text-white border-none"
+                ? "bg-[#F5C725] text-white border-none"
                 : "bg-white text-black"
             }`}
             onClick={() => {
@@ -77,7 +68,7 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
           <button
             className={`flex-1  px-4 py-2 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
               activeTab === "return"
-                ? "bg-yellow-400 text-white border-none"
+                ? "bg-[#F5C725] text-white border-none"
                 : "bg-white text-black"
             }`}
             onClick={() => {
@@ -101,20 +92,21 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
                 placeholder="Customer"
                 className="w-full px-3 py-1 mt-1 border rounded-lg bg-gray-700 text-white placeholder-gray-400 text-sm"
               />
-              <button className="mt-2 px-3 py-2 bg-white-700 text-grey border border-gray-800 hover:bg-yellow-500 rounded-md">
+              <button className="mt-2 px-3 py-2 bg-white-700 text-grey border border-gray-800 hover:bg-[#F5C725] rounded-md">
                 + Add New Customer
               </button>
             </div>
             <button
               onClick={handleClearFilter}
-              className="mt-2 px-2 mb-2 w-full py-1 bg-yellow-400 text-grey rounded-xl hover:bg-yellow-500">
+              className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
+            >
               Clear Filters
             </button>
 
             <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
               <label
                 htmlFor="pickup"
-                className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px]  rounded-lg "
+                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px]  rounded-lg "
               >
                 PICKUP
               </label>
@@ -133,7 +125,7 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
             <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
               <label
                 htmlFor="return"
-                className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg "
+                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
               >
                 RETURN
               </label>
@@ -152,7 +144,7 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
             <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
               <label
                 htmlFor="actualreturn"
-                className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg"
+                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg"
               >
                 ACTUAL RETURN
               </label>
@@ -172,20 +164,15 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
               <label htmlFor="brand" className="block text-gray-700 ">
                 Brand
               </label>
-              <select 
+              <select
                 id="brand"
                 value={selectedBrands}
                 onChange={(e) => setSelectedBrands(e.target.value)}
                 className="w-full px-3 py-2 mt-1 border text-sm rounded-lg bg-gray-700 text-white"
-              >  
-                <option value="">
-                  Select a Brand
-                </option>
+              >
+                <option value="">Select a Brand</option>
                 {brands.map((brand) => (
-                  <option 
-                    key={brand.id}
-                    value={brand.name}
-                  >
+                  <option key={brand.id} value={brand.name}>
                     {brand.name}
                   </option>
                 ))}
@@ -202,14 +189,9 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="w-full px-3 py-2 mt-1 border text-sm rounded-lg bg-gray-700 text-white"
               >
-                <option value="">
-                  Select a Category
-                </option>
+                <option value="">Select a Category</option>
                 {categories.map((category) => (
-                  <option
-                    key={category.id}
-                    value={category.name}
-                  >
+                  <option key={category.id} value={category.name}>
                     {category.name}
                   </option>
                 ))}
@@ -252,7 +234,7 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
               />
             </div>
 
-            <button className="mt-2 px-2 w-full py-1 bg-yellow-400 text-grey rounded-lg hover:bg-yellow-500">
+            <button className="mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500">
               Apply Discount
             </button>
           </div>
@@ -266,20 +248,20 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
               </label>
               <button className="bg-gray-700 p-2 h-8 rounded-md w-full flex items-center justify-between">
                 <span className="text-white">Filter by Customer</span>
-                <PiCaretUpDownLight fill="yellow" />
+                <PiCaretUpDownLight fill="bg-[#F5C725]" />
               </button>
               <button className="bg-gray-700 p-2 h-8 mt-2 rounded-md w-full flex items-center justify-between">
                 <span className="text-white">Filter by Model</span>
-                <PiCaretUpDownLight fill="yellow" />
+                <PiCaretUpDownLight fill="bg-[#F5C725]" />
               </button>
             </div>
-            <button className="mt-2 px-2 mb-2 w-full py-1 bg-yellow-400 text-grey rounded-xl hover:bg-yellow-500">
+            <button className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500">
               Clear Filters
             </button>
             <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
               <label
                 htmlFor="pickup"
-                className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg "
+                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
               >
                 PICKUP
               </label>
@@ -298,7 +280,7 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
             <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
               <label
                 htmlFor="return"
-                className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg "
+                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
               >
                 RETURN
               </label>
@@ -317,7 +299,7 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
             <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
               <label
                 htmlFor="actualreturn"
-                className="text-gray-700 bg-yellow-400 px-4 py-3 w-[180px] rounded-lg "
+                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
               >
                 ACTUAL RETURN
               </label>

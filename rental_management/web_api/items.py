@@ -122,7 +122,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             i.description AS item_description,
             ip.price_list_rate AS price,
             pl.price_list_name,
-            b.name AS brand_name  -- Fetch the brand name from tabBrand
+            b.name AS brand_name,
+            ig.name AS category_name
         FROM 
             `tabItem` i
         LEFT JOIN 
@@ -131,6 +132,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabPrice List` pl ON pl.name = ip.price_list
         LEFT JOIN 
             `tabBrand` b ON b.name = i.brand  -- Join with tabBrand to get the brand name
+        LEFT JOIN 
+            `tabItem Group` ig ON ig.name = i.item_group  -- Join with tabItem Group to get the category name
         WHERE 
             {where_clause}
         ORDER BY 
