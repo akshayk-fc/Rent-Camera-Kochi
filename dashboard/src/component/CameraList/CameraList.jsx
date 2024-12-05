@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getCameraList, getPriceLists } from "../../services/api.jsx";
+import { getCameraList, getPriceLists ,getPriceListQty,gettQtyReturn} from "../../services/api.jsx";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
 import CartModal from "../CartModal/CartModal.jsx";
 import { LuShoppingCart } from "react-icons/lu";
@@ -9,7 +9,8 @@ import { HiViewList } from "react-icons/hi";
 import canonImage from "../../assets/images/canon.png";
 import Rentlist from "../RentList.jsx";
 
-const CameraList = ({ selectedCategory, selectedBrands }) => {
+const CameraList = ({ selectedCategory, selectedBrands ,quantity, pickupDate,
+  returnDate,actual_returnDate}) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -22,6 +23,151 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
   const [isSortActive, setIsSortActive] = useState(false);
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  // const [pickupDate, setPickupDate] = useState(null);
+  // const [returnDate, setReturnDate] = useState(null);
+  
+;
+
+const formatDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0"); // Add leading zero if month is less than 10
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+};
+ 
+
+
+
+
+const fetchQuantities = async () => {
+  if (!pickupDate || !returnDate) return;
+
+  const updatedQuantities = {...quantities};
+
+  for (const camera of cameras) {
+    console.log("Fetching quantity for camera:", camera.id);
+    try {
+      const formattedPickupDate = formatDate(pickupDate);
+      const formattedReturnDate = formatDate(returnDate);
+
+      // Call the backend to fetch the quantity and price
+      const result = await getPriceListQty(
+        camera.id,
+        selectedPriceList,
+        formattedPickupDate,
+        formattedReturnDate
+      );
+
+      if (result && result.error) {
+        console.warn(`Error fetching quantity for camera ${camera.id}:`, result.error);
+        continue; // Skip if there is an error
+      }
+
+      console.log("result",result,quantities,camera?.id)
+
+      // If no error, proceed to update the quantities
+      if (result && result["the quantity"] !== undefined) {
+        updatedQuantities[camera.id] = result["the quantity"]; // Set the quantity from the backend
+        setQuantities(updatedQuantities);
+        console.log("ppppp",updatedQuantities)
+      } else {
+        console.warn(`No quantity found for camera ${camera.id}`);
+      }
+    } catch (error) {
+      console.error("Error fetching quantities for camera:", camera.id, error);
+    }
+  }
+
+  console.log({ updatedQuantities });
+  setQuantities(updatedQuantities);
+};
+
+
+
+const fetchReturnQuantities = async () => {
+  if (!pickupDate || !actual_returnDate) return;
+
+  const updatedQuantities = {};
+  for (const camera of cameras) {
+    try {
+      const formattedPickupDate = formatDate(pickupDate);
+      const formattedActualReturnDate = formatDate(actual_returnDate);
+
+     
+
+      const result = await gettQtyReturn(
+        camera.id,
+        selectedPriceList,
+        formattedPickupDate,
+        formattedActualReturnDate
+      );
+
+      if (result && result["the quantity"] !== undefined) {
+        updatedQuantities[camera.id] = result["the quantity"]; // Set the quantity from the backend
+        setQuantities(updatedQuantities);
+        console.log("ppppp",updatedQuantities)
+      } else {
+        console.warn(`No quantity found for camera ${camera.id}`);
+      }
+    } catch (error) {
+      console.error("Error fetching quantities for camera:", camera.id, error);
+    }
+  }
+
+  setQuantities(updatedQuantities);
+};
+
+
+
+
+useEffect(() => {
+  if (pickupDate && returnDate) {
+    fetchQuantities();
+  }
+}, [pickupDate, returnDate, cameras]);
+
+useEffect(() => {
+  if (pickupDate && actual_returnDate) {
+    fetchReturnQuantities();
+  }
+}, [pickupDate, actual_returnDate, cameras]);
+
+
+
+  useEffect(() => {
+    const fetchCameraList = async () => {
+      try {
+        const result = await getCameraList(selectedCategory, selectedBrands);
+        setCameraList(result);
+      } catch (error) {
+        console.error("Error fetching camera list:", error);
+      }
+    };
+    fetchCameraList();
+  }, [selectedCategory, selectedBrands]);
+
+
+  useEffect(() => {
+    const calculateTotalPrice = async () => {
+      if (selectedCamera) {
+        try {
+          const result = await getPriceLists(
+            selectedCamera.id,
+            quantity
+          );
+          setTotalPrice(result.price * quantity); // Assuming the API returns a price
+        } catch (error) {
+          console.error("Error fetching price lists:", error);
+        }
+      }
+    };
+    calculateTotalPrice();
+  }, [selectedCamera, quantity]);
+
 
   useEffect(() => {
     const fetchPriceLists = async () => {
@@ -80,8 +226,23 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
     }
   }, [selectedCategory, selectedBrands, selectedPriceList]);
 
+  useEffect(() => {
+    // Update the camera quantities based on the selected duration (hours)
+    if (quantity > 0) {
+      setQuantities((prevQuantities) => {
+        const updatedQuantities = { ...prevQuantities };
+        cameras.forEach((camera) => {
+          updatedQuantities[camera.id] = quantity; // Set quantity based on the selected hours
+        });
+        return updatedQuantities;
+      });
+    }
+  }, [quantity, cameras]);
+
+
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
+    fetchQuantities()
   };
 
   const toggleSort = () => setIsSortActive(!isSortActive);
@@ -238,24 +399,15 @@ const CameraList = ({ selectedCategory, selectedBrands }) => {
                     </div>
                     <div className="flex items-center justify-end h-[40px] mt-[-33px]">
                       <div
-                        className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-[51px] h-[19px] rounded-full px-3"
+                        className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <button
-                          onClick={() => decreaseQuantity(camera.id)}
-                          className="bg-transparent border-none"
-                        >
-                          <IoMdRemove className="text-[12px] text-[#F5C725] bg-[#262E2C] rounded-full flex items-center justify-center" />
-                        </button>
                         <span className="text-sm">
+                          Quantity:{" "}
+                          <strong className="font-bold text-[15px]">
                           {quantities[camera.id] || 0}
+                          </strong>
                         </span>
-                        <button
-                          onClick={() => increaseQuantity(camera.id)}
-                          className="bg-transparent border-none"
-                        >
-                          <IoMdAdd className="text-[12px] text-[#F5C725] bg-[#262E2C] rounded-full flex items-center justify-center" />
-                        </button>
                       </div>
                     </div>
                   </div>
