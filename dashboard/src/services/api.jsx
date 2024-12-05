@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const CURRENT_PORT = window.location.port || 80;
-const API_BASE_URL = `https://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.items`;
+const API_BASE_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`;
 
 
 // API for fetching CameraList Items.
