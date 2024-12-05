@@ -1,19 +1,60 @@
 import React, { useState, useEffect } from "react";
-import { getCategories, getBrands } from "../../services/api.jsx";
+import { getCategories, getBrands, getPriceListQty } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
+import CameraDetails from "../CameraDetails/CameraDetails.jsx";
 
-const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedBrands, setSelectedBrands, onFiltersChange }) => {
+
+const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedBrands, setSelectedBrands, onFiltersChange ,onDateChange}) => {
   const [activeTab, setActiveTab] = useState("rental");
-  const [pickupDate, setPickupDate] = useState(null);
-  const [returnDate, setReturnDate] = useState(null);
+  const [pickupDate, setPickupDate] = useState("");
+  const [returnDate, setReturnDate] = useState("");
   const [actualReturnDate, setActualReturnDate] = useState(null);
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
   const [extendactualReturnDate, setExtendActualReturnDate] = useState(null);
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([])
+
+
+
+
+ 
+
+  const handleDateChange = (type, date) => {
+    if (type === "pickup") {
+      setPickupDate(date);
+    } else if (type === "return") {
+      setReturnDate(date);
+    }
+    else if (type === "actual_return") {
+      setActualReturnDate(date);
+    }
+    // Notify the parent component of the date change
+    onDateChange(type, date);
+  };
+
+  //adding fuction for pricelistqty
+
+  // const handleFetchRate = async ()=>{
+  //   if(!pickupDate  || !returnDate){
+  //     alert('please select pickup and return date');
+  //     return
+  //   }
+  //   try {
+  //     const result = await getPriceListQty(
+  //       "item_code",
+  //       "price_list",
+  //       pickupDate.toISOString(),
+  //       returnDate.toISOString()
+  //     );
+  //     console.log("API Result:", result);
+  //   alert(`Rate: ${result.rate}, Quantity: ${result["the quantity"]}, Total Rate: ${result["the total rate "]}`);
+  //   }catch(error){
+  //     console.error("Error",error)
+  //   }
+  // }
   
   useEffect(() => {
     const fetchCategories = async () => {
@@ -120,13 +161,14 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
               </label>
               <DatePicker
                 selected={pickupDate}
-                onChange={(date) => setPickupDate(date)}
-                dateFormat="dd/MM/yyyy h:mm aa"
+                onChange={(date) => handleDateChange("pickup", date)}
+                dateFormat="yyyy-MM-dd HH:mm:ss"
                 showTimeSelect
                 timeFormat="HH:mm"
                 timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
+                
               />
             </div>
 
@@ -139,14 +181,17 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
               </label>
               <DatePicker
                 selected={returnDate}
-                onChange={(date) => setReturnDate(date)}
-                dateFormat="dd/MM/yyyy h:mm aa"
+                onChange={(date) => handleDateChange("return", date)}
+                dateFormat="yyyy-MM-dd HH:mm:ss"
                 showTimeSelect
                 timeFormat="HH:mm"
                 timeIntervals={1}
                 className="w-full px-2 py-2 text-gray-300 bg-gray-700 rounded-lg border border-gray-700 placeholder-gray-400"
                 placeholderText="MM-DD-YY"
+                
+                //adding function click for pricelistqty
               />
+              
             </div>
 
             <div className="mb-4 flex items-center bg-gray-700 rounded-lg">
@@ -158,8 +203,8 @@ const SideNav = ({ onTabChange, selectedCategory, setSelectedCategory, selectedB
               </label>
               <DatePicker
                 selected={actualReturnDate}
-                onChange={(date) => setActualReturnDate(date)}
-                dateFormat="dd/MM/yyyy h:mm aa"
+                onChange={(date) => handleDateChange("actual_return", date)}
+                dateFormat="yyyy-MM-dd HH:mm:ss"
                 showTimeSelect
                 timeFormat="HH:mm"
                 timeIntervals={1}

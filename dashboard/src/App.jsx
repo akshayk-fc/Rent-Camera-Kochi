@@ -11,13 +11,29 @@ function App() {
 	const [isComponentSidenavVisible, setIsComponentSidenavVisible] = useState(true);
 	const [selectedCategory, setSelectedCategory] = useState(""); 
   	const [selectedBrands, setSelectedBrands] = useState("");
+
 	const toggleComponentSidenav = () => {
 	  setIsComponentSidenavVisible(prevState => !prevState); // Toggle the current visibility state
 	};
+	const [pickupDate, setPickupDate] = useState(null);
+  const [returnDate, setReturnDate] = useState(null);
+  const [actual_returnDate, setActual_ReturnDate] = useState(null);
+
   
 	const handleTabChange = (tab) => {
 	  setActiveComponent(tab === "return" ? "cardList" : "cameraList");
 	};
+	const handleDateChange = (type, date) => {
+		if (type === "pickup") {
+		  setPickupDate(date);
+		} else if (type === "return") {
+		  setReturnDate(date);
+		}if(type === "actual_return"){
+			setActual_ReturnDate(date)
+		}
+		
+	  };
+	
   return (
 	<div className="App">
 		
@@ -32,6 +48,8 @@ function App() {
 	   <div className="col-span-12 sm:col-span-3">
 	   {isComponentSidenavVisible &&  
 	   		<SideNav
+			   onDateChange={handleDateChange}
+			 
 				onFiltersChange={(category, brand) => {
 					setSelectedCategory(category);
 					setSelectedBrands(brand);
@@ -55,6 +73,7 @@ function App() {
 		 	<CameraList 
 		 		selectedCategory={selectedCategory} 
 				selectedBrands={selectedBrands} 
+				pickupDate={pickupDate} returnDate={returnDate} actual_returnDate={actual_returnDate}
 			/> : <CardList />}
 	   </div>
 
