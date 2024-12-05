@@ -1,9 +1,9 @@
 import axios from 'axios';
 
 const CURRENT_PORT = window.location.port || 80;
-const API_BASE_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.items`;
-const API_BASE_URL2 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
-const API_BASE_URL3 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
+const API_BASE_URL = `http://rentcamera.com:8007/api/method/rental_management.web_api.items`;
+const API_BASE_URL2 = `http://rentcamera.com:8007/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
+const API_BASE_URL3 = `http://rentcamera.com:8007/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
 
 
 
