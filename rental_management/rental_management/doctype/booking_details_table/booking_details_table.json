@@ -21,9 +21,9 @@
   },
   {
    "fieldname": "rental_item_id",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Rental Item ID"
+   "fieldtype": "Link",
+   "label": "Rental Item ID",
+   "options": "Item"
   },
   {
    "fieldname": "item_name",
@@ -60,7 +60,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2024-11-25 15:09:44.951616",
+ "modified": "2024-12-04 17:42:03.134131",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking details Table",
