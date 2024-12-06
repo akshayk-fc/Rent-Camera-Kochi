@@ -151,9 +151,9 @@ const CameraList = ({
               rental_item_id: camera.id,
               item_name: camera.name,
               pricelist_name: camera.price_list,
-              price: 500,
+              price: camera.price,
               quantity: 2,
-              amount: 200
+              amount: camera.price,
             },
           ];
   
