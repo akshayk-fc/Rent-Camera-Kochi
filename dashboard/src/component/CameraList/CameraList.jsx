@@ -14,7 +14,6 @@ import {
   gettQtyReturn,
   createQuotation,
 } from "../../services/api.jsx";
-import axios from "axios";
 
 const CameraList = ({
   selectedCategory,
@@ -126,6 +125,9 @@ const CameraList = ({
       } else {
         setHasProductBundle(false);
 
+        const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
+        const { quantity, totalRate } = cameraData;
+
         const newItem = {
           id: camera.id,
           name: camera.name,
@@ -133,18 +135,29 @@ const CameraList = ({
           price: camera.price,
           image: camera.image,
           price_list: camera.price_list,
+          quantity: quantity,
+          amount: totalRate,
         };
         const itemExists = mainCartItems.some((item) => item.id === newItem.id);
 
         if (itemExists) {
-          alert("This item already exists in your cart.");
+          setMainCartItems((prevArray) =>
+            prevArray.map((item) =>
+              item.id === newItem.id
+                ? {
+                    ...item,
+                    quantity: item.quantity + newItem.quantity,
+                    amount: item.amount + newItem.amount,
+                  }
+                : item
+            )
+          );
         } else {
           if (!selectedCustomer) {
             alert("Please select a customer before adding to the cart.");
             return;
           }
 
-          const quantity = quantities[camera.id];
           if (!quantity || quantity <= 0) {
             alert("Quantity must be greater than zero.");
             return;
@@ -159,7 +172,7 @@ const CameraList = ({
               pricelist_name: camera.price_list,
               price: camera.price,
               quantity: quantity,
-              amount: camera.price,
+              amount: totalRate,
             },
           ];
 
@@ -183,7 +196,6 @@ const CameraList = ({
             );
 
             console.log("API Response:", quotationResponse);
-
           } catch (error) {
             if (error.response) {
               console.error("Backend Response Error:", error.response);
@@ -201,11 +213,7 @@ const CameraList = ({
               alert(
                 "No response received from the server. Please check your network connection."
               );
-            } 
-            // else {
-            //   console.error("Unexpected Error:", error.message);
-            //   alert(`An unexpected error occurred: ${error.message}`);
-            // }
+            }
           }
         }
       }
@@ -253,79 +261,77 @@ const CameraList = ({
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;
 
-    const updatedQuantities = { ...quantities };
+    try {
+      const formattedPickupDate = formatDate(pickupDate);
+      const formattedReturnDate = formatDate(returnDate);
 
-    for (const camera of cameras) {
-      try {
-        const formattedPickupDate = formatDate(pickupDate);
-        const formattedReturnDate = formatDate(returnDate);
-
-        const result = await getPriceListQty(
+      const quantityPromises = cameras.map((camera) =>
+        getPriceListQty(
           camera.id,
           selectedPriceList,
           formattedPickupDate,
           formattedReturnDate
-        );
+        )
+      );
 
-        if (result && result.error) {
-          console.warn(
-            `Error fetching quantity for camera ${camera.id}:`,
-            result.error
-          );
-          continue; // Skip if there is an error
-        }
+      const results = await Promise.all(quantityPromises);
 
-        // If no error, proceed to update the quantities
-        if (result && result["the quantity"] !== undefined) {
-          updatedQuantities[camera.id] = result["the quantity"]; // Set the quantity from the backend
-          setQuantities(updatedQuantities);
-        } else {
-          console.warn(`No quantity found for camera ${camera.id}`);
-        }
-      } catch (error) {
-        console.error(
-          "Error fetching quantities for camera:",
-          camera.id,
-          error
-        );
-      }
+      const updatedQuantities = results.reduce((acc, result, index) => {
+        const cameraId = cameras[index].id;
+        const quantity =
+          result && result["the quantity"] !== undefined
+            ? result["the quantity"]
+            : 0;
+        const totalRate =
+          result && result["the total rate "] !== undefined
+            ? result["the total rate "]
+            : 0;
+        acc[cameraId] = { quantity, totalRate };
+        return acc;
+      }, {});
+
+      setQuantities(updatedQuantities);
+    } catch (error) {
+      console.error("Error fetching quantities for cameras:", error);
     }
-
-    setQuantities(updatedQuantities);
   };
 
   const fetchReturnQuantities = async () => {
-    if (!pickupDate || !actual_returnDate) return;
+    if (!pickupDate || !returnDate) return;
 
-    const updatedQuantities = {};
-    for (const camera of cameras) {
-      try {
-        const formattedPickupDate = formatDate(pickupDate);
-        const formattedActualReturnDate = formatDate(actual_returnDate);
+    try {
+      const formattedPickupDate = formatDate(pickupDate);
+      const formattedActaulReturnDate = formatDate(actual_returnDate);
 
-        const result = await gettQtyReturn(
+      const quantityPromises = cameras.map((camera) =>
+        gettQtyReturn(
           camera.id,
           selectedPriceList,
           formattedPickupDate,
-          formattedActualReturnDate
-        );
+          formattedActaulReturnDate
+        )
+      );
 
-        if (result && result["the quantity"] !== undefined) {
-          updatedQuantities[camera.id] = result["the quantity"]; // Set the quantity from the backend
-          setQuantities(updatedQuantities);
-        } else {
-          console.warn(`No quantity found for camera ${camera.id}`);
-        }
-      } catch (error) {
-        console.error(
-          "Error fetching quantities for camera:",
-          camera.id,
-          error
-        );
-      }
+      const results = await Promise.all(quantityPromises);
+
+      const updatedQuantities = results.reduce((acc, result, index) => {
+        const cameraId = cameras[index].id;
+        const quantity =
+          result && result["the quantity"] !== undefined
+            ? result["the quantity"]
+            : 0;
+        const totalRate =
+          result && result["the total rate "] !== undefined
+            ? result["the total rate "]
+            : 0;
+        acc[cameraId] = { quantity, totalRate };
+        return acc;
+      }, {});
+
+      setQuantities(updatedQuantities);
+    } catch (error) {
+      console.error("Error fetching quantities for cameras:", error);
     }
-
-    setQuantities(updatedQuantities);
   };
 
   useEffect(() => {
@@ -447,60 +453,62 @@ const CameraList = ({
           {activeTab === "grid" && (
             <div className="flex flex-wrap w-full justify-center gap-2">
               {cameras.length > 0 ? (
-                cameras.map((camera, index) => (
-                  <div
-                    key={index}
-                    className="w-full max-w-[400px] h-[215px] min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
-                    onClick={() => openModal(camera)}
-                  >
+                cameras.map((camera, index) => {
+                  const cameraData = quantities[camera.id] || {
+                    quantity: 0,
+                    totalRate: camera.price,
+                  };
+                  return (
                     <div
-                      className="absolute top-1 left-1 w-[30px] h-[30px] bg-[#F5C725] rounded-full flex items-center justify-center"
+                      key={index}
+                      className="w-full max-w-[400px] h-[215px] min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
+                      onClick={() => openModal(camera)}
                     >
-                      <LuShoppingCart className="cart-icon" />
-                    </div>
-                    <div className="flex items-center justify-center">
-                      <img
-                        src={camera.image}
-                        alt={camera.brand}
-                        className="h-[155px] w-auto"
-                      />
-                    </div>
-                    <div className="flex flex-col items-start px-3 mt-[-25px]">
-                      <div className="flex items-baseline gap-1.5 mt-3 text-[13px] font-[350]">
-                        <strong className="font-bold text-[15px]">
-                          {camera.brand}
-                        </strong>{" "}
-                        {camera.name}
+                      <div className="absolute top-1 left-1 w-[30px] h-[30px] bg-[#F5C725] rounded-full flex items-center justify-center">
+                        <LuShoppingCart className="cart-icon" />
                       </div>
-                      <p
-                        className={`text-xs mt-[1px] font-bold ${
-                          camera.status.toLowerCase() === "available"
-                            ? "text-[#34C759]"
-                            : camera.status.toLowerCase() === "reserved"
-                            ? "text-[#E56218]"
-                            : "text-[#FF0F00]"
-                        }`}
-                      >
-                        {camera.status}
-                      </p>
-                      <p className="text-xs mt-[1px] font-[370]">
-                        {camera.price_list} <strong>Rs {camera.price}</strong>
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-end h-[40px] mt-[-33px]">
-                      <div
-                        className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2"
-                      >
-                        <span className="text-sm">
-                          Quantity:
+                      <div className="flex items-center justify-center">
+                        <img
+                          src={camera.image}
+                          alt={camera.brand}
+                          className="h-[155px] w-auto"
+                        />
+                      </div>
+                      <div className="flex flex-col items-start px-3 mt-[-25px]">
+                        <div className="flex items-baseline gap-1.5 mt-3 text-[13px] font-[350]">
                           <strong className="font-bold text-[15px]">
-                            {quantities[camera.id] || 0}
-                          </strong>
-                        </span>
+                            {camera.brand}
+                          </strong>{" "}
+                          {camera.name}
+                        </div>
+                        <p
+                          className={`text-xs mt-[1px] font-bold ${
+                            camera.status.toLowerCase() === "available"
+                              ? "text-[#34C759]"
+                              : camera.status.toLowerCase() === "reserved"
+                              ? "text-[#E56218]"
+                              : "text-[#FF0F00]"
+                          }`}
+                        >
+                          {camera.status}
+                        </p>
+                        <p className="text-xs mt-[1px] font-[370]">
+                          {camera.price_list} <strong>Rs {cameraData.totalRate}</strong>
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-end h-[40px] mt-[-33px]">
+                        <div className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2">
+                          <span className="text-sm">
+                            Quantity:
+                            <strong className="font-bold text-[15px]">
+                              {cameraData.quantity}
+                            </strong>
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <p className="text-gray-500 font-bold text-lg mt-5">
                   No items found.

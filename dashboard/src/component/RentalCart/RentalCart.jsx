@@ -8,14 +8,45 @@ import {
   PiCaretUpBold,
 } from "react-icons/pi";
 import { LuImage, LuShoppingCart } from "react-icons/lu";
+import { deleteQuotation } from "../../services/api.jsx"
 
-function RentalCart({ mainCartItems, setMainCartItems }) {
+function RentalCart({ mainCartItems, setMainCartItems, selectedCustomer }) {
   const [showCustomDropdown, setShowCustomDropdown] = useState(false);
 
+  const getCSRFToken = () => {
+    return window.csrf_token;
+  };
 
-  const clearCart = () => {
-    setMainCartItems([]);
-    alert("Cart has been cleared!");
+  const clearCart = async () => {
+    if (!selectedCustomer) {
+      alert("Please select a customer before clearing the cart.");
+      return;
+    }
+
+    const confirmDelete = window.confirm(
+      "Are you sure you want to clear the cart? This will delete all draft quotations for the customer."
+    );
+    if (!confirmDelete) return;
+
+    try {
+
+      const csrfToken = getCSRFToken();
+            if (!csrfToken) {
+              alert("CSRF token not found");
+              return;
+            }
+
+      const response = await deleteQuotation(selectedCustomer, csrfToken);
+
+      if (response.message?.success) {
+        setMainCartItems([]); 
+        alert(response.message.success);
+      } else {
+        alert(response.message?.error || "Failed to delete quotation.");
+      }
+    } catch (error) {
+      alert(error.message || "An error occurred while clearing the cart.");
+    }
   };
 
   const [hoveredItemId, setHoveredItemId] = useState({});
@@ -55,32 +86,44 @@ function RentalCart({ mainCartItems, setMainCartItems }) {
             {mainCartItems.map((item, index) => (
               <li key={index} className="flex flex-col items-center w-full">
                 <div className="flex items-center p-0 border border-[#F5C725] rounded-md mb-1 w-full h-[70px] shadow-md">
-                  <div className="bg-[#F5C725] flex items-center justify-center w-[85px] h-full rounded-md mr-2.5">
+                  <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
                     <img
                       src={item.image}
-                      alt={item.name}
+                      alt={item.item_name}
                       className="w-[60px] h-auto"
                     />
                   </div>
-                  <div className="flex flex-col items-start text-[11px] text-[#333] pl-0 w-auto min-w-[260px]">
-                    <button
-                      onMouseEnter={() => handleMouseEnter(index)}
-                      onMouseLeave={() => handleMouseLeave(index)}
-                      className="flex items-end justify-between ml-[250px]"
-                    >
-                      {hoveredItemId === index ? (
-                        <IoIosArrowUp />
-                      ) : (
-                        <IoIosArrowDown />
-                      )}
-                    </button>
-                    <div className="flex items-baseline gap-1.5 text-[12px] font-normal">
-                      <strong>{item.brand}</strong>
-                      {item.name}
+                  <div className="flex flex-col items-start text-[11px] text-[#333] pl-0 w-full">
+                    <div className="flex justify-between w-full items-start">
+                      <div>
+                        <div className="flex items-baseline gap-1.5 text-[12px] font-normal">
+                          <strong>{item.brand}</strong>
+                          {item.item_name}
+                        </div>
+                        <p className="mt-[5px]">
+                          Quantity: <strong>{item.quantity}</strong>
+                        </p>
+                        <p>
+                          Amount: <strong>Rs {item.amount}</strong>
+                        </p>
+                      </div>
+                      {/* Show button only if item.bundleItems exists and is non-empty */}
+                      {item.bundleItems &&
+                        Array.isArray(item.bundleItems) &&
+                        item.bundleItems.length > 0 && (
+                          <button
+                            onMouseEnter={() => handleMouseEnter(index)}
+                            onMouseLeave={() => handleMouseLeave(index)}
+                            className="text-sm text-[#333]"
+                          >
+                            {hoveredItemId === index ? (
+                              <IoIosArrowUp />
+                            ) : (
+                              <IoIosArrowDown />
+                            )}
+                          </button>
+                        )}
                     </div>
-                    <p className="mt-[5px]">
-                      {item.price_list} <strong>Rs {item.price}</strong>
-                    </p>
                   </div>
                 </div>
                 {item.bundleItems &&
@@ -91,7 +134,7 @@ function RentalCart({ mainCartItems, setMainCartItems }) {
                       {item.bundleItems.map((bundleItem, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between border border-[#F5C725] rounded-md  mb-0.5 h-auto w-full min-w-[370px]"
+                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full min-w-[370px]"
                         >
                           <div className="bg-[#F5C725] flex items-center justify-center w-[80px] h-[35px] rounded-sm mr-2.5">
                             <i>
@@ -101,13 +144,6 @@ function RentalCart({ mainCartItems, setMainCartItems }) {
                           <span className="flex-grow text-[12px] text-[#333] pl-0 text-left font-semibold">
                             {bundleItem.bundle_item_name}
                           </span>
-                          {/* <div className="pr-1">
-                        <input
-                          type="checkbox"
-                          className="form-checkbox accent-[#F5C725]"
-                          checked={bundleItem.checked}
-                        />
-                      </div> */}
                         </div>
                       ))}
                     </div>

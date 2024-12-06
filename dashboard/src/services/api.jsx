@@ -185,3 +185,36 @@ export const createQuotation = async (customer, booking_details, quantity = 0, c
     throw error;
   }
 };
+
+
+export const getCustomerDraftQuotations = async (customerName) => {
+  const response = await fetch(`${CART_URL}.get_customer_draft_quotations?customer_name=${customerName}`);
+  if (!response.ok) {
+    throw new Error("Failed to fetch quotations");
+  }
+  return await response.json();
+};
+
+
+export const deleteQuotation = async (customer, csrfToken) => {
+  try {
+    const delete_cart =  {
+      customer,
+    }
+    const response = await axios.post(`${CART_URL}.delete_quotation`,
+      delete_cart,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken, 
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting quotation:", error);
+    throw new Error(
+      error.response?.data?.message || "Failed to delete quotation"
+    );
+  }
+};
