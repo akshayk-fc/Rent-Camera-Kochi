@@ -1,23 +1,23 @@
-import axios from 'axios';
+import axios from "axios";
 
 const CURRENT_PORT = window.location.port || 80;
-const API_BASE_URL = `https://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.items`;
-
-
+const API_BASE_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.items`;
+const CUSTOMER_BASE_API = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.customer`;
+const API_BASE_URL2 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
+const API_BASE_URL3 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
+const CART_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.cart`;
 // API for fetching CameraList Items.
-export const getCameraList = async ( params) => {
+export const getCameraList = async (params) => {
   try {
-    const response = await axios.get(`${API_BASE_URL}.get_item_list`,
-      { params },
-      console.log(CURRENT_PORT)
-    );
+    const response = await axios.get(`${API_BASE_URL}.get_item_list`, {
+      params,
+    });
     return response.data.message;
   } catch (error) {
     console.error("Error fetching item list:", error);
     throw error;
   }
 };
-
 
 // API for fetching Categories.
 export const getCategories = async () => {
@@ -39,7 +39,7 @@ export const getBrands = async () => {
     console.error("Error fetching brands:", error);
     throw error;
   }
-}
+};
 
 export const getPriceLists = async () => {
   try {
@@ -51,4 +51,137 @@ export const getPriceLists = async () => {
   }
 };
 
+export const getProductBundleList = async () => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}.get_product_bundle_list`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching product bundle", error);
+    throw error;
+  }
+};
 
+export const getCustomerLists = async () => {
+  try {
+    const response = await axios.get(`${CUSTOMER_BASE_API}.customer_list`);
+    return response.data.customers;
+  } catch (error) {
+    console.error("Error fetching price lists:", error);
+    throw error;
+  }
+};
+
+
+
+export const getPriceListQty = async (item_code, price_list, pickup_date, return_date) => {
+  try {
+
+    const queryParams = new URLSearchParams({
+      item_code,
+      price_list,
+      pickup_date, 
+      return_date,
+    });
+
+    const csrfToken = document.cookie.split(';').find(row => row.trim().startsWith('csrftoken='));
+    if (csrfToken) {
+      const token = csrfToken.split('=')[1];
+      console.log("CSRF token found:", token);
+    } else {
+      console.warn("CSRF token not found.");
+    }
+    console.log("Sending request with data:", {
+      item_code,
+      price_list,
+      pickup_date,
+      return_date,
+      csrfToken
+      
+    });
+    
+    const response = await axios.get(
+      `${API_BASE_URL2}?${queryParams.toString()}`,
+    );
+console.log({response})
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching price list quantity:", error.response?.data || error.message);
+    if (error.response?.data) {
+      console.error("Backend error details:", error.response.data);
+    }
+    throw error;
+  }
+};
+
+
+
+
+export const gettQtyReturn = async (item_code, price_list, pickup_date, actual_return_date) => {
+  try {
+   
+    const queryParams1 = new URLSearchParams({
+      item_code,
+      price_list,
+      pickup_date, 
+      actual_return_date,
+    });
+
+    const csrfToken = document.cookie.split(';').find(row => row.trim().startsWith('csrftoken='));
+    if (csrfToken) {
+      const token = csrfToken.split('=')[1];
+      console.log("CSRF token found:", token);
+    } else {
+      console.warn("CSRF token not found.");
+    }
+    console.log("Sending request with actaul_return   data:", {
+      item_code,
+      price_list,
+      pickup_date,
+      actual_return_date,
+      csrfToken
+      
+    });
+    
+    const response = await axios.get(
+      `${API_BASE_URL3}?${queryParams1.toString()}`,
+    );
+console.log({response})
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching price list quantity:", error.response?.data || error.message);
+    if (error.response?.data) {
+      console.error("Backend error details:", error.response.data);
+    }
+    throw error;
+  }
+};
+
+
+export const createQuotation = async (customer, booking_details, quantity = 0, csrfToken) => {
+  try {
+    const payload = {
+      customer,
+      booking_details: JSON.stringify(booking_details),
+      quantity,
+    };
+
+    const response = await axios.post(
+      `${CART_URL}.create_quotation`, 
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken, 
+        },
+      }
+    );
+
+    if (response.data.error) {
+      throw new Error(response.data.error);
+    }
+    return response.data.quotation_name;
+  } catch (error) {
+    console.error("Error creating quotation:", error.response?.data || error.message);
+    throw error;
+  }
+};

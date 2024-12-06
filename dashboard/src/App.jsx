@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-// import './App.css'
 import { FrappeProvider } from "frappe-react-sdk";
 import SideNav from "./component/Sidenav/SideNav";
 import CameraList from "./component/CameraList/CameraList";
@@ -9,19 +8,36 @@ import RentalCart from "./component/RentalCart/RentalCart";
 import { getCategories } from "./services/api.jsx";
 
 function App() {
+  const [categories, setCategories] = useState([]);
+  const [selectedBrands, setSelectedBrands] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
   const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
     useState(true);
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [selectedBrands, setSelectedBrands] = useState("");
-  const [categories, setCategories] = useState([]);
+  const [mainCartItems, setMainCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState([]);
+  const [isCartModalOpen, setIsCartModalOpen] = useState(false);
+  const [pickupDate, setPickupDate] = useState(null);
+  const [returnDate, setReturnDate] = useState(null);
+  const [actual_returnDate, setActual_ReturnDate] = useState(null);
+  const [selectedCustomer, setSelectedCustomer] = useState("");
 
   const toggleComponentSidenav = () => {
-    setIsComponentSidenavVisible((prevState) => !prevState); // Toggle the current visibility state
+    setIsComponentSidenavVisible((prevState) => !prevState);
   };
 
   const handleTabChange = (tab) => {
     setActiveComponent(tab === "return" ? "cardList" : "cameraList");
+  };
+
+  const handleContinueToCheckout = () => {
+    if (cartItems.length > 0) {
+      setMainCartItems((prevItems) => [...prevItems, ...cartItems]);
+      setCartItems([]);
+      setIsCartModalOpen(false);
+    } else {
+      console.log("Cart Modal is empty. No items to transfer.");
+    }
   };
 
   useEffect(() => {
@@ -40,6 +56,17 @@ function App() {
     };
     fetchCategories();
   }, []);
+
+	const handleDateChange = (type, date) => {
+		if (type === "pickup") {
+		  setPickupDate(date);
+		} else if (type === "return") {
+		  setReturnDate(date);
+		}if(type === "actual_return"){
+			setActual_ReturnDate(date)
+		}
+		
+	  };
 
   return (
     <div className="App">
@@ -62,7 +89,10 @@ function App() {
                   setSelectedCategory={setSelectedCategory}
                   selectedBrands={selectedBrands}
                   setSelectedBrands={setSelectedBrands}
-				          categories={categories}
+                  categories={categories}
+                  onDateChange={handleDateChange}
+                  selectedCustomer={selectedCustomer} 
+                  setSelectedCustomer={setSelectedCustomer}
                 />
               )}
             </div>
@@ -78,6 +108,16 @@ function App() {
                 <CameraList
                   selectedCategory={selectedCategory}
                   selectedBrands={selectedBrands}
+                  setMainCartItems={setMainCartItems}
+                  mainCartItems={mainCartItems}
+                  onContinueToCheckout={handleContinueToCheckout}
+                  cartItems={cartItems}
+                  setCartItems={setCartItems}
+                  setIsCartModalOpen={setIsCartModalOpen}
+                  pickupDate={pickupDate}
+                  returnDate={returnDate}
+                  actual_returnDate={actual_returnDate}
+                  selectedCustomer={selectedCustomer}
                 />
               ) : (
                 <CardList />
@@ -87,7 +127,10 @@ function App() {
             {/* Rental Cart */}
             {activeComponent === "cameraList" && (
               <div className="col-span-12 sm:col-span-3">
-                <RentalCart />
+                <RentalCart
+                  mainCartItems={mainCartItems}
+                  setMainCartItems={setMainCartItems}
+                />
               </div>
             )}
           </div>

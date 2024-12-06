@@ -46,6 +46,13 @@ api = [
 
 # include js in doctype views
 doctype_list_js = {"Customer" : "public/js/customer_list.js"}
+doctype_js = {
+    "Quotation": "public/js/quotation.js",
+    "Sales Order": "public/js/sales_order.js"
+    
+}
+
+
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -196,7 +203,9 @@ doc_events = {
 # 	"frappe.desk.doctype.event.event.get_events": "rental_management.event.get_events"
 # }
 override_whitelisted_methods = {
-    "frappe.desk.reportview.delete_items": "rental_management.rental_management.otp.customer_otp.custom_delete_items"
+    "frappe.desk.reportview.delete_items": "rental_management.rental_management.otp.customer_otp.custom_delete_items",
+   
+    
 }
 
 #
@@ -281,7 +290,13 @@ fixtures = [{
             'Quotation-custom_rental_to_date',
             'Quotation-custom_rental_from_date',
             'Quotation-custom_booking_details',
-            'Price List-custom_valid_hour'
+            'Price List-custom_valid_hour',
+            'Sales Order-custom_rental_items',
+            'Sales Order-custom_rental_to_date',
+            'Sales Order-custom_actual_to_date',
+            'Sales Order-custom_rental_from_date',
+            'Sales Order-custom_section_break_lcgum'
+            
             
         ]]
 	]

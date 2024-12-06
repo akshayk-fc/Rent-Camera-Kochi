@@ -3,7 +3,7 @@ import json
 from frappe.model.document import Document
 
 @frappe.whitelist(allow_guest=True)
-def create_quotation(customer, rental_from_date, rental_to_date, actual_to_date, booking_details):
+def create_quotation(customer=None, booking_details=None, quantity = 0 ):
     if not frappe.db.exists("Customer", customer):
         return {"error": f"Customer {customer} not found."}
 
@@ -15,6 +15,11 @@ def create_quotation(customer, rental_from_date, rental_to_date, actual_to_date,
 
     if not isinstance(booking_details, list) or not all(isinstance(item, dict) for item in booking_details):
         return {"error": "Invalid booking_details format. Expected a list of dictionaries."}
+
+    # Validate that all items have a non-zero quantity
+    for item in booking_details:
+        if item.get('quantity', 0) <= 0:
+            return {"error": f"Item {item.get('item_name', 'unknown')} must have a quantity greater than zero."}
 
     existing_quotation = frappe.get_all(
         "Quotation",
@@ -28,9 +33,6 @@ def create_quotation(customer, rental_from_date, rental_to_date, actual_to_date,
         quotation = frappe.new_doc("Quotation")
         quotation.update({
             "party_name": customer,
-            "custom_rental_from_date": rental_from_date,
-            "custom_rental_to_date": rental_to_date,
-            "custom_actual_to_date": actual_to_date,
             "status": "Draft",
         })
 
@@ -69,9 +71,6 @@ def create_quotation(customer, rental_from_date, rental_to_date, actual_to_date,
         return {"quotation_name": quotation.name}
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
-
-
-
 
 
 
