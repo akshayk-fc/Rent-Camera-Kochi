@@ -33,11 +33,11 @@ def create_booking_entry(doc, method):
         for item in doc.items:
             sales_order.append("items", {
                 "item_code": item.item_code,
-                
                 "qty": item.qty,
                 "rate": item.rate,
                 "amount": item.amount,
                 "delivery_date": doc.custom_rental_to_date
+                
             })
 
         sales_order.insert(ignore_permissions=True)
