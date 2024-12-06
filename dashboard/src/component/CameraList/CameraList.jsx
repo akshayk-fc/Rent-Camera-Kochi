@@ -12,7 +12,7 @@ import {
   getProductBundleList,
   getPriceListQty,
   gettQtyReturn,
-  createQuotation
+  createQuotation,
 } from "../../services/api.jsx";
 import axios from "axios";
 
@@ -108,7 +108,7 @@ const CameraList = ({
   const toggleSort = () => setIsSortActive(!isSortActive);
 
   const getCSRFToken = () => {
-    return window.csrf_token; 
+    return window.csrf_token;
   };
 
   const openModal = async (camera) => {
@@ -144,6 +144,12 @@ const CameraList = ({
             return;
           }
 
+          const quantity = quantities[camera.id];
+          if (!quantity || quantity <= 0) {
+            alert("Quantity must be greater than zero.");
+            return;
+          }
+
           setMainCartItems((prevArray) => [...prevArray, newItem]);
 
           const bookingDetails = [
@@ -152,11 +158,11 @@ const CameraList = ({
               item_name: camera.name,
               pricelist_name: camera.price_list,
               price: camera.price,
-              quantity: 2,
+              quantity: quantity,
               amount: camera.price,
             },
           ];
-  
+
           console.log(bookingDetails);
           console.log("Quotation Data", {
             customer: selectedCustomer,
@@ -169,31 +175,24 @@ const CameraList = ({
               alert("CSRF token not found");
               return;
             }
-            const quotationResponse = await createQuotation(selectedCustomer, bookingDetails, 2, csrfToken);
+            const quotationResponse = await createQuotation(
+              selectedCustomer,
+              bookingDetails,
+              quantity,
+              csrfToken
+            );
 
-            console.log("API Response:", quotationResponse.data);
+            console.log("API Response:", quotationResponse);
 
-            if (quotationResponse.data.error) {
-              console.error("Error from API:", quotationResponse.data.error);
-              alert(
-                `Failed to create quotation: ${quotationResponse.data.error}`
-              );
-            } else {
-              console.log(
-                "Quotation created successfully:",
-                quotationResponse.data.message.quotation_name
-              );
-              alert("Quotation created successfully!");
-            }
           } catch (error) {
             if (error.response) {
               console.error("Backend Response Error:", error.response);
 
-              const backendError = error.response.data; 
+              const backendError = error.response.data;
               alert(
                 `Backend error: ${
                   typeof backendError === "object"
-                    ? JSON.stringify(backendError, null, 2) 
+                    ? JSON.stringify(backendError, null, 2)
                     : backendError
                 }`
               );
@@ -202,10 +201,11 @@ const CameraList = ({
               alert(
                 "No response received from the server. Please check your network connection."
               );
-            } else {
-              console.error("Unexpected Error:", error.message);
-              alert(`An unexpected error occurred: ${error.message}`);
-            }
+            } 
+            // else {
+            //   console.error("Unexpected Error:", error.message);
+            //   alert(`An unexpected error occurred: ${error.message}`);
+            // }
           }
         }
       }
@@ -373,7 +373,6 @@ const CameraList = ({
   return (
     <div className="flex justify-center items-center font-barlow">
       <div className="w-full main-container">
-        
         <div className="flex flex-wrap items-center justify-between p-2">
           <div className="flex flex-1 items-center gap-1.5 mb-4 flex-wrap rent-options-container">
             <button
