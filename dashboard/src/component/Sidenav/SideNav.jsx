@@ -72,6 +72,9 @@ const SideNav = ({
     setSelectedCategory("");
     setSelectedBrands("");
     onFiltersChange("", "");
+    setPickupDate("");
+    setReturnDate("")
+    setActualReturnDate("")
   };
 
   return (

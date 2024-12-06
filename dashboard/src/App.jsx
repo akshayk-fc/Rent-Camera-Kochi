@@ -5,7 +5,7 @@ import CameraList from "./component/CameraList/CameraList";
 import CardList from "./component/CardList";
 import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
-import { getCategories } from "./services/api.jsx";
+import { getCategories, getCustomerDraftQuotations } from "./services/api.jsx";
 
 function App() {
   const [categories, setCategories] = useState([]);
@@ -67,6 +67,30 @@ function App() {
 		}
 		
 	  };
+
+    useEffect(() => {
+      const fetchQuotations = async () => {
+        try {
+          const response = await getCustomerDraftQuotations(selectedCustomer);
+          if (response.message && response.message.quotations) {
+            const formattedData = response.message.quotations.flatMap((quotation) =>
+              quotation.custom_rental_items.map((item) => ({
+                ...item,
+                total: quotation.total,
+                transaction_date: quotation.transaction_date,
+              }))
+            );
+            setMainCartItems(formattedData);
+          }
+        } catch (error) {
+          console.error("Error fetching quotations:", error);
+        }
+      };
+  
+      if (selectedCustomer) {
+        fetchQuotations();
+      }
+    }, [selectedCustomer]);
 
   return (
     <div className="App">
@@ -130,6 +154,7 @@ function App() {
                 <RentalCart
                   mainCartItems={mainCartItems}
                   setMainCartItems={setMainCartItems}
+                  selectedCustomer={selectedCustomer}
                 />
               </div>
             )}

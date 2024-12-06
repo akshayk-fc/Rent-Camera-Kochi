@@ -71,6 +71,60 @@ def create_quotation(customer=None, booking_details=None, quantity = 0 ):
         return {"quotation_name": quotation.name}
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
+    
+
+@frappe.whitelist(allow_guest=True)
+def get_customer_draft_quotations(customer_name):
+
+    if not customer_name:
+        return {"error": "Customer name is required."}
+
+    if not frappe.db.exists("Customer", customer_name):
+        return {"error": f"Customer '{customer_name}' does not exist."}
+
+    quotations = frappe.get_all(
+        "Quotation",
+        filters={
+            "party_name": customer_name,
+            "status": "Draft"
+        },
+        fields=[
+            "name", 
+            "transaction_date", 
+            "total", 
+            "status", 
+            "custom_rental_from_date", 
+            "custom_rental_to_date", 
+            "custom_actual_to_date"
+        ],
+        order_by="transaction_date desc"
+    )
+    for quotation in quotations:
+        custom_rental_items = frappe.get_all(
+            "Booking Details",
+            filters={"parent": quotation["name"]},
+            fields=[
+                "rental_item_id", 
+                "item_name", 
+                "pricelist_name", 
+                "price", 
+                "quantity", 
+                "amount"
+            ]
+        )
+        for item in custom_rental_items:
+            item_details = frappe.get_value(
+                "Item", 
+                {"name": item["rental_item_id"]}, 
+                ["brand", "image"], 
+                as_dict=True
+            )
+            item["brand"] = item_details.get("brand") if item_details else None
+            item["image"] = item_details.get("image") if item_details else None
+
+        quotation["custom_rental_items"] = custom_rental_items
+
+    return {"quotations": quotations}
 
 
 
