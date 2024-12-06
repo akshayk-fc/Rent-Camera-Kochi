@@ -455,7 +455,6 @@ const CameraList = ({
                   >
                     <div
                       className="absolute top-1 left-1 w-[30px] h-[30px] bg-[#F5C725] rounded-full flex items-center justify-center"
-                      onClick={(e) => e.stopPropagation()}
                     >
                       <LuShoppingCart className="cart-icon" />
                     </div>
@@ -491,7 +490,6 @@ const CameraList = ({
                     <div className="flex items-center justify-end h-[40px] mt-[-33px]">
                       <div
                         className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2"
-                        onClick={(e) => e.stopPropagation()}
                       >
                         <span className="text-sm">
                           Quantity:
