@@ -122,7 +122,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             i.description AS item_description,
             ip.price_list_rate AS price,
             pl.price_list_name,
-            b.name AS brand_name  -- Fetch the brand name from tabBrand
+            b.name AS brand_name,
+            ig.name AS category_name
         FROM 
             `tabItem` i
         LEFT JOIN 
@@ -131,6 +132,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabPrice List` pl ON pl.name = ip.price_list
         LEFT JOIN 
             `tabBrand` b ON b.name = i.brand  -- Join with tabBrand to get the brand name
+        LEFT JOIN 
+            `tabItem Group` ig ON ig.name = i.item_group  -- Join with tabItem Group to get the category name
         WHERE 
             {where_clause}
         ORDER BY 
@@ -148,3 +151,67 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
     return items
 
 
+
+@frappe.whitelist(allow_guest=True)
+def get_product_bundle_list(page=1, page_size=20):
+    try:
+        page = int(page)
+    except ValueError:
+        page = 1 
+    try:
+        page_size = int(page_size)
+    except ValueError:
+        page_size = 20  
+
+    start = (page - 1) * page_size
+    limit = page_size
+    filters = []  
+    where_clause = " AND ".join(filters) if filters else "1=1"  # Default to fetching all bundles
+    query = f"""
+        SELECT 
+            pb.name AS bundle_id,
+            pb.new_item_code,
+            pb.description AS bundle_description,
+            b.name AS brand_name,
+            i.item_code AS bundle_item_code,
+            i.item_name AS bundle_item_name,
+            bi.qty AS item_quantity,
+            bi.uom AS item_uom,
+            bi.description AS item_description  -- Fetch item-specific description
+        FROM 
+            `tabProduct Bundle` pb
+        LEFT JOIN 
+            `tabProduct Bundle Item` bi ON bi.parent = pb.name
+        LEFT JOIN 
+            `tabItem` i ON i.name = bi.item_code
+        LEFT JOIN 
+            `tabBrand` b ON b.name = i.brand
+        WHERE 
+            {where_clause}
+        ORDER BY 
+            pb.new_item_code ASC
+        LIMIT 
+            {start}, {limit}
+    """
+    raw_bundles = frappe.db.sql(query, as_dict=True)
+    bundles = {}
+    for row in raw_bundles:
+        bundle_id = row['bundle_id']
+        
+        if bundle_id not in bundles:
+            bundles[bundle_id] = {
+                'bundle_id': row['bundle_id'],
+                'new_item_code': row['new_item_code'],
+                'bundle_description': row['bundle_description'],
+                'items': []
+            }
+        bundles[bundle_id]['items'].append({
+            'bundle_item_code': row['bundle_item_code'],
+            'bundle_item_name': row['bundle_item_name'],
+            'item_quantity': row['item_quantity'],
+            'item_uom': row['item_uom'],
+            'item_description': row['item_description']  
+        })
+    result = list(bundles.values())
+
+    return result

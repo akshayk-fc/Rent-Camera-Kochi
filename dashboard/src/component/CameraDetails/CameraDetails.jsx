@@ -1,9 +1,39 @@
-import React from "react";
+import { useEffect, useState } from "react";
 import { LuImage } from "react-icons/lu";
 
 function CameraDetails({ camera, onClose, onAddToCart }) {
+
+  const { bundleData } = camera;
+  const [itemsState, setItemsState] = useState([]);
+
+  useEffect(() => {
+    if (camera?.bundleData?.items) {
+      const initialState = camera.bundleData.items.map((item) => ({
+        ...item,
+        checked: item.item_quantity > 0,
+      }));
+      setItemsState(initialState);
+    }
+  }, [camera]);
+
+  const handleCheckboxChange = (index) => {
+    setItemsState((prevState) => {
+      const updatedState = [...prevState];
+      updatedState[index].checked = !updatedState[index].checked; // Toggle the checkbox
+      updatedState[index].item_quantity = updatedState[index].checked ? 1 : 0; // Update quantity
+      return updatedState;
+    });
+  };
+
   const handleAddToCart = () => {
-    onAddToCart(camera);
+    const checkedItems = itemsState.filter((item) => item.checked);
+  
+    const updatedCamera = {
+      ...camera,
+      bundleItems: checkedItems,
+    };
+  
+    onAddToCart(updatedCamera);
     onClose();
   };
 
@@ -51,12 +81,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
 
             <div className="flex-[2] pl-0">
               <div className="bg-white rounded-lg p-4 shadow-md mt-5">
-                {[
-                  { name: "SD 64", checked: true },
-                  { name: "BATTERY-2NOS", checked: true },
-                  { name: "CHARGER", checked: true },
-                  { name: "CAMERA FRONT CAP", checked: false },
-                ].map((item, index) => (
+                {itemsState.map((item, index) => (
                   <div
                     key={index}
                     className="flex items-center justify-between border border-[#F5C725] rounded-md mb-2 w-[250px]"
@@ -67,13 +92,14 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                       </i>
                     </div>
                     <span className="flex-grow text-[12px] text-[#333] pl-0 text-left font-semibold">
-                      {item.name}
+                      {item.bundle_item_name}
                     </span>
                     <div className="pr-1">
                       <input
                         type="checkbox"
                         className="form-checkbox accent-[#F5C725]"
                         checked={item.checked}
+                        onChange={() => handleCheckboxChange(index)}
                       />
                     </div>
                   </div>
@@ -92,7 +118,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
           <div className="mt-5 text-[14px] text-[#555] text-left border-t-2 border-[#4B5150]">
             <h3 className="text-base font-bold text-[#F5C725]">Description</h3>
             <p className="text-[10px]">
-            {camera.description ? stripHtml(camera.description) : safe}
+              {camera.description ? stripHtml(camera.description) : safe}
             </p>
           </div>
         </div>
