@@ -17,7 +17,7 @@ def create_booking_entry(doc, method):
         sales_order = frappe.new_doc("Sales Order")
         sales_order.customer = doc.party_name
         sales_order.delivery_date = doc.custom_rental_to_date or frappe.utils.nowdate()
-        sales_order.custom_rental_from_date = doc.custom_rental_from_date
+        sales_order.custom_rental_from_date_ = doc.custom_rental_from_date
         sales_order.custom_actual_to_date = doc.custom_actual_to_date
         sales_order.custom_rental_to_date = doc.custom_rental_to_date
 
