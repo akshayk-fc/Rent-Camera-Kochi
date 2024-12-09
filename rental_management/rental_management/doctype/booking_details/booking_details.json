@@ -20,6 +20,7 @@
    "fieldtype": "Section Break"
   },
   {
+   "columns": 2,
    "fieldname": "rental_item_id",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -30,6 +31,7 @@
    "reqd": 1
   },
   {
+   "columns": 2,
    "fieldname": "item_name",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -38,6 +40,7 @@
    "options": "Item"
   },
   {
+   "columns": 2,
    "fieldname": "pricelist_name",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -46,6 +49,7 @@
    "options": "Price List"
   },
   {
+   "columns": 1,
    "fieldname": "price",
    "fieldtype": "Currency",
    "in_list_view": 1,
@@ -53,6 +57,7 @@
    "label": "Price"
   },
   {
+   "columns": 1,
    "fieldname": "quantity",
    "fieldtype": "Int",
    "in_list_view": 1,
@@ -60,17 +65,19 @@
    "label": "Quantity"
   },
   {
+   "columns": 1,
    "fieldname": "amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
    "in_preview": 1,
+   "in_standard_filter": 1,
    "label": "Amount"
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2024-12-04 17:56:16.913854",
+ "modified": "2024-12-06 15:12:27.080711",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking Details",
