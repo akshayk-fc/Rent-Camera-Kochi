@@ -74,7 +74,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                   className="h-[160px] w-auto"
                 />
                 <p className="text-[12px] mt-0">
-                  1 day <strong>Rs {camera.price}</strong>
+                {camera.price_list} <strong>Rs {camera.price}</strong>
                 </p>
               </div>
             </div>

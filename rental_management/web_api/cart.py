@@ -1,6 +1,7 @@
 import frappe
 import json
 from frappe.model.document import Document
+from frappe import _ 
 
 @frappe.whitelist(allow_guest=True)
 def create_quotation(customer=None, booking_details=None, quantity = 0 ):

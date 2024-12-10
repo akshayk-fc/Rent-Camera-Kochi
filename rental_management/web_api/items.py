@@ -89,7 +89,7 @@ def get_price_lists():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=20):
+def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=40):
     try:
         page = int(page)
     except ValueError:
@@ -98,7 +98,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
     try:
         page_size = int(page_size)
     except ValueError:
-        page_size = 20  
+        page_size = 40  
 
     start = (page - 1) * page_size
     limit = page_size
@@ -153,7 +153,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
 
 
 @frappe.whitelist(allow_guest=True)
-def get_product_bundle_list(page=1, page_size=20):
+def get_product_bundle_list(page=1, page_size=40):
     try:
         page = int(page)
     except ValueError:
@@ -161,7 +161,7 @@ def get_product_bundle_list(page=1, page_size=20):
     try:
         page_size = int(page_size)
     except ValueError:
-        page_size = 20  
+        page_size = 40  
 
     start = (page - 1) * page_size
     limit = page_size
