@@ -13,27 +13,21 @@ const SideNav = ({
   onFiltersChange,
   categories,
   onDateChange,
+  pickupDate,
+  returnDate,
+  actualReturnDate,
   selectedCustomer,
   setSelectedCustomer,
+  onClearFilter,
 }) => {
   const [activeTab, setActiveTab] = useState("rental");
-  const [actualReturnDate, setActualReturnDate] = useState(null);
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
   const [extendactualReturnDate, setExtendActualReturnDate] = useState(null);
   const [brands, setBrands] = useState([]);
   const [customers, setCustomers] = useState([]);
-  const [pickupDate, setPickupDate] = useState("");
-  const [returnDate, setReturnDate] = useState("");
 
   const handleDateChange = (type, date) => {
-    if (type === "pickup") {
-      setPickupDate(date);
-    } else if (type === "return") {
-      setReturnDate(date);
-    } else if (type === "actual_return") {
-      setActualReturnDate(date);
-    }
     onDateChange(type, date);
   };
 
@@ -68,14 +62,7 @@ const SideNav = ({
     fetchCustomers();
   }, []);
 
-  const handleClearFilter = () => {
-    setSelectedCategory("");
-    setSelectedBrands("");
-    onFiltersChange("", "");
-    setPickupDate("");
-    setReturnDate("")
-    setActualReturnDate("")
-  };
+
 
   return (
     <div>
@@ -137,7 +124,7 @@ const SideNav = ({
               </button>
             </div>
             <button
-              onClick={handleClearFilter}
+              onClick={onClearFilter}
               className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
             >
               Clear Filters

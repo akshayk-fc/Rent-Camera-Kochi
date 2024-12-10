@@ -25,11 +25,13 @@ const CameraList = ({
   cartItems,
   setCartItems,
   setIsCartModalOpen,
-  quantity,
   pickupDate,
   returnDate,
   actual_returnDate,
   selectedCustomer,
+  quantities,
+  setQuantities,
+  createQuotationHandler
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +44,6 @@ const CameraList = ({
   const [isSortActive, setIsSortActive] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [hasProductBundle, setHasProductBundle] = useState(false);
-  const [quantities, setQuantities] = useState({});
 
   useEffect(() => {
     const fetchPriceLists = async () => {
@@ -68,8 +69,8 @@ const CameraList = ({
 
         const data = await getCameraList({
           ...filters,
-          page: 1,
-          page_size: 20,
+          // page: 1,
+          // page_size: 20,
         });
 
         const formattedData = data
@@ -106,11 +107,20 @@ const CameraList = ({
 
   const toggleSort = () => setIsSortActive(!isSortActive);
 
-  const getCSRFToken = () => {
-    return window.csrf_token;
-  };
-
   const openModal = async (camera) => {
+    const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
+    const { quantity, totalRate } = cameraData;
+    
+    if (!selectedCustomer) {
+      alert("Please select a customer before adding to the cart.");
+      return;
+    }
+
+    if (!quantity || quantity <= 0) {
+      alert("Quantity must be greater than zero.");
+      return;
+    }
+
     try {
       const response = await getProductBundleList();
       const productBundles = response.message;
@@ -124,9 +134,6 @@ const CameraList = ({
         setHasProductBundle(true);
       } else {
         setHasProductBundle(false);
-
-        const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
-        const { quantity, totalRate } = cameraData;
 
         const newItem = {
           id: camera.id,
@@ -153,68 +160,9 @@ const CameraList = ({
             )
           );
         } else {
-          if (!selectedCustomer) {
-            alert("Please select a customer before adding to the cart.");
-            return;
-          }
-
-          if (!quantity || quantity <= 0) {
-            alert("Quantity must be greater than zero.");
-            return;
-          }
-
           setMainCartItems((prevArray) => [...prevArray, newItem]);
+          createQuotationHandler([newItem])
 
-          const bookingDetails = [
-            {
-              rental_item_id: camera.id,
-              item_name: camera.name,
-              pricelist_name: camera.price_list,
-              price: camera.price,
-              quantity: quantity,
-              amount: totalRate,
-            },
-          ];
-
-          console.log(bookingDetails);
-          console.log("Quotation Data", {
-            customer: selectedCustomer,
-            booking_details: bookingDetails,
-          });
-
-          try {
-            const csrfToken = getCSRFToken();
-            if (!csrfToken) {
-              alert("CSRF token not found");
-              return;
-            }
-            const quotationResponse = await createQuotation(
-              selectedCustomer,
-              bookingDetails,
-              quantity,
-              csrfToken
-            );
-
-            console.log("API Response:", quotationResponse);
-          } catch (error) {
-            if (error.response) {
-              console.error("Backend Response Error:", error.response);
-
-              const backendError = error.response.data;
-              alert(
-                `Backend error: ${
-                  typeof backendError === "object"
-                    ? JSON.stringify(backendError, null, 2)
-                    : backendError
-                }`
-              );
-            } else if (error.request) {
-              console.error("Request Error:", error.request);
-              alert(
-                "No response received from the server. Please check your network connection."
-              );
-            }
-          }
         }
       }
     } catch (error) {
@@ -232,6 +180,9 @@ const CameraList = ({
   };
 
   const addToCart = (camera) => {
+    const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
+    const { quantity, totalRate } = cameraData;
+
     const newItem = {
       id: camera.id,
       name: camera.name,
@@ -240,6 +191,9 @@ const CameraList = ({
       image: camera.image,
       price_list: camera.price_list,
       bundleItems: camera.bundleItems || [],
+      quantity: quantity,
+      amount: totalRate,
+      item_name: camera.name,
     };
 
     setCartItems((prevCartItems) => [...prevCartItems, newItem]);
@@ -346,32 +300,18 @@ const CameraList = ({
     }
   }, [pickupDate, actual_returnDate, cameras]);
 
-  useEffect(() => {
-    const calculateTotalPrice = async () => {
-      if (selectedCamera) {
-        try {
-          const result = await getPriceLists(selectedCamera.id, quantity);
-          setTotalPrice(result.price * quantity); // Assuming the API returns a price
-        } catch (error) {
-          console.error("Error fetching price lists:", error);
-        }
-      }
-    };
-    calculateTotalPrice();
-    console.log(calculateTotalPrice);
-  }, [selectedCamera, quantity]);
 
-  useEffect(() => {
-    if (quantity > 0) {
-      setQuantities((prevQuantities) => {
-        const updatedQuantities = { ...prevQuantities };
-        cameras.forEach((camera) => {
-          updatedQuantities[camera.id] = quantity; // Set quantity based on the selected hours
-        });
-        return updatedQuantities;
-      });
-    }
-  }, [quantity, cameras]);
+  // useEffect(() => {
+  //   if (quantity > 0) {
+  //     setQuantities((prevQuantities) => {
+  //       const updatedQuantities = { ...prevQuantities };
+  //       cameras.forEach((camera) => {
+  //         updatedQuantities[camera.id] = quantity;
+  //       });
+  //       return updatedQuantities;
+  //     });
+  //   }
+  // }, [quantity, cameras]);
 
   if (loading) return <p>Loading cameras...</p>;
   if (error) return <p>Error: {error}</p>;
@@ -456,7 +396,7 @@ const CameraList = ({
                 cameras.map((camera, index) => {
                   const cameraData = quantities[camera.id] || {
                     quantity: 0,
-                    totalRate: camera.price,
+                    // totalRate: camera.price,
                   };
                   return (
                     <div
@@ -493,7 +433,7 @@ const CameraList = ({
                           {camera.status}
                         </p>
                         <p className="text-xs mt-[1px] font-[370]">
-                          {camera.price_list} <strong>Rs {cameraData.totalRate}</strong>
+                          {camera.price_list} <strong>Rs {camera.price}</strong>
                         </p>
                       </div>
                       <div className="flex items-center justify-end h-[40px] mt-[-33px]">

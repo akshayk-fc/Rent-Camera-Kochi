@@ -160,6 +160,10 @@ function RentalCart({ mainCartItems, setMainCartItems, selectedCustomer }) {
             type="text"
             className="bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm"
             placeholder="Total"
+            value={`Total: Rs ${
+              mainCartItems.reduce((acc, item) => acc + item.total, 0)
+            }`}
+            readOnly
           />
           <h5 className="text-black text-sm md:text-base">Delivery Boy</h5>
           <div className="relative">
