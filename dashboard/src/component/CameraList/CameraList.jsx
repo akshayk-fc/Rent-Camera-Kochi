@@ -24,14 +24,16 @@ const CameraList = ({
   cartModalItems,
   cartItems,
   setCartItems,
-  setIsCartModalOpen,
   pickupDate,
   returnDate,
   actual_returnDate,
   selectedCustomer,
   quantities,
   setQuantities,
-  createQuotationHandler
+  createQuotationHandler,
+  setIsCartOpen,
+  isCartOpen
+
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -39,10 +41,9 @@ const CameraList = ({
   const [activeTab, setActiveTab] = useState("grid");
   const [priceLists, setPriceLists] = useState([]);
   const [selectedPriceList, setSelectedPriceList] = useState("24 Hour");
-  const [selectedCamera, setSelectedCamera] = useState(null);
   const [showRentOptions, setShowRentOptions] = useState(false);
   const [isSortActive, setIsSortActive] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [selectedCamera, setSelectedCamera] = useState(null);
   const [hasProductBundle, setHasProductBundle] = useState(false);
 
   useEffect(() => {
@@ -117,7 +118,7 @@ const CameraList = ({
     }
 
     if (!quantity || quantity <= 0) {
-      alert("Quantity must be greater than zero.");
+      alert("Please choose pickup date and return date before adding to the cart.");
       return;
     }
 
@@ -199,6 +200,7 @@ const CameraList = ({
     setCartItems((prevCartItems) => [...prevCartItems, newItem]);
     setIsCartOpen(true);
   };
+
   const closeCart = () => setIsCartOpen(false);
 
   const formatDate = (date) => {
@@ -468,7 +470,6 @@ const CameraList = ({
                   cartModalItems={cartModalItems}
                   closeCart={closeCart}
                   onContinueToCheckout={onContinueToCheckout}
-                  onCloseCart={() => setIsCartModalOpen(false)}
                   Quantity={quantities}
                 />
               )}

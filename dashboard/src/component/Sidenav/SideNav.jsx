@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getBrands, getCustomerLists } from "../../services/api.jsx";
+import { getBrands, getCustomerLists, getCategories } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
@@ -11,7 +11,6 @@ const SideNav = ({
   selectedBrands,
   setSelectedBrands,
   onFiltersChange,
-  categories,
   onDateChange,
   pickupDate,
   returnDate,
@@ -25,7 +24,14 @@ const SideNav = ({
   const [extendreturnDate, setExtendReturnDate] = useState(null);
   const [extendactualReturnDate, setExtendActualReturnDate] = useState(null);
   const [brands, setBrands] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
+  const [brandSearchTerm, setBrandSearchTerm] = useState("");
+  const [categorySearchTerm, setCategorySearchTerm] = useState("");
 
   const handleDateChange = (type, date) => {
     onDateChange(type, date);
@@ -58,11 +64,51 @@ const SideNav = ({
       }
     };
 
+    const fetchCategories = async () => {
+      try {
+        const response = await getCategories();
+        const formattedData = response.map((category_data) => ({
+          id: category_data.category_id,
+          name: category_data.category_name,
+          item_count: category_data.item_count,
+        }));
+        setCategories(formattedData);
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+      }
+    };
+
     fetchBrands();
     fetchCustomers();
+    fetchCategories();
   }, []);
 
+  const filteredCustomers = customers.filter((customer) =>
+    customer.customer_name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
+  const handleSelectCustomer = (customerName) => {
+    setSelectedCustomer(customerName);
+    setIsDropdownOpen(false);
+  };
+
+  const filteredBrands = brands.filter((brand) =>
+    brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
+  );
+
+  const filteredCategories = categories.filter((category) =>
+    category.name.toLowerCase().includes(categorySearchTerm.toLowerCase())
+  );
+
+  const handleSelectBrand = (brandName) => {
+    setSelectedBrands(brandName);
+    setIsBrandDropdownOpen(false);
+  };
+
+  const handleSelectCategory = (categoryName) => {
+    setSelectedCategory(categoryName);
+    setIsCategoryDropdownOpen(false);
+  };
 
   return (
     <div>
@@ -103,23 +149,44 @@ const SideNav = ({
               <label htmlFor="customer" className="block text-gray-700 mt-4">
                 SELECT CUSTOMER
               </label>
-              <select
-                id="customer"
-                value={selectedCustomer}
-                onChange={(e) => setSelectedCustomer(e.target.value)}
-                className="w-full px-3 py-2 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400 text-sm"
-              >
-                <option value="">Select a Customer</option>
-                {customers.map((customer) => (
-                  <option
-                    key={customer.customer_id}
-                    value={customer.customer_name}
-                  >
-                    {customer.customer_name}
-                  </option>
-                ))}
-              </select>
-              <button className="mt-2 px-3 py-2 bg-white-700 text-grey border border-gray-800 hover:bg-[#F5C725] rounded-md">
+              <div className="relative">
+                <div
+                  className="w-full px-3 py-2 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                >
+                  {selectedCustomer || "Select a Customer"}
+                </div>
+                {isDropdownOpen && (
+                  <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                      placeholder="Search for a customer..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <ul className="max-h-40 overflow-y-auto">
+                      {filteredCustomers.map((customer) => (
+                        <li
+                          key={customer.customer_id}
+                          className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                          onClick={() =>
+                            handleSelectCustomer(customer.customer_name)
+                          }
+                        >
+                          {customer.customer_name}
+                        </li>
+                      ))}
+                      {filteredCustomers.length === 0 && (
+                        <li className="px-3 py-2 text-gray-500">
+                          No customers found
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
+              <button className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] rounded-md">
                 + Add New Customer
               </button>
             </div>
@@ -188,41 +255,88 @@ const SideNav = ({
             </div>
 
             <div className="mb-4">
-              <label htmlFor="brand" className="block text-gray-700 ">
+              <label htmlFor="brand" className="block text-gray-700">
                 Brand
               </label>
-              <select
-                id="brand"
-                value={selectedBrands}
-                onChange={(e) => setSelectedBrands(e.target.value)}
-                className="w-full px-3 py-2 mt-1 border text-sm rounded-lg bg-[#4B5150] text-white"
-              >
-                <option value="">Select a Brand</option>
-                {brands.map((brand) => (
-                  <option key={brand.id} value={brand.name}>
-                    {brand.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <div
+                  className="w-full px-3 py-2 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                  onClick={() => setIsBrandDropdownOpen(!isBrandDropdownOpen)}
+                >
+                  {selectedBrands || "Select a Brand"}
+                </div>
+                {isBrandDropdownOpen && (
+                  <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                      placeholder="Search for a brand..."
+                      value={brandSearchTerm}
+                      onChange={(e) => setBrandSearchTerm(e.target.value)}
+                    />
+                    <ul className="max-h-40 overflow-y-auto">
+                      {filteredBrands.map((brand) => (
+                        <li
+                          key={brand.id}
+                          className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                          onClick={() => handleSelectBrand(brand.name)}
+                        >
+                          {brand.name}
+                        </li>
+                      ))}
+                      {filteredBrands.length === 0 && (
+                        <li className="px-3 py-2 text-gray-500">
+                          No brands found
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
             </div>
 
+            {/* Categories Dropdown */}
             <div className="mb-4">
               <label htmlFor="category" className="block text-gray-700">
                 Category
               </label>
-              <select
-                id="category"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full px-3 py-2 mt-1 border text-sm rounded-lg bg-[#4B5150] text-white"
-              >
-                <option value="">Select a Category</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.name}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <div
+                  className="w-full px-3 py-2 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                  onClick={() =>
+                    setIsCategoryDropdownOpen(!isCategoryDropdownOpen)
+                  }
+                >
+                  {selectedCategory || "Select a Category"}
+                </div>
+                {isCategoryDropdownOpen && (
+                  <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                      placeholder="Search for a category..."
+                      value={categorySearchTerm}
+                      onChange={(e) => setCategorySearchTerm(e.target.value)}
+                    />
+                    <ul className="max-h-40 overflow-y-auto">
+                      {filteredCategories.map((category) => (
+                        <li
+                          key={category.id}
+                          className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                          onClick={() => handleSelectCategory(category.name)}
+                        >
+                          {category.name}
+                        </li>
+                      ))}
+                      {filteredCategories.length === 0 && (
+                        <li className="px-3 py-2 text-gray-500">
+                          No categories found
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="mb-4">
