@@ -1,11 +1,11 @@
 import axios from "axios";
 
 const CURRENT_PORT = window.location.port || 80;
-const API_BASE_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`;
-const CUSTOMER_BASE_API = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.customer`;
-const API_BASE_URL2 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
-const API_BASE_URL3 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
-const CART_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.cart`;
+const API_BASE_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.items`;
+const CUSTOMER_BASE_API = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.customer`;
+const API_BASE_URL2 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
+const API_BASE_URL3 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
+const CART_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.cart`;
 // API for fetching CameraList Items.
 export const getCameraList = async (params) => {
   try {
@@ -176,10 +176,13 @@ export const createQuotation = async (customer, booking_details, quantity = 0, c
       }
     );
 
-    if (response.data.error) {
-      throw new Error(response.data.error);
+    const quotationName = response.data?.message?.quotation_name;
+
+    if (!quotationName) {
+      throw new Error("Quotation name not found in the API response.");
     }
-    return response.data.quotation_name;
+
+    return quotationName;
   } catch (error) {
     console.error("Error creating quotation:", error.response?.data || error.message);
     throw error;
@@ -215,6 +218,51 @@ export const deleteQuotation = async (customer, csrfToken) => {
     console.error("Error deleting quotation:", error);
     throw new Error(
       error.response?.data?.message || "Failed to delete quotation"
+    );
+  }
+};
+
+
+export const submitQuotation = async (quotationName, csrfToken) => {
+  try {
+    const payload = { quotation_name: quotationName };
+    const response = await axios.post(
+      `${CART_URL}.create_sales_order_and_booking_entry`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error submitting quotation:", error);
+    throw new Error(
+      error.response?.data?.message || "Failed to submit quotation"
+    );
+  }
+};
+
+export const submitQuotationWithoutBooking = async (quotationName, csrfToken) => {
+  try {
+    const payload = { quotation_name: quotationName };
+    const response = await axios.post(
+      `${CART_URL}.submit_quotation_without_booking`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error submitting quotation:", error);
+    throw new Error(
+      error.response?.data?.message || "Failed to submit quotation"
     );
   }
 };

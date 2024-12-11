@@ -5,25 +5,24 @@ import CameraList from "./component/CameraList/CameraList";
 import CardList from "./component/CardList";
 import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
-import { getCategories, getCustomerDraftQuotations, createQuotation } from "./services/api.jsx";
+import { getCustomerDraftQuotations, createQuotation } from "./services/api.jsx";
 
 function App() {
 
-  const [categories, setCategories] = useState([]);
+  
   const [selectedBrands, setSelectedBrands] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
-  const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
-    useState(true);
+  const [isComponentSidenavVisible, setIsComponentSidenavVisible] = useState(true);
   const [mainCartItems, setMainCartItems] = useState([]);
   const [cartItems, setCartItems] = useState([]);
-  const [isCartModalOpen, setIsCartModalOpen] = useState(false);
   const [pickupDate, setPickupDate] = useState(null);
   const [returnDate, setReturnDate] = useState(null);
   const [actual_returnDate, setActual_ReturnDate] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState("");
   const [quantities, setQuantities] = useState({});
-
+  const [quotationNames, setQuotationNames] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
   
 
   const getCSRFToken = () => {
@@ -57,7 +56,7 @@ function App() {
 
     const totalQuantity = items.reduce((acc, item) => {
       const cameraData = findMatchingQuantity(item.id, quantities);
-      return acc + (cameraData.quantity || 0); // Add quantity for each item
+      return acc + (cameraData.quantity || 0);
     }, 0);
 
     try {
@@ -75,6 +74,14 @@ function App() {
       );
 
       console.log("API Response:", quotationResponse);
+
+      if (quotationResponse) {
+        setQuotationNames((prevQuotationNames) => [
+          ...prevQuotationNames,
+          quotationResponse,
+        ]);
+      }
+      
     } catch (error) {
       if (error.response) {
         console.error("Backend Response Error:", error.response);
@@ -105,34 +112,21 @@ function App() {
     setActiveComponent(tab === "return" ? "cardList" : "cameraList");
   };
 
+  const closeModal = () => {
+    setIsCartOpen(false);
+  };
+
 
   const handleContinueToCheckout = () => {
     if (cartItems.length > 0) {
       createQuotationHandler(cartItems);
       setMainCartItems((prevItems) => [...prevItems, ...cartItems]);
       setCartItems([]);
-      setIsCartModalOpen(false);
+      closeModal()
     } else {
       console.log("Cart Modal is empty. No items to transfer.");
     }
   };
-
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await getCategories();
-        const formattedData = response.map((category_data) => ({
-          id: category_data.category_id,
-          name: category_data.category_name,
-          item_count: category_data.item_count,
-        }));
-        setCategories(formattedData);
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      }
-    };
-    fetchCategories();
-  }, []);
 
   const handleDateChange = (type, date) => {
     if (type === "pickup") {
@@ -150,13 +144,18 @@ function App() {
       try {
         const response = await getCustomerDraftQuotations(selectedCustomer);
         if (response.message && response.message.quotations) {
-          const formattedData = response.message.quotations.flatMap(
-            (quotation) =>
-              quotation.custom_rental_items.map((item) => ({
-                ...item,
-                total: quotation.total,
-                transaction_date: quotation.transaction_date,
-              }))
+
+          const quotationNames = response.message.quotations.map(
+            (quotation) => quotation.name
+          );
+          setQuotationNames(quotationNames);
+
+          const formattedData = response.message.quotations.flatMap((quotation) =>
+          quotation.custom_rental_items.map((item) => ({
+            ...item,
+            total: quotation.total,
+            transaction_date: quotation.transaction_date,
+          }))
           );
           setMainCartItems(formattedData);
         }
@@ -200,7 +199,6 @@ function App() {
                   setSelectedCategory={setSelectedCategory}
                   selectedBrands={selectedBrands}
                   setSelectedBrands={setSelectedBrands}
-                  categories={categories}
                   onDateChange={handleDateChange}
                   selectedCustomer={selectedCustomer}
                   setSelectedCustomer={setSelectedCustomer}
@@ -228,7 +226,6 @@ function App() {
                   onContinueToCheckout={handleContinueToCheckout}
                   cartItems={cartItems}
                   setCartItems={setCartItems}
-                  setIsCartModalOpen={setIsCartModalOpen}
                   pickupDate={pickupDate}
                   returnDate={returnDate}
                   actual_returnDate={actual_returnDate}
@@ -236,6 +233,8 @@ function App() {
                   quantities={quantities}
                   setQuantities={setQuantities}
                   createQuotationHandler={createQuotationHandler}
+                  setIsCartOpen={setIsCartOpen}
+                  isCartOpen={isCartOpen}
                 />
               ) : (
                 <CardList />
@@ -249,6 +248,7 @@ function App() {
                   mainCartItems={mainCartItems}
                   setMainCartItems={setMainCartItems}
                   selectedCustomer={selectedCustomer}
+                  quotationNames={quotationNames}
                 />
               </div>
             )}

@@ -8,14 +8,25 @@ import {
   PiCaretUpBold,
 } from "react-icons/pi";
 import { LuImage, LuShoppingCart } from "react-icons/lu";
-import { deleteQuotation } from "../../services/api.jsx"
+import {
+  deleteQuotation,
+  submitQuotation,
+  submitQuotationWithoutBooking,
+} from "../../services/api.jsx";
 
-function RentalCart({ mainCartItems, setMainCartItems, selectedCustomer }) {
+function RentalCart({
+  mainCartItems,
+  setMainCartItems,
+  selectedCustomer,
+  quotationNames,
+}) {
   const [showCustomDropdown, setShowCustomDropdown] = useState(false);
 
   const getCSRFToken = () => {
     return window.csrf_token;
   };
+
+  console.log("name", quotationNames[0]);
 
   const clearCart = async () => {
     if (!selectedCustomer) {
@@ -23,29 +34,91 @@ function RentalCart({ mainCartItems, setMainCartItems, selectedCustomer }) {
       return;
     }
 
-    const confirmDelete = window.confirm(
-      "Are you sure you want to clear the cart? This will delete all draft quotations for the customer."
+    const userChoice = window.confirm(
+      "Do you want to record this inquiry? Click OK to submit the quotation or Cancel to delete it."
     );
-    if (!confirmDelete) return;
 
     try {
-
       const csrfToken = getCSRFToken();
-            if (!csrfToken) {
-              alert("CSRF token not found");
-              return;
-            }
+      if (!csrfToken) {
+        alert("CSRF token not found");
+        return;
+      }
 
-      const response = await deleteQuotation(selectedCustomer, csrfToken);
+      if (userChoice) {
+        const quotationName = quotationNames[0]; 
+        if (!quotationName) {
+          alert("Quotation name not found.");
+          return;
+        }
 
-      if (response.message?.success) {
-        setMainCartItems([]); 
-        alert(response.message.success);
+        const submitResponse = await submitQuotationWithoutBooking(
+          quotationName,
+          csrfToken
+        );
+        if (submitResponse.message?.message) {
+          alert(submitResponse.message.message);
+          setMainCartItems([]);
+        } else {
+          alert(submitResponse.message?.error || "Failed to submit quotation.");
+        }
       } else {
-        alert(response.message?.error || "Failed to delete quotation.");
+
+        const deleteResponse = await deleteQuotation(
+          selectedCustomer,
+          csrfToken
+        );
+        if (deleteResponse.message?.success) {
+          setMainCartItems([]); // Clear the cart UI after successful deletion
+          alert(deleteResponse.message.success);
+        } else {
+          alert(deleteResponse.message?.error || "Failed to delete quotation.");
+        }
       }
     } catch (error) {
       alert(error.message || "An error occurred while clearing the cart.");
+    }
+  };
+
+  const confirmToCheckout = async () => {
+    if (!selectedCustomer) {
+      alert("Please select a customer before confirming the checkout.");
+      return;
+    }
+
+    try {
+      const csrfToken = getCSRFToken();
+      if (!csrfToken) {
+        alert("CSRF token not found.");
+        return;
+      }
+
+      const quotationName = quotationNames[0];
+      if (!quotationName) {
+        alert("Quotation name not found.");
+        return;
+      }
+
+      const submitResponse = await submitQuotation(quotationName, csrfToken);
+      if (submitResponse.message?.message) {
+        alert(submitResponse.message.message);
+        setMainCartItems([]);
+
+        const salesOrderName = submitResponse.message.sales_order_name;
+            if (salesOrderName) {
+                const redirectUrl = `http://${window.location.hostname}:${window.location.port}/app/sales-order/${salesOrderName}`;
+                window.location.href = redirectUrl;
+            } else {
+                alert("Sales order name not found in the response.");
+            }
+            
+      } else {
+        alert("");
+      }
+    } catch (error) {
+      alert(
+        error.message || "An error occurred while processing the checkout."
+      );
     }
   };
 
@@ -160,9 +233,10 @@ function RentalCart({ mainCartItems, setMainCartItems, selectedCustomer }) {
             type="text"
             className="bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm"
             placeholder="Total"
-            value={`Total: Rs ${
-              mainCartItems.reduce((acc, item) => acc + item.total, 0)
-            }`}
+            value={`Total: Rs ${mainCartItems.reduce(
+              (acc, item) => acc + item.total,
+              0
+            )}`}
             readOnly
           />
           <h5 className="text-black text-sm md:text-base">Delivery Boy</h5>
@@ -211,12 +285,14 @@ function RentalCart({ mainCartItems, setMainCartItems, selectedCustomer }) {
         </div>
 
         <div className="mt-4 flex flex-col gap-3">
-          <button className="bg-[#4B5150] h-8 text-white p-2 font-semibold rounded-md hover:bg-yellow-500 text-sm">
+          <button 
+          onClick={confirmToCheckout}
+          className="bg-[#4B5150] h-8 text-white p-2 font-semibold rounded-md hover:bg-yellow-500 text-sm">
             Continue to Checkout
           </button>
 
           <div className="flex flex-col sm:flex-row gap-3 items-center">
-            <div className="relative flex w-full sm:w-auto">
+            <div className="relative flex w-full">
               <input
                 type="text"
                 className="bg-[#4B5150] p-2 h-8 rounded-md w-full pr-24 text-sm"
@@ -228,7 +304,10 @@ function RentalCart({ mainCartItems, setMainCartItems, selectedCustomer }) {
             </div>
           </div>
 
-          <button className="bg-gray-400 h-10 text-white p-2 rounded-md hover:bg-green-600 text-sm">
+          <button
+
+            className="bg-gray-400 h-10 text-white p-2 rounded-md hover:bg-green-600 text-sm"
+          >
             Confirm to Checkout
           </button>
         </div>
