@@ -12,7 +12,6 @@ import {
   getProductBundleList,
   getPriceListQty,
   gettQtyReturn,
-  createQuotation,
 } from "../../services/api.jsx";
 
 const CameraList = ({
@@ -32,7 +31,9 @@ const CameraList = ({
   setQuantities,
   createQuotationHandler,
   setIsCartOpen,
-  isCartOpen
+  isCartOpen,
+  addToast,
+
 
 }) => {
   const [cameras, setCameras] = useState([]);
@@ -113,12 +114,12 @@ const CameraList = ({
     const { quantity, totalRate } = cameraData;
     
     if (!selectedCustomer) {
-      alert("Please select a customer before adding to the cart.");
+      addToast("Please select a customer before adding to the cart.", "error");
       return;
     }
 
     if (!quantity || quantity <= 0) {
-      alert("Please choose pickup date and return date before adding to the cart.");
+      addToast("Please choose pickup date and return date before adding to the cart.", "error");
       return;
     }
 

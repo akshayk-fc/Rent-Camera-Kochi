@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { FaSearch, FaBars } from "react-icons/fa";
+import { CiSearch } from "react-icons/ci";
 import { PiCaretDownBold } from "react-icons/pi";
 import headerprofile from "../../assets/images/header/header-profile-pic.png";
 import cameralogo from "../../assets/images/header/camera_logo.png";
@@ -35,14 +36,14 @@ function Header({ onButtonClick }) {
         </div>
 
         {/* Search Bar (Visible on medium and larger screens) */}
-        <div className="hidden md:flex items-center border rounded-md w-1/2">
+        <div className="hidden md:flex items-center bg-transparent rounded-lg w-1/2">
           <input
             type="text"
             placeholder="Search..."
-            className="w-full p-2 text-gray-700"
+            className="w-full p-2 border rounded-l-lg text-gray-700"
           />
-          <div className="bg-black text-white p-3 h-10">
-            <FaSearch />
+          <div className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full">
+            <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />
           </div>
         </div>
 
@@ -59,14 +60,14 @@ function Header({ onButtonClick }) {
 
       {/* Mobile Search Bar */}
       <div className="flex md:hidden p-2 items-center bg-yellow-400">
-        <div className="flex items-center border rounded-md w-full">
+        <div className="flex items-center bg-transparent rounded-lg w-full">
           <input
             type="text"
             placeholder="Search..."
-            className="w-full p-2 text-gray-700"
+            className="w-full p-2 border rounded-l-lg text-gray-700"
           />
-          <div className="bg-black text-white p-3 h-10">
-            <FaSearch />
+          <div className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full">
+            <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />
           </div>
         </div>
       </div>

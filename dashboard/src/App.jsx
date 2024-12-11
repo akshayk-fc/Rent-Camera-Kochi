@@ -5,6 +5,7 @@ import CameraList from "./component/CameraList/CameraList";
 import CardList from "./component/CardList";
 import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
+import Toast from "./component/ToastAlerts/Toast.jsx";
 import { getCustomerDraftQuotations, createQuotation } from "./services/api.jsx";
 
 function App() {
@@ -23,7 +24,17 @@ function App() {
   const [quantities, setQuantities] = useState({});
   const [quotationNames, setQuotationNames] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [toasts, setToasts] = useState([]);
   
+  const addToast = (text, type) => {
+    setToasts((prev) => [...prev, { text, type }]);
+    setTimeout(() => removeToast(0), 3000);
+  };
+
+  const removeToast = (index) => {
+    setToasts((prev) => prev.filter((_, i) => i !== index));
+  };
+
 
   const getCSRFToken = () => {
     return window.csrf_token;
@@ -61,11 +72,6 @@ function App() {
 
     try {
       const csrfToken = getCSRFToken();
-      if (!csrfToken) {
-        alert("CSRF token not found");
-        return;
-      }
-
       const quotationResponse = await createQuotation(
         selectedCustomer,
         bookingDetails,
@@ -96,8 +102,8 @@ function App() {
         );
       } else if (error.request) {
         console.error("Request Error:", error.request);
-        alert(
-          "No response received from the server. Please check your network connection."
+        addToast(
+          "No response received from the server. Please check your network connection.", "error"
         );
       }
     }
@@ -181,7 +187,7 @@ function App() {
   return (
     <div className="App">
       <FrappeProvider>
-        <div className="App grid gap-2 grid-rows-[auto,1fr] min-h-screen">
+        <div className="App grid gap-2 grid-rows-[auto,1fr] min-h-screen font-barlow">
           <div className="w-full mb-2">
             <Header onButtonClick={toggleComponentSidenav} />
           </div>
@@ -235,6 +241,9 @@ function App() {
                   createQuotationHandler={createQuotationHandler}
                   setIsCartOpen={setIsCartOpen}
                   isCartOpen={isCartOpen}
+                  toasts={toasts}
+                  addToast={addToast}
+                  removeToast={removeToast}
                 />
               ) : (
                 <CardList />
@@ -249,10 +258,14 @@ function App() {
                   setMainCartItems={setMainCartItems}
                   selectedCustomer={selectedCustomer}
                   quotationNames={quotationNames}
+                  toasts={toasts}
+                  addToast={addToast}
+                  removeToast={removeToast}
                 />
               </div>
             )}
           </div>
+          <Toast messages={toasts} removeToast={removeToast} />
         </div>
       </FrappeProvider>
     </div>

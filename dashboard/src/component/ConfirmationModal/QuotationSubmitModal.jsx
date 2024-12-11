@@ -1,0 +1,31 @@
+import React from 'react'
+
+const QuotationSubmitModal = ({ isOpen, onClose, onConfirm, onDelete, title, message }) => {
+    if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <div className="bg-white rounded-lg shadow-xl p-6 w-11/12 max-w-md">
+        <h2 className="text-lg font-semibold mb-4">{title}</h2>
+        <p className="text-sm text-gray-600 mb-6">{message}</p>
+        <div className="flex justify-end space-x-4">
+          {onDelete && (
+            <button
+              onClick={onDelete}
+              className="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600"
+            >
+              No
+            </button>
+          )}
+          <button
+            onClick={onConfirm}
+            className="bg-yellow-500 text-white px-4 py-2 rounded-md hover:bg-yellow-600"
+          >
+            Yes
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default QuotationSubmitModal
