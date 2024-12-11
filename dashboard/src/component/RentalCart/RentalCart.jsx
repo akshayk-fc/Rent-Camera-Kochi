@@ -13,14 +13,19 @@ import {
   submitQuotation,
   submitQuotationWithoutBooking,
 } from "../../services/api.jsx";
+import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
+import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
 
 function RentalCart({
   mainCartItems,
   setMainCartItems,
   selectedCustomer,
   quotationNames,
+  addToast,
 }) {
   const [showCustomDropdown, setShowCustomDropdown] = useState(false);
+  const [isClearCartModalOpen, setClearCartModalOpen] = useState(false);
+  const [isCheckoutModalOpen, setCheckoutModalOpen] = useState(false);
 
   const getCSRFToken = () => {
     return window.csrf_token;
@@ -30,94 +35,118 @@ function RentalCart({
 
   const clearCart = async () => {
     if (!selectedCustomer) {
-      alert("Please select a customer before clearing the cart.");
+      addToast("Please select a customer before clearing the cart.", "error");
       return;
     }
 
-    const userChoice = window.confirm(
-      "Do you want to record this inquiry? Click OK to submit the quotation or Cancel to delete it."
-    );
-
-    try {
-      const csrfToken = getCSRFToken();
-      if (!csrfToken) {
-        alert("CSRF token not found");
-        return;
-      }
-
-      if (userChoice) {
-        const quotationName = quotationNames[0]; 
-        if (!quotationName) {
-          alert("Quotation name not found.");
-          return;
-        }
-
-        const submitResponse = await submitQuotationWithoutBooking(
-          quotationName,
-          csrfToken
-        );
-        if (submitResponse.message?.message) {
-          alert(submitResponse.message.message);
-          setMainCartItems([]);
-        } else {
-          alert(submitResponse.message?.error || "Failed to submit quotation.");
-        }
-      } else {
-
-        const deleteResponse = await deleteQuotation(
-          selectedCustomer,
-          csrfToken
-        );
-        if (deleteResponse.message?.success) {
-          setMainCartItems([]); // Clear the cart UI after successful deletion
-          alert(deleteResponse.message.success);
-        } else {
-          alert(deleteResponse.message?.error || "Failed to delete quotation.");
-        }
-      }
-    } catch (error) {
-      alert(error.message || "An error occurred while clearing the cart.");
-    }
+    setClearCartModalOpen(true);
   };
 
-  const confirmToCheckout = async () => {
-    if (!selectedCustomer) {
-      alert("Please select a customer before confirming the checkout.");
-      return;
-    }
-
+  const confirmClearCart = async () => {
     try {
+      setClearCartModalOpen(false);
+
       const csrfToken = getCSRFToken();
       if (!csrfToken) {
-        alert("CSRF token not found.");
+        addToast("CSRF token not found", "error");
         return;
       }
 
       const quotationName = quotationNames[0];
       if (!quotationName) {
-        alert("Quotation name not found.");
+        addToast("Quotation name not found.", "error");
+        return;
+      }
+
+      const submitResponse = await submitQuotationWithoutBooking(
+        quotationName,
+        csrfToken
+      );
+      if (submitResponse.message?.message) {
+        addToast("Quotation has been successfully submitted", "success");
+        setMainCartItems([]);
+      } else {
+        addToast(
+          submitResponse.message?.error || "Failed to submit quotation.",
+          "error"
+        );
+      }
+    } catch (error) {
+      addToast(
+        error.message || "An error occurred while clearing the cart.",
+        "error"
+      );
+    }
+  };
+
+  const deleteClearCart = async () => {
+    try {
+      setClearCartModalOpen(false);
+
+      const csrfToken = getCSRFToken();
+      const deleteResponse = await deleteQuotation(selectedCustomer, csrfToken);
+      if (deleteResponse.message?.success) {
+        setMainCartItems([]);
+        addToast("Quotation deleted successfully", "error");
+      } else {
+        addToast(
+          deleteResponse.message?.error || "Failed to delete quotation.",
+          "error"
+        );
+      }
+    } catch (error) {
+      addToast(
+        error.message || "An error occurred while deleting the cart.",
+        "error"
+      );
+    }
+  };
+
+  const confirmToCheckout = async () => {
+    if (!selectedCustomer) {
+      addToast(
+        "Please select a customer before confirming the checkout.",
+        "error"
+      );
+      return;
+    }
+
+    setCheckoutModalOpen(true);
+  };
+
+  const proceedCheckout = async () => {
+    try {
+      setCheckoutModalOpen(false);
+
+      const csrfToken = getCSRFToken();
+      const quotationName = quotationNames[0];
+      if (!quotationName) {
+        addToast("Quotation name not found.", "error");
         return;
       }
 
       const submitResponse = await submitQuotation(quotationName, csrfToken);
       if (submitResponse.message?.message) {
-        alert(submitResponse.message.message);
+        addToast(
+          "Sales Order and Booking Entry created successfully",
+          "success"
+        );
         setMainCartItems([]);
 
         const salesOrderName = submitResponse.message.sales_order_name;
-            if (salesOrderName) {
-                const redirectUrl = `http://${window.location.hostname}:${window.location.port}/app/sales-order/${salesOrderName}`;
-                window.location.href = redirectUrl;
-            } else {
-                alert("Sales order name not found in the response.");
-            }
-            
+        if (salesOrderName) {
+          const redirectUrl = `http://${window.location.hostname}:${window.location.port}/app/sales-order/${salesOrderName}`;
+          window.location.href = redirectUrl;
+        } else {
+          addToast("Sales order name not found in the response.", "error");
+        }
       } else {
-        alert("");
+        addToast("Please submit the Quotation first", "error");
       }
     } catch (error) {
-      alert(
-        error.message || "An error occurred while processing the checkout."
+      addToast(
+        error.message || "An error occurred while processing the checkout.",
+        "error"
       );
     }
   };
@@ -140,14 +169,16 @@ function RentalCart({
             <LuShoppingCart className="w-[20%] h-[5%] text-gray-700 cursor-pointer" />
             <span>In Cart</span>
           </div>
-          <div className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2">
-            <button
-              onClick={clearCart}
-              className="text-gray-700 cursor-pointer"
-            >
-              Clear Cart
-            </button>
-          </div>
+          {mainCartItems.length > 0 && (
+            <div className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2">
+              <button
+                onClick={clearCart}
+                className="text-gray-700 cursor-pointer"
+              >
+                Clear Cart
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -285,9 +316,10 @@ function RentalCart({
         </div>
 
         <div className="mt-4 flex flex-col gap-3">
-          <button 
-          onClick={confirmToCheckout}
-          className="bg-[#4B5150] h-8 text-white p-2 font-semibold rounded-md hover:bg-yellow-500 text-sm">
+          <button
+            onClick={confirmToCheckout}
+            className="bg-[#4B5150] h-8 text-white p-2 font-semibold rounded-md hover:bg-yellow-500 text-sm"
+          >
             Continue to Checkout
           </button>
 
@@ -304,12 +336,26 @@ function RentalCart({
             </div>
           </div>
 
-          <button
-
-            className="bg-gray-400 h-10 text-white p-2 rounded-md hover:bg-green-600 text-sm"
-          >
+          <button className="bg-gray-400 h-8 text-white p-2 rounded-md hover:bg-green-600 text-sm">
             Confirm to Checkout
           </button>
+
+          <QuotationSubmitModal
+            isOpen={isClearCartModalOpen}
+            onClose={() => setClearCartModalOpen(false)}
+            onConfirm={confirmClearCart}
+            onDelete={deleteClearCart}
+            title="Clear Cart"
+            message="Do you want to record this inquiry?"
+          />
+
+          <ConfirmCheckoutModal
+            isOpen={isCheckoutModalOpen}
+            onClose={() => setCheckoutModalOpen(false)}
+            onConfirm={proceedCheckout}
+            title="Confirm Checkout"
+            message="Do you want to proceed with the checkout?"
+          />
         </div>
       </div>
     </div>
