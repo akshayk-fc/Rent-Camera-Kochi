@@ -1,9 +1,10 @@
 import React from 'react';
-import { ShoppingCartIcon } from '@heroicons/react/24/outline'; 
+import { LuShoppingCart } from "react-icons/lu";
 
-const Rentlistview = ({ id, price, price_list, brand, model, status, data }) => { 
+const Rentlistview = ({ id, price, price_list, brand, model, status, cameraData }) => { 
   return (
-    <div className="border border-gray-500 w-full min-w-[215px] min-h-[147px] bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500 font-barlow">
+    <div 
+    className="border border-gray-500 w-full min-w-[215px] min-h-[147px] bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500 font-barlow">
       {/* Header Section */}
       <div className="flex justify-between items-center p-2">
         <p className="text-gray-600 font-semibold text-base">ID {id}</p>
@@ -29,9 +30,10 @@ const Rentlistview = ({ id, price, price_list, brand, model, status, data }) => 
   <p className="ml-2">
     <span className="font-semibold text-gray-500">{price_list} </span>
     <span className="font-semibold text-gray-900 ml-2">Rs {price}</span>
+    <span className="font-semibold text-gray-900 ml-2">Quantity {cameraData}</span>
   </p>
   <div className="bg-yellow-400 rounded-full p-2 m-2">
-    <ShoppingCartIcon className="w-5 h-5 text-black" />
+    <LuShoppingCart className="w-5 h-5 text-black" />
   </div>
 </div>
 </div>

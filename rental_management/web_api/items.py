@@ -77,6 +77,10 @@ def get_price_lists():
 
     response = []
     for price_list in price_lists:
+        
+        if price_list['name'] in ["Standard Selling", "Standard Buying"]:
+            continue
+
         response.append({
             'price_list_id': price_list['name'],
             'price_list_name': frappe.get_value('Price List', price_list['name'], 'price_list_name'),

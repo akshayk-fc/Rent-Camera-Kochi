@@ -63,7 +63,9 @@ function App() {
         quantity: quantity,
         amount: totalRate,
       };
+
     });
+    console.log("bookingDetails", bookingDetails)
 
     const totalQuantity = items.reduce((acc, item) => {
       const cameraData = findMatchingQuantity(item.id, quantities);
@@ -127,8 +129,8 @@ function App() {
     if (cartItems.length > 0) {
       createQuotationHandler(cartItems);
       setMainCartItems((prevItems) => [...prevItems, ...cartItems]);
-      setCartItems([]);
       closeModal()
+      setCartItems([]);
     } else {
       console.log("Cart Modal is empty. No items to transfer.");
     }
