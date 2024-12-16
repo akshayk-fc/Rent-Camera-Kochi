@@ -6,6 +6,7 @@ import { LuShoppingCart } from "react-icons/lu";
 import CartModal from "../CartModal/CartModal.jsx";
 import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
+import dayjs from "dayjs";
 import {
   getCameraList,
   getPriceLists,
@@ -33,15 +34,13 @@ const CameraList = ({
   setIsCartOpen,
   isCartOpen,
   addToast,
-
-
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("grid");
   const [priceLists, setPriceLists] = useState([]);
-  const [selectedPriceList, setSelectedPriceList] = useState("24 Hour");
+  const [selectedPriceList, setSelectedPriceList] = useState(null);
   const [showRentOptions, setShowRentOptions] = useState(false);
   const [isSortActive, setIsSortActive] = useState(false);
   const [selectedCamera, setSelectedCamera] = useState(null);
@@ -51,7 +50,15 @@ const CameraList = ({
     const fetchPriceLists = async () => {
       try {
         const data = await getPriceLists();
-        setPriceLists(data);
+        const enabledPriceLists = data.filter((priceList) => priceList.enabled === 1);
+        setPriceLists(enabledPriceLists);
+
+        if (enabledPriceLists.length > 2) {
+          setSelectedPriceList(enabledPriceLists[2].price_list_name);
+        } else if (enabledPriceLists.length > 0) {
+          setSelectedPriceList(enabledPriceLists[0].price_list_name); 
+        }
+
       } catch (err) {
         console.error("Error fetching price lists:", err);
       }
@@ -112,14 +119,17 @@ const CameraList = ({
   const openModal = async (camera) => {
     const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
     const { quantity, totalRate } = cameraData;
-    
+
     if (!selectedCustomer) {
       addToast("Please select a customer before adding to the cart.", "error");
       return;
     }
 
     if (!quantity || quantity <= 0) {
-      addToast("Please choose pickup date and return date before adding to the cart.", "error");
+      addToast(
+        "Please choose pickup date and return date before adding to the cart.",
+        "error"
+      );
       return;
     }
 
@@ -146,6 +156,7 @@ const CameraList = ({
           price_list: camera.price_list,
           quantity: quantity,
           amount: totalRate,
+          item_name: camera.id,
         };
         const itemExists = mainCartItems.some((item) => item.id === newItem.id);
 
@@ -163,8 +174,7 @@ const CameraList = ({
           );
         } else {
           setMainCartItems((prevArray) => [...prevArray, newItem]);
-          createQuotationHandler([newItem])
-
+          createQuotationHandler([newItem]);
         }
       }
     } catch (error) {
@@ -205,15 +215,19 @@ const CameraList = ({
   const closeCart = () => setIsCartOpen(false);
 
   const formatDate = (date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minutes = String(date.getMinutes()).padStart(2, "0");
-    const seconds = String(date.getSeconds()).padStart(2, "0");
-
+    if (!date) return null;
+      const nativeDate = dayjs.isDayjs(date) ? date.toDate() : date;
+  
+    const year = nativeDate.getFullYear();
+    const month = String(nativeDate.getMonth() + 1).padStart(2, "0");
+    const day = String(nativeDate.getDate()).padStart(2, "0");
+    const hours = String(nativeDate.getHours()).padStart(2, "0");
+    const minutes = String(nativeDate.getMinutes()).padStart(2, "0");
+    const seconds = String(nativeDate.getSeconds()).padStart(2, "0");
+  
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
+  
 
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -303,19 +317,6 @@ const CameraList = ({
     }
   }, [pickupDate, actual_returnDate, cameras]);
 
-
-  // useEffect(() => {
-  //   if (quantity > 0) {
-  //     setQuantities((prevQuantities) => {
-  //       const updatedQuantities = { ...prevQuantities };
-  //       cameras.forEach((camera) => {
-  //         updatedQuantities[camera.id] = quantity;
-  //       });
-  //       return updatedQuantities;
-  //     });
-  //   }
-  // }, [quantity, cameras]);
-
   if (loading) return <p>Loading cameras...</p>;
   if (error) return <p>Error: {error}</p>;
 
@@ -325,7 +326,7 @@ const CameraList = ({
         <div className="flex flex-wrap items-center justify-between p-2">
           <div className="flex flex-1 items-center gap-1.5 mb-4 flex-wrap rent-options-container">
             <button
-              className={`flex items-center justify-center bg-white text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px] gap-1.5 transition-colors duration-300 ${
+              className={`flex items-center justify-center text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px] gap-1.5 transition-colors duration-300 ${
                 isSortActive ? "bg-[#F5C725]" : ""
               }`}
               onClick={toggleSort}
@@ -337,7 +338,7 @@ const CameraList = ({
 
             {!showRentOptions ? (
               <button
-                className="flex items-center justify-between bg-white text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-full sm:w-[170px] gap-2"
+                className="flex items-center justify-between text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-full sm:w-[170px] gap-2"
                 onClick={toggleRentOptions}
               >
                 Pay for rent
@@ -353,7 +354,7 @@ const CameraList = ({
                       onClick={() =>
                         handlePriceListChange(priceList.price_list_name)
                       }
-                      className={`bg-white text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px]  ${
+                      className={`text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px] ${
                         selectedPriceList === priceList.price_list_name
                           ? "bg-[#F5C725]"
                           : ""
@@ -476,7 +477,13 @@ const CameraList = ({
               )}
             </div>
           )}
-          {activeTab === "list" && <Rentlist cameras={cameras} />}
+          {activeTab === "list" && (
+            <Rentlist 
+            cameras={cameras} 
+            openModal={openModal}
+            quantities={quantities}
+            />
+          )}
         </div>
       </div>
     </div>

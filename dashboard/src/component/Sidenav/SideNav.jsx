@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { getBrands, getCustomerLists, getCategories } from "../../services/api.jsx";
+import {
+  getBrands,
+  getCustomerLists,
+  getCategories,
+} from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
-import DatePicker from "react-datepicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
+import { renderTimeViewClock } from "@mui/x-date-pickers/timeViewRenderers";
+// import "@mui/x-date-pickers/themes/material-ui.css";
 
 const SideNav = ({
   onTabChange,
@@ -112,352 +120,434 @@ const SideNav = ({
 
   return (
     <div>
-      <div className="px-5 py-1 max-full  border-r border-gray-300 text-sm">
-        {/* Tab buttons */}
-        <div className="flex flex-wrap mb-4 gap-1">
-          <button
-            className={`flex-1 px-4 py-2 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
-              activeTab === "rental"
-                ? "bg-[#F5C725] text-white border-none"
-                : "bg-white text-black"
-            }`}
-            onClick={() => {
-              setActiveTab("rental");
-              onTabChange("rental");
-            }}
-          >
-            RENTAL
-          </button>
-          <button
-            className={`flex-1  px-4 py-2 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
-              activeTab === "return"
-                ? "bg-[#F5C725] text-white border-none"
-                : "bg-white text-black"
-            }`}
-            onClick={() => {
-              setActiveTab("return");
-              onTabChange("return");
-            }}
-          >
-            RETURN
-          </button>
-        </div>
-
-        {activeTab === "rental" && (
-          <div>
-            <div className="mb-4">
-              <label htmlFor="customer" className="block text-gray-700 mt-4">
-                SELECT CUSTOMER
-              </label>
-              <div className="relative">
-                <div
-                  className="w-full px-3 py-2 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
-                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                >
-                  {selectedCustomer || "Select a Customer"}
-                </div>
-                {isDropdownOpen && (
-                  <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
-                      placeholder="Search for a customer..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    <ul className="max-h-40 overflow-y-auto">
-                      {filteredCustomers.map((customer) => (
-                        <li
-                          key={customer.customer_id}
-                          className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                          onClick={() =>
-                            handleSelectCustomer(customer.customer_name)
-                          }
-                        >
-                          {customer.customer_name}
-                        </li>
-                      ))}
-                      {filteredCustomers.length === 0 && (
-                        <li className="px-3 py-2 text-gray-500">
-                          No customers found
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                )}
-              </div>
-              <button className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] rounded-md">
-                + Add New Customer
-              </button>
-            </div>
+      <LocalizationProvider dateAdapter={AdapterDayjs}>
+        <div className="px-5 py-1 max-full  border-r border-gray-300 text-sm">
+          {/* Tab buttons */}
+          <div className="flex flex-wrap mb-4 gap-1">
             <button
-              onClick={onClearFilter}
-              className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
+              className={`flex-1 px-1 py-1 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
+                activeTab === "rental"
+                  ? "bg-[#F5C725] text-white border-none"
+                  : "bg-white text-black"
+              }`}
+              onClick={() => {
+                setActiveTab("rental");
+                onTabChange("rental");
+              }}
             >
-              Clear Filters
+              RENTAL
             </button>
-
-            <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
-              <label
-                htmlFor="pickup"
-                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px]  rounded-lg "
-              >
-                PICKUP
-              </label>
-              <DatePicker
-                selected={pickupDate}
-                onChange={(date) => handleDateChange("pickup", date)}
-                dateFormat="yyyy-MM-dd HH:mm:ss"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={1}
-                className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
-                placeholderText="MM-DD-YY"
-              />
-            </div>
-
-            <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
-              <label
-                htmlFor="return"
-                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
-              >
-                RETURN
-              </label>
-              <DatePicker
-                selected={returnDate}
-                onChange={(date) => handleDateChange("return", date)}
-                dateFormat="yyyy-MM-dd HH:mm:ss"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={1}
-                className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
-                placeholderText="MM-DD-YY"
-              />
-            </div>
-
-            <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
-              <label
-                htmlFor="actualreturn"
-                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg"
-              >
-                ACTUAL RETURN
-              </label>
-              <DatePicker
-                selected={actualReturnDate}
-                onChange={(date) => handleDateChange("actual_return", date)}
-                dateFormat="dd/MM/yyyy h:mm aa"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={1}
-                className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
-                placeholderText="MM-DD-YY"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label htmlFor="brand" className="block text-gray-700">
-                Brand
-              </label>
-              <div className="relative">
-                <div
-                  className="w-full px-3 py-2 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
-                  onClick={() => setIsBrandDropdownOpen(!isBrandDropdownOpen)}
-                >
-                  {selectedBrands || "Select a Brand"}
-                </div>
-                {isBrandDropdownOpen && (
-                  <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
-                      placeholder="Search for a brand..."
-                      value={brandSearchTerm}
-                      onChange={(e) => setBrandSearchTerm(e.target.value)}
-                    />
-                    <ul className="max-h-40 overflow-y-auto">
-                      {filteredBrands.map((brand) => (
-                        <li
-                          key={brand.id}
-                          className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                          onClick={() => handleSelectBrand(brand.name)}
-                        >
-                          {brand.name}
-                        </li>
-                      ))}
-                      {filteredBrands.length === 0 && (
-                        <li className="px-3 py-2 text-gray-500">
-                          No brands found
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Categories Dropdown */}
-            <div className="mb-4">
-              <label htmlFor="category" className="block text-gray-700">
-                Category
-              </label>
-              <div className="relative">
-                <div
-                  className="w-full px-3 py-2 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
-                  onClick={() =>
-                    setIsCategoryDropdownOpen(!isCategoryDropdownOpen)
-                  }
-                >
-                  {selectedCategory || "Select a Category"}
-                </div>
-                {isCategoryDropdownOpen && (
-                  <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
-                      placeholder="Search for a category..."
-                      value={categorySearchTerm}
-                      onChange={(e) => setCategorySearchTerm(e.target.value)}
-                    />
-                    <ul className="max-h-40 overflow-y-auto">
-                      {filteredCategories.map((category) => (
-                        <li
-                          key={category.id}
-                          className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                          onClick={() => handleSelectCategory(category.name)}
-                        >
-                          {category.name}
-                        </li>
-                      ))}
-                      {filteredCategories.length === 0 && (
-                        <li className="px-3 py-2 text-gray-500">
-                          No categories found
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <label htmlFor="discountAmount" className="block text-gray-700">
-                Discount Amount
-              </label>
-              <input
-                type="number"
-                id="discountAmount"
-                placeholder="0.00"
-                className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label
-                htmlFor="discountPercentage"
-                className="block text-gray-700"
-              >
-                Discount Percentage
-              </label>
-              <input
-                type="number"
-                id="discountPercentage"
-                placeholder="0"
-                className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
-              />
-            </div>
-
-            <div className="mb-4">
-              <input
-                type="text"
-                id="specialdiscounts"
-                placeholder="Special Discounts"
-                className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
-              />
-            </div>
-
-            <button className="mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500">
-              Apply Discount
+            <button
+              className={`flex-1  px-1 py-1 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
+                activeTab === "return"
+                  ? "bg-[#F5C725] text-white border-none"
+                  : "bg-white text-black"
+              }`}
+              onClick={() => {
+                setActiveTab("return");
+                onTabChange("return");
+              }}
+            >
+              RETURN
             </button>
           </div>
-        )}
 
-        {activeTab === "return" && (
-          <div>
-            <div className="mb-4">
-              <label htmlFor="customer" className="block text-gray-700 mt-4">
-                RENTAL RETURN PROCESS
-              </label>
-              <button className="bg-[#4B5150] p-2 h-8 rounded-md w-full flex items-center justify-between">
-                <span className="text-white">Filter by Customer</span>
-                <PiCaretUpDownLight fill="bg-[#F5C725]" />
+          {activeTab === "rental" && (
+            <div>
+              <div className="mb-1">
+                <label htmlFor="customer" className="block text-gray-700 mt-4">
+                  SELECT CUSTOMER
+                </label>
+                <div className="relative">
+                  <div
+                    className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  >
+                    {selectedCustomer || "Select a Customer"}
+                  </div>
+                  {isDropdownOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search for a customer..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredCustomers.map((customer) => (
+                          <li
+                            key={customer.customer_id}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() =>
+                              handleSelectCustomer(customer.customer_name)
+                            }
+                          >
+                            {customer.customer_name}
+                          </li>
+                        ))}
+                        {filteredCustomers.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No customers found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                <button className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] rounded-md">
+                  + Add New Customer
+                </button>
+              </div>
+              <button
+                onClick={onClearFilter}
+                className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
+              >
+                Clear Filters
               </button>
-              <button className="bg-[#4B5150] p-2 h-8 mt-2 rounded-md w-full flex items-center justify-between">
-                <span className="text-white">Filter by Model</span>
-                <PiCaretUpDownLight fill="bg-[#F5C725]" />
+
+              <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
+                <label
+                  htmlFor="pickup"
+                  className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px]  rounded-lg "
+                >
+                  PICKUP
+                </label>
+                <DateTimePicker
+                  selected={pickupDate}
+                  onChange={(date) => handleDateChange("pickup", date)}
+                  // dateFormat="YYYY-MM-DD HH:mm:ss"
+                  placeholderText="MM-DD-YY"
+                  className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
+                  viewRenderers={{
+                    hours: renderTimeViewClock,
+                    minutes: renderTimeViewClock,
+                    seconds: renderTimeViewClock,
+                  }}
+                  slotProps={{
+                    textField: {
+                      className: "bg-[#4B5150] border-none",
+                      InputProps: {
+                        style: {
+                          height: "40px",
+                          fontSize: "13px",
+                          color: "#e6e4e3",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
+
+              <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
+                <label
+                  htmlFor="return"
+                  className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px]  rounded-lg"
+                >
+                  RETURN
+                </label>
+                <DateTimePicker
+                  selected={returnDate}
+                  onChange={(date) => handleDateChange("return", date)}
+                  // dateFormat="YYYY-MM-DD HH:mm:ss"
+                  placeholderText="MM-DD-YY"
+                  className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
+                  viewRenderers={{
+                    hours: renderTimeViewClock,
+                    minutes: renderTimeViewClock,
+                    seconds: renderTimeViewClock,
+                  }}
+                  slotProps={{
+                    textField: {
+                      className: "bg-[#4B5150] border-none",
+                      InputProps: {
+                        style: {
+                          height: "40px",
+                          fontSize: "13px",
+                          color: "#e6e4e3",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
+
+              <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
+                <label
+                  htmlFor="return"
+                  className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px] rounded-lg"
+                >
+                  ACTUAL RETURN
+                </label>
+                <DateTimePicker
+                  selected={actualReturnDate}
+                  onChange={(date) => handleDateChange("actual_return", date)}
+                  // dateFormat="YYYY-MM-DD HH:mm:ss"
+                  placeholderText="MM-DD-YY"
+                  className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
+                  viewRenderers={{
+                    hours: renderTimeViewClock,
+                    minutes: renderTimeViewClock,
+                    seconds: renderTimeViewClock,
+                  }}
+                  slotProps={{
+                    textField: {
+                      className: "bg-[#4B5150]",
+                      InputProps: {
+                        style: {
+                          height: "40px",
+                          fontSize: "13px",
+                          color: "#e6e4e3",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
+
+              <div className="mb-2">
+                <label htmlFor="brand" className="block text-gray-700">
+                  BRAND
+                </label>
+                <div className="relative">
+                  <div
+                    className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                    onClick={() => setIsBrandDropdownOpen(!isBrandDropdownOpen)}
+                  >
+                    {selectedBrands || "Select a Brand"}
+                  </div>
+                  {isBrandDropdownOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search for a brand..."
+                        value={brandSearchTerm}
+                        onChange={(e) => setBrandSearchTerm(e.target.value)}
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredBrands.map((brand) => (
+                          <li
+                            key={brand.id}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() => handleSelectBrand(brand.name)}
+                          >
+                            {brand.name}
+                          </li>
+                        ))}
+                        {filteredBrands.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No brands found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Categories Dropdown */}
+              <div className="mb-2">
+                <label htmlFor="category" className="block text-gray-700">
+                  CATEGORY
+                </label>
+                <div className="relative">
+                  <div
+                    className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                    onClick={() =>
+                      setIsCategoryDropdownOpen(!isCategoryDropdownOpen)
+                    }
+                  >
+                    {selectedCategory || "Select a Category"}
+                  </div>
+                  {isCategoryDropdownOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search for a category..."
+                        value={categorySearchTerm}
+                        onChange={(e) => setCategorySearchTerm(e.target.value)}
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredCategories.map((category) => (
+                          <li
+                            key={category.id}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() => handleSelectCategory(category.name)}
+                          >
+                            {category.name}
+                          </li>
+                        ))}
+                        {filteredCategories.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No categories found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mb-2">
+                <label htmlFor="discountAmount" className="block text-gray-700">
+                  DISCOUNT AMOUNT
+                </label>
+                <input
+                  type="number"
+                  id="discountAmount"
+                  placeholder="0.00"
+                  className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
+                />
+              </div>
+
+              <div className="mb-2">
+                <label
+                  htmlFor="discountPercentage"
+                  className="block text-gray-700"
+                >
+                  DISCOUNT PERCENTAGE
+                </label>
+                <input
+                  type="number"
+                  id="discountPercentage"
+                  placeholder="0"
+                  className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
+                />
+              </div>
+
+              <div className="mb-2">
+                <input
+                  type="text"
+                  id="specialdiscounts"
+                  placeholder="Special Discounts"
+                  className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
+                />
+              </div>
+
+              <button className="mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500">
+                Apply Discount
               </button>
             </div>
-            <button className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500">
-              Clear Filters
-            </button>
-            <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
-              <label
-                htmlFor="pickup"
-                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
-              >
-                PICKUP
-              </label>
-              <DatePicker
-                selected={extendpickupDate}
-                onChange={(date) => setExtendPickupDate(date)}
-                dateFormat="dd/MM/yyyy h:mm aa"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={1}
-                className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
-                placeholderText="MM-DD-YY"
-              />
-            </div>
+          )}
 
-            <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
-              <label
-                htmlFor="return"
-                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
-              >
-                RETURN
-              </label>
-              <DatePicker
-                selected={extendreturnDate}
-                onChange={(date) => setExtendReturnDate(date)}
-                dateFormat="dd/MM/yyyy h:mm aa"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={1}
-                className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
-                placeholderText="MM-DD-YY"
-              />
-            </div>
+          {activeTab === "return" && (
+            <div>
+              <div className="mb-4">
+                <label htmlFor="customer" className="block text-gray-700 mt-4">
+                  RENTAL RETURN PROCESS
+                </label>
+                <button className="bg-[#4B5150] p-2 h-8 rounded-md w-full flex items-center justify-between">
+                  <span className="text-white">Filter by Customer</span>
+                  <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                </button>
+                <button className="bg-[#4B5150] p-2 h-8 mt-2 rounded-md w-full flex items-center justify-between">
+                  <span className="text-white">Filter by Model</span>
+                  <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                </button>
+              </div>
+              <button className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500">
+                Clear Filters
+              </button>
+              <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
+                <label
+                  htmlFor="pickup"
+                  className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px] rounded-lg "
+                >
+                  PICKUP
+                </label>
+                <DateTimePicker
+                  selected={extendpickupDate}
+                  placeholderText="MM-DD-YY"
+                  className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
+                  viewRenderers={{
+                    hours: renderTimeViewClock,
+                    minutes: renderTimeViewClock,
+                    seconds: renderTimeViewClock,
+                  }}
+                  slotProps={{
+                    textField: {
+                      className: "bg-[#4B5150] border-none",
+                      InputProps: {
+                        style: {
+                          height: "40px",
+                          fontSize: "13px",
+                          color: "#e6e4e3",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
 
-            <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
-              <label
-                htmlFor="actualreturn"
-                className="text-gray-700 bg-[#F5C725] px-4 py-3 w-[180px] rounded-lg "
-              >
-                ACTUAL RETURN
-              </label>
-              <DatePicker
-                selected={extendactualReturnDate}
-                onChange={(date) => setExtendActualReturnDate(date)}
-                dateFormat="dd/MM/yyyy h:mm aa"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={1}
-                className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
-                placeholderText="MM-DD-YY"
-              />
+              <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
+                <label
+                  htmlFor="return"
+                  className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px] rounded-lg "
+                >
+                  RETURN
+                </label>
+                <DateTimePicker
+                  selected={extendreturnDate}
+                  onChange={(date) => setExtendReturnDate(date)}
+                  placeholderText="MM-DD-YY"
+                  className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
+                  viewRenderers={{
+                    hours: renderTimeViewClock,
+                    minutes: renderTimeViewClock,
+                    seconds: renderTimeViewClock,
+                  }}
+                  slotProps={{
+                    textField: {
+                      className: "bg-[#4B5150] border-none",
+                      InputProps: {
+                        style: {
+                          height: "40px",
+                          fontSize: "13px",
+                          color: "#e6e4e3",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
+
+              <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
+                <label
+                  htmlFor="return"
+                  className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px] rounded-lg"
+                >
+                  ACTUAL RETURN
+                </label>
+                <DateTimePicker
+                  selected={extendactualReturnDate}
+                  onChange={(date) => setExtendActualReturnDate(date)}
+                  placeholderText="MM-DD-YY"
+                  className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
+                  viewRenderers={{
+                    hours: renderTimeViewClock,
+                    minutes: renderTimeViewClock,
+                    seconds: renderTimeViewClock,
+                  }}
+                  slotProps={{
+                    textField: {
+                      className: "bg-[#4B5150] border-none",
+                      InputProps: {
+                        style: {
+                          height: "40px",
+                          fontSize: "13px",
+                          color: "#e6e4e3",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      </LocalizationProvider>
     </div>
   );
 };
