@@ -88,8 +88,12 @@ def get_price_lists():
 
 
 
+
 @frappe.whitelist(allow_guest=True)
 def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=40):
+    """
+    Fetch items based on filters with support for hierarchical item groups.
+    """
     try:
         page = int(page)
     except ValueError:
@@ -102,11 +106,26 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
 
     start = (page - 1) * page_size
     limit = page_size
-    
-    filters = ["i.custom_show_in_rental_screen = 1"]  # Filter for items with 'Show in Rental' checked
-    
+
+    filters = ["i.custom_show_in_rental_screen = 1"] 
+
     if category_id:
-        filters.append(f"i.item_group = '{category_id}'")
+        child_groups = frappe.db.sql("""
+            WITH RECURSIVE item_group_hierarchy AS (
+                SELECT name FROM `tabItem Group` WHERE name = %s
+                UNION ALL
+                SELECT ig.name
+                FROM `tabItem Group` ig
+                INNER JOIN item_group_hierarchy ig_hierarchy ON ig.parent_item_group = ig_hierarchy.name
+            )
+            SELECT name FROM item_group_hierarchy
+        """, (category_id,), as_list=True)
+        
+        
+        child_groups = [group[0] for group in child_groups]  
+        child_groups_str = ", ".join(f"'{group}'" for group in child_groups)
+        filters.append(f"i.item_group IN ({child_groups_str})")
+    
     if brand_id:
         filters.append(f"i.brand = '{brand_id}'")
     if price_list_id:
