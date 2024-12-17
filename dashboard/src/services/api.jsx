@@ -1,18 +1,18 @@
 import axios from "axios";
 
 const CURRENT_PORT = window.location.port || 80;
-const API_BASE_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`;
-const CUSTOMER_BASE_API = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.customer`;
-const API_BASE_URL2 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
-const API_BASE_URL3 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
-const CART_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.cart`;
+const API_BASE_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.items`;
+const CUSTOMER_BASE_API = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.customer`;
+const API_BASE_URL2 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
+const API_BASE_URL3 = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
+const CART_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.cart`;
 // API for fetching CameraList Items.
 export const getCameraList = async (params) => {
   try {
     const response = await axios.get(`${API_BASE_URL}.get_item_list`, {
       params,
     });
-    return response.data.message;
+    return response.data.message.items;
   } catch (error) {
     console.error("Error fetching item list:", error);
     throw error;

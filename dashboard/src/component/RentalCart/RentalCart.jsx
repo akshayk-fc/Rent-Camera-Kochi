@@ -193,7 +193,6 @@ function RentalCart({
                   <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
                     <img
                       src={item.image}
-                      alt={item.item_name}
                       className="w-[60px] h-auto"
                     />
                   </div>

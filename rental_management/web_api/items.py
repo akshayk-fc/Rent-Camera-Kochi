@@ -94,25 +94,13 @@ def get_price_lists():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=40):
+def get_item_list(category_id=None, brand_id=None, price_list_id=None):
     """
     Fetch items based on filters with support for hierarchical item groups.
     """
-    try:
-        page = int(page)
-    except ValueError:
-        page = 1 
+    filters = ["i.custom_show_in_rental_screen = 1"]
 
-    try:
-        page_size = int(page_size)
-    except ValueError:
-        page_size = 40  
-
-    start = (page - 1) * page_size
-    limit = page_size
-
-    filters = ["i.custom_show_in_rental_screen = 1"] 
-
+    # Handle category filter with recursion
     if category_id:
         child_groups = frappe.db.sql("""
             WITH RECURSIVE item_group_hierarchy AS (
@@ -124,19 +112,31 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             )
             SELECT name FROM item_group_hierarchy
         """, (category_id,), as_list=True)
-        
-        
-        child_groups = [group[0] for group in child_groups]  
-        child_groups_str = ", ".join(f"'{group}'" for group in child_groups)
-        filters.append(f"i.item_group IN ({child_groups_str})")
-    
-    if brand_id:
-        filters.append(f"i.brand = '{brand_id}'")
-    if price_list_id:
-        filters.append(f"ip.price_list = '{price_list_id}'")
 
+        child_groups = [group[0] for group in child_groups]
+        if child_groups:
+            placeholders = ", ".join(["%s"] * len(child_groups))
+            filters.append(f"i.item_group IN ({placeholders})")
+
+    # Add brand and price list filters if provided
+    if brand_id:
+        filters.append("i.brand = %s")
+    if price_list_id:
+        filters.append("ip.price_list = %s")
+
+    # Combine filters into a WHERE clause
     where_clause = " AND ".join(filters)
 
+    # Prepare query arguments
+    args = []
+    if category_id:
+        args.extend(child_groups)
+    if brand_id:
+        args.append(brand_id)
+    if price_list_id:
+        args.append(price_list_id)
+
+    # Query to fetch all items based on filters
     query = f"""
         SELECT 
             i.name AS item_id,
@@ -148,30 +148,30 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             b.name AS brand_name,
             ig.name AS category_name
         FROM 
-            `tabItem` i
+            tabItem i
         LEFT JOIN 
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
         LEFT JOIN 
-            `tabBrand` b ON b.name = i.brand  -- Join with tabBrand to get the brand name
+            tabBrand b ON b.name = i.brand
         LEFT JOIN 
-            `tabItem Group` ig ON ig.name = i.item_group  -- Join with tabItem Group to get the category name
+            `tabItem Group` ig ON ig.name = i.item_group
         WHERE 
             {where_clause}
         ORDER BY 
-            i.item_name ASC  -- Sort alphabetically by item name
-        LIMIT 
-            {start}, {limit}
+            i.item_name ASC
     """
-    
-    print(f"Running query: {query}")
 
-    items = frappe.db.sql(query, as_dict=True)
+    items = frappe.db.sql(query, args, as_dict=True)
 
-    print(f"Query Result: {items}")
-    
-    return items
+    # Return response without pagination
+    response = {
+        "items": items,
+    }
+
+    return response
+
 
 
 
@@ -189,7 +189,7 @@ def get_product_bundle_list(page=1, page_size=40):
     start = (page - 1) * page_size
     limit = page_size
     filters = []  
-    where_clause = " AND ".join(filters) if filters else "1=1"  # Default to fetching all bundles
+    where_clause = " AND ".join(filters) if filters else "1=1" 
     query = f"""
         SELECT 
             pb.name AS bundle_id,
