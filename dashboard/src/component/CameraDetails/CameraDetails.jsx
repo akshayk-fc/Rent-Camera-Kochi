@@ -8,9 +8,9 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
 
   useEffect(() => {
     if (camera?.bundleData?.items) {
-      const initialState = camera.bundleData.items.map((item) => ({
+      const initialState = camera.bundleData.items.map((item, index) => ({
         ...item,
-        checked: item.item_quantity > 0,
+        checked: index === 0 || item.item_quantity > 0,
       }));
       setItemsState(initialState);
     }
@@ -18,9 +18,13 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
 
   const handleCheckboxChange = (index) => {
     setItemsState((prevState) => {
+
+      if (index === 0) {
+        return prevState
+      } 
       const updatedState = [...prevState];
-      updatedState[index].checked = !updatedState[index].checked; // Toggle the checkbox
-      updatedState[index].item_quantity = updatedState[index].checked ? 1 : 0; // Update quantity
+      updatedState[index].checked = !updatedState[index].checked; 
+      updatedState[index].item_quantity = updatedState[index].checked ? 1 : 0;
       return updatedState;
     });
   };
@@ -70,7 +74,6 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
               <div className="mt-[-20px] mr-0 flex flex-col justify-center items-start">
                 <img
                   src={camera.image}
-                  alt={camera.brand}
                   className="h-[160px] w-auto"
                 />
                 <p className="text-[12px] mt-0">
@@ -99,6 +102,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                         type="checkbox"
                         className="form-checkbox accent-[#F5C725]"
                         checked={item.checked}
+                        disabled={index === 0}
                         onChange={() => handleCheckboxChange(index)}
                       />
                     </div>

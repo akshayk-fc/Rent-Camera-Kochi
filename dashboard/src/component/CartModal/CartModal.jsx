@@ -64,7 +64,6 @@ const CartModal = ({
                   <div className="bg-[#F5C725] flex items-center justify-center w-[76px] h-[65px] rounded-md mr-2.5">
                     <img
                       src={item.image}
-                      alt={item.name}
                       className="w-[60px] h-auto"
                       />
                   </div>

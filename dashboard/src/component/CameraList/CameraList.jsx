@@ -46,19 +46,21 @@ const CameraList = ({
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [hasProductBundle, setHasProductBundle] = useState(false);
 
+
   useEffect(() => {
     const fetchPriceLists = async () => {
       try {
         const data = await getPriceLists();
-        const enabledPriceLists = data.filter((priceList) => priceList.enabled === 1);
+        const enabledPriceLists = data.filter(
+          (priceList) => priceList.enabled === 1
+        );
         setPriceLists(enabledPriceLists);
 
         if (enabledPriceLists.length > 2) {
           setSelectedPriceList(enabledPriceLists[2].price_list_name);
         } else if (enabledPriceLists.length > 0) {
-          setSelectedPriceList(enabledPriceLists[0].price_list_name); 
+          setSelectedPriceList(enabledPriceLists[0].price_list_name);
         }
-
       } catch (err) {
         console.error("Error fetching price lists:", err);
       }
@@ -216,18 +218,17 @@ const CameraList = ({
 
   const formatDate = (date) => {
     if (!date) return null;
-      const nativeDate = dayjs.isDayjs(date) ? date.toDate() : date;
-  
+    const nativeDate = dayjs.isDayjs(date) ? date.toDate() : date;
+
     const year = nativeDate.getFullYear();
     const month = String(nativeDate.getMonth() + 1).padStart(2, "0");
     const day = String(nativeDate.getDate()).padStart(2, "0");
     const hours = String(nativeDate.getHours()).padStart(2, "0");
     const minutes = String(nativeDate.getMinutes()).padStart(2, "0");
     const seconds = String(nativeDate.getSeconds()).padStart(2, "0");
-  
+
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
-  
 
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -316,6 +317,12 @@ const CameraList = ({
       fetchReturnQuantities();
     }
   }, [pickupDate, actual_returnDate, cameras]);
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
 
   if (loading) return <p>Loading cameras...</p>;
   if (error) return <p>Error: {error}</p>;
@@ -412,11 +419,7 @@ const CameraList = ({
                         <LuShoppingCart className="cart-icon" />
                       </div>
                       <div className="flex items-center justify-center">
-                        <img
-                          src={camera.image}
-                          alt={camera.brand}
-                          className="h-[155px] w-auto"
-                        />
+                        <img src={camera.image} className="h-[155px] w-auto" />
                       </div>
                       <div className="flex flex-col items-start px-3 mt-[-25px]">
                         <div className="flex items-baseline gap-1.5 mt-3 text-[13px] font-[350]">
@@ -478,13 +481,32 @@ const CameraList = ({
             </div>
           )}
           {activeTab === "list" && (
-            <Rentlist 
-            cameras={cameras} 
-            openModal={openModal}
-            quantities={quantities}
+            <Rentlist
+              cameras={cameras}
+              openModal={openModal}
+              quantities={quantities}
             />
           )}
         </div>
+        {/* <div className="pagination-controls">
+          <button
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="px-3 py-1 border"
+          >
+            Previous
+          </button>
+          <span className="mx-2">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="px-3 py-1 border"
+          >
+            Next
+          </button>
+        </div> */}
       </div>
     </div>
   );
