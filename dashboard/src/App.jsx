@@ -6,15 +6,17 @@ import CardList from "./component/CardList";
 import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
 import Toast from "./component/ToastAlerts/Toast.jsx";
-import { getCustomerDraftQuotations, createQuotation } from "./services/api.jsx";
+import {
+  getCustomerDraftQuotations,
+  createQuotation,
+} from "./services/api.jsx";
 
 function App() {
-
-  
   const [selectedBrands, setSelectedBrands] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
-  const [isComponentSidenavVisible, setIsComponentSidenavVisible] = useState(true);
+  const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
+    useState(true);
   const [mainCartItems, setMainCartItems] = useState([]);
   const [cartItems, setCartItems] = useState([]);
   const [pickupDate, setPickupDate] = useState(null);
@@ -25,7 +27,7 @@ function App() {
   const [quotationNames, setQuotationNames] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
-  
+
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
     setTimeout(() => removeToast(0), 3000);
@@ -35,26 +37,26 @@ function App() {
     setToasts((prev) => prev.filter((_, i) => i !== index));
   };
 
-
   const getCSRFToken = () => {
     return window.csrf_token;
   };
 
-  console.log('quantities', quantities)
+  console.log("quantities", quantities);
 
   const findMatchingQuantity = (itemId, quantities) => {
     const matchingKey = Object.keys(quantities).find(
       (key) => key.toLowerCase() === itemId.toLowerCase()
     );
-    return matchingKey ? quantities[matchingKey] : { quantity: 0, totalRate: 0 };
+    return matchingKey
+      ? quantities[matchingKey]
+      : { quantity: 0, totalRate: 0 };
   };
-
 
   const createQuotationHandler = async (items) => {
     const bookingDetails = items.map((item) => {
       const cameraData = findMatchingQuantity(item.id, quantities);
       const { quantity, totalRate } = cameraData;
-  
+
       return {
         rental_item_id: item.id,
         item_name: item.id,
@@ -62,10 +64,13 @@ function App() {
         price: item.price,
         quantity: quantity,
         amount: totalRate,
+        selected_subitems: item.bundleItems?.map((bundleItem) => ({
+          item_code: bundleItem.bundle_item_code,
+          quantity: quantity,
+        })) || [],
       };
-
     });
-    console.log("bookingDetails", bookingDetails)
+    console.log("bookingDetails", bookingDetails);
 
     const totalQuantity = items.reduce((acc, item) => {
       const cameraData = findMatchingQuantity(item.id, quantities);
@@ -89,7 +94,13 @@ function App() {
           quotationResponse,
         ]);
       }
-      
+
+      if (quotationResponse) {
+        setQuotationNames((prevQuotationNames) => [
+          ...prevQuotationNames,
+          quotationResponse,
+        ]);
+      }
     } catch (error) {
       if (error.response) {
         console.error("Backend Response Error:", error.response);
@@ -105,12 +116,12 @@ function App() {
       } else if (error.request) {
         console.error("Request Error:", error.request);
         addToast(
-          "No response received from the server. Please check your network connection.", "error"
+          "No response received from the server. Please check your network connection.",
+          "error"
         );
       }
     }
   };
-  
 
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
@@ -124,12 +135,12 @@ function App() {
     setIsCartOpen(false);
   };
 
-
   const handleContinueToCheckout = () => {
     if (cartItems.length > 0) {
       createQuotationHandler(cartItems);
+      console.log("cartItems", cartItems)
       setMainCartItems((prevItems) => [...prevItems, ...cartItems]);
-      closeModal()
+      closeModal();
       setCartItems([]);
     } else {
       console.log("Cart Modal is empty. No items to transfer.");
@@ -152,18 +163,18 @@ function App() {
       try {
         const response = await getCustomerDraftQuotations(selectedCustomer);
         if (response.message && response.message.quotations) {
-
           const quotationNames = response.message.quotations.map(
             (quotation) => quotation.name
           );
           setQuotationNames(quotationNames);
 
-          const formattedData = response.message.quotations.flatMap((quotation) =>
-          quotation.custom_rental_items.map((item) => ({
-            ...item,
-            total: quotation.total,
-            transaction_date: quotation.transaction_date,
-          }))
+          const formattedData = response.message.quotations.flatMap(
+            (quotation) =>
+              quotation.custom_rental_items.map((item) => ({
+                ...item,
+                total: quotation.total,
+                transaction_date: quotation.transaction_date,
+              }))
           );
           setMainCartItems(formattedData);
         }
@@ -183,7 +194,7 @@ function App() {
     setPickupDate(null);
     setReturnDate(null);
     setActual_ReturnDate(null);
-    setQuantities(0)
+    setQuantities(0);
   };
 
   return (

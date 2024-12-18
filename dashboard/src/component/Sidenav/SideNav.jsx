@@ -41,6 +41,7 @@ const SideNav = ({
   const [brandSearchTerm, setBrandSearchTerm] = useState("");
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
 
+
   const handleDateChange = (type, date) => {
     onDateChange(type, date);
   };
@@ -85,6 +86,7 @@ const SideNav = ({
         console.error("Error fetching categories:", error);
       }
     };
+
 
     fetchBrands();
     fetchCustomers();
