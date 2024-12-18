@@ -83,34 +83,15 @@ const CartModal = ({
                       <p className="mt-[5px]">
                       {item.price_list} <strong>Rs {item.price}</strong>
                       </p>
-                    {/* <div className="flex items-center justify-end h-[40px] mt-[-33px]">
-                      <div
-                        className="flex items-center justify-center ml-[120px] mt-[9px] bg-gray-900 gap-0.5 w-[37px] h-[14px] rounded-full"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          onClick={() => Quantityminus(item.id)}
-                          className="bg-transparent border-none"
-                        >
-                          <IoMdRemove className="text-[10px] text-gray-500 bg-white rounded-full flex items-center justify-center" />
-                        </button>
-                        <span className="text-[12px] text-white">{Quantity[item.id] || 0}</span>
-                        <button
-                          onClick={() => Quantityplus(item.id)}
-                          className="bg-transparent border-none"
-                        >
-                          <IoMdAdd className="text-[10px] text-gray-500 bg-white rounded-full flex items-center justify-center" />
-                        </button>
-                      </div>
-                    </div> */}
                   </div>
                 </div>
+                {console.log(item.bundleItems)} 
                 {item.bundleItems && Array.isArray(item.bundleItems) && item.bundleItems.length > 0 && hoveredItemId === index && (
                   <div >
                   {item.bundleItems.map((bundleItem, idx) => (
                     <div
-                      key={idx}
-                      className="flex items-center justify-between border border-[#F5C725] rounded-md  mb-0.5 h-auto w-auto min-w-[250px]"
+                    key={idx}
+                    className="flex items-center justify-between border border-[#F5C725] rounded-md  mb-0.5 h-auto w-auto min-w-[250px]"
                     >
                       <div className="bg-[#F5C725] flex items-center justify-center w-[80px] h-[35px] rounded-sm mr-2.5">
                         <i>
@@ -122,15 +103,16 @@ const CartModal = ({
                       </span>
                       {/* <div className="pr-1">
                         <input
-                          type="checkbox"
-                          className="form-checkbox accent-[#F5C725]"
-                          checked={bundleItem.checked}
+                        type="checkbox"
+                        className="form-checkbox accent-[#F5C725]"
+                        checked={bundleItem.checked}
                         />
-                      </div> */}
+                        </div> */}
                     </div>
                   ))}
                 </div>
                 )}
+
               </div>
             ))
           )}

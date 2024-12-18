@@ -12,6 +12,7 @@ import {
   deleteQuotation,
   submitQuotation,
   submitQuotationWithoutBooking,
+  CreateSaleOrder,
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
@@ -26,6 +27,7 @@ function RentalCart({
   const [showCustomDropdown, setShowCustomDropdown] = useState(false);
   const [isClearCartModalOpen, setClearCartModalOpen] = useState(false);
   const [isCheckoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [isConfirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
 
   const getCSRFToken = () => {
     return window.csrf_token;
@@ -102,7 +104,7 @@ function RentalCart({
     }
   };
 
-  const confirmToCheckout = async () => {
+  const continueToCheckout = async () => {
     if (!selectedCustomer) {
       addToast(
         "Please select a customer before confirming the checkout.",
@@ -112,6 +114,17 @@ function RentalCart({
     }
 
     setCheckoutModalOpen(true);
+  };
+
+  const confirmToCheckout = async () => {
+    if (!selectedCustomer) {
+      addToast(
+        "Please select a customer before confirming the checkout.",
+        "error"
+      );
+      return;
+    }
+    setConfirmCheckoutOpen(true);
   };
 
   const proceedCheckout = async () => {
@@ -126,6 +139,43 @@ function RentalCart({
       }
 
       const submitResponse = await submitQuotation(quotationName, csrfToken);
+      if (submitResponse.message?.message) {
+        addToast(
+          "Sales Order and Booking Entry created successfully",
+          "success"
+        );
+        setMainCartItems([]);
+
+        const salesOrderName = submitResponse.message.sales_order_name;
+        if (salesOrderName) {
+          const redirectUrl = `http://${window.location.hostname}:${window.location.port}/app/sales-order/${salesOrderName}`;
+          window.location.href = redirectUrl;
+        } else {
+          addToast("Sales order name not found in the response.", "error");
+        }
+      } else {
+        addToast("Please submit the Quotation first", "error");
+      }
+    } catch (error) {
+      addToast(
+        error.message || "An error occurred while processing the checkout.",
+        "error"
+      );
+    }
+  };
+
+  const confirmCheckout = async () => {
+    try {
+      setConfirmCheckoutOpen(false);
+
+      const csrfToken = getCSRFToken();
+      const quotationName = quotationNames[0];
+      if (!quotationName) {
+        addToast("Quotation name not found.", "error");
+        return;
+      }
+
+      const submitResponse = await CreateSaleOrder(quotationName, csrfToken);
       if (submitResponse.message?.message) {
         addToast(
           "Sales Order and Booking Entry created successfully",
@@ -191,10 +241,7 @@ function RentalCart({
               <li key={index} className="flex flex-col items-center w-full">
                 <div className="flex items-center p-0 border border-[#F5C725] rounded-md mb-1 w-full h-[70px] shadow-md">
                   <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
-                    <img
-                      src={item.image}
-                      className="w-[60px] h-auto"
-                    />
+                    <img src={item.image} className="w-[60px] h-auto" />
                   </div>
                   <div className="flex flex-col items-start text-[11px] text-[#333] pl-0 w-full">
                     <div className="flex justify-between w-full items-start">
@@ -316,7 +363,7 @@ function RentalCart({
 
         <div className="mt-4 flex flex-col gap-3">
           <button
-            onClick={confirmToCheckout}
+            onClick={continueToCheckout}
             className="bg-[#4B5150] h-8 text-white p-2 font-semibold rounded-md hover:bg-yellow-500 text-sm"
           >
             Continue to Checkout
@@ -335,7 +382,10 @@ function RentalCart({
             </div>
           </div>
 
-          <button className="bg-gray-400 h-8 text-white p-2 rounded-md hover:bg-green-600 text-sm">
+          <button
+            onClick={confirmToCheckout}
+            className="bg-gray-400 h-8 text-white p-2 rounded-md hover:bg-green-600 text-sm"
+          >
             Confirm to Checkout
           </button>
 
@@ -352,6 +402,14 @@ function RentalCart({
             isOpen={isCheckoutModalOpen}
             onClose={() => setCheckoutModalOpen(false)}
             onConfirm={proceedCheckout}
+            title="Confirm Checkout"
+            message="Do you want to proceed with the checkout?"
+          />
+
+          <ConfirmCheckoutModal
+            isOpen={isConfirmCheckoutOpen}
+            onClose={() => setConfirmCheckoutOpen(false)}
+            onConfirm={confirmCheckout}
             title="Confirm Checkout"
             message="Do you want to proceed with the checkout?"
           />

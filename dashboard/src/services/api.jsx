@@ -71,21 +71,25 @@ export const getCustomerLists = async () => {
   }
 };
 
-
-
-export const getPriceListQty = async (item_code, price_list, pickup_date, return_date) => {
+export const getPriceListQty = async (
+  item_code,
+  price_list,
+  pickup_date,
+  return_date
+) => {
   try {
-
     const queryParams = new URLSearchParams({
       item_code,
       price_list,
-      pickup_date, 
+      pickup_date,
       return_date,
     });
 
-    const csrfToken = document.cookie.split(';').find(row => row.trim().startsWith('csrftoken='));
+    const csrfToken = document.cookie
+      .split(";")
+      .find((row) => row.trim().startsWith("csrftoken="));
     if (csrfToken) {
-      const token = csrfToken.split('=')[1];
+      const token = csrfToken.split("=")[1];
       console.log("CSRF token found:", token);
     } else {
       console.warn("CSRF token not found.");
@@ -95,17 +99,19 @@ export const getPriceListQty = async (item_code, price_list, pickup_date, return
       price_list,
       pickup_date,
       return_date,
-      csrfToken
-      
+      csrfToken,
     });
-    
+
     const response = await axios.get(
-      `${API_BASE_URL2}?${queryParams.toString()}`,
+      `${API_BASE_URL2}?${queryParams.toString()}`
     );
-console.log({response})
+    console.log({ response });
     return response.data;
   } catch (error) {
-    console.error("Error fetching price list quantity:", error.response?.data || error.message);
+    console.error(
+      "Error fetching price list quantity:",
+      error.response?.data || error.message
+    );
     if (error.response?.data) {
       console.error("Backend error details:", error.response.data);
     }
@@ -113,22 +119,25 @@ console.log({response})
   }
 };
 
-
-
-
-export const gettQtyReturn = async (item_code, price_list, pickup_date, actual_return_date) => {
+export const gettQtyReturn = async (
+  item_code,
+  price_list,
+  pickup_date,
+  actual_return_date
+) => {
   try {
-   
     const queryParams1 = new URLSearchParams({
       item_code,
       price_list,
-      pickup_date, 
+      pickup_date,
       actual_return_date,
     });
 
-    const csrfToken = document.cookie.split(';').find(row => row.trim().startsWith('csrftoken='));
+    const csrfToken = document.cookie
+      .split(";")
+      .find((row) => row.trim().startsWith("csrftoken="));
     if (csrfToken) {
-      const token = csrfToken.split('=')[1];
+      const token = csrfToken.split("=")[1];
       console.log("CSRF token found:", token);
     } else {
       console.warn("CSRF token not found.");
@@ -138,17 +147,19 @@ export const gettQtyReturn = async (item_code, price_list, pickup_date, actual_r
       price_list,
       pickup_date,
       actual_return_date,
-      csrfToken
-      
+      csrfToken,
     });
-    
+
     const response = await axios.get(
-      `${API_BASE_URL3}?${queryParams1.toString()}`,
+      `${API_BASE_URL3}?${queryParams1.toString()}`
     );
-console.log({response})
+    console.log({ response });
     return response.data;
   } catch (error) {
-    console.error("Error fetching price list quantity:", error.response?.data || error.message);
+    console.error(
+      "Error fetching price list quantity:",
+      error.response?.data || error.message
+    );
     if (error.response?.data) {
       console.error("Backend error details:", error.response.data);
     }
@@ -156,8 +167,12 @@ console.log({response})
   }
 };
 
-
-export const createQuotation = async (customer, booking_details, quantity = 0, csrfToken) => {
+export const createQuotation = async (
+  customer,
+  booking_details,
+  quantity = 0,
+  csrfToken
+) => {
   try {
     const payload = {
       customer,
@@ -165,16 +180,12 @@ export const createQuotation = async (customer, booking_details, quantity = 0, c
       quantity,
     };
 
-    const response = await axios.post(
-      `${CART_URL}.create_quotation`, 
-      payload,
-      {
-        headers: {
-          "Content-Type": "application/json",
-          "X-Frappe-CSRF-Token": csrfToken, 
-        },
-      }
-    );
+    const response = await axios.post(`${CART_URL}.create_quotation`, payload, {
+      headers: {
+        "Content-Type": "application/json",
+        "X-Frappe-CSRF-Token": csrfToken,
+      },
+    });
 
     const quotationName = response.data?.message?.quotation_name;
 
@@ -184,32 +195,36 @@ export const createQuotation = async (customer, booking_details, quantity = 0, c
 
     return quotationName;
   } catch (error) {
-    console.error("Error creating quotation:", error.response?.data || error.message);
+    console.error(
+      "Error creating quotation:",
+      error.response?.data || error.message
+    );
     throw error;
   }
 };
 
-
 export const getCustomerDraftQuotations = async (customerName) => {
-  const response = await fetch(`${CART_URL}.get_customer_draft_quotations?customer_name=${customerName}`);
+  const response = await fetch(
+    `${CART_URL}.get_customer_draft_quotations?customer_name=${customerName}`
+  );
   if (!response.ok) {
     throw new Error("Failed to fetch quotations");
   }
   return await response.json();
 };
 
-
 export const deleteQuotation = async (customer, csrfToken) => {
   try {
-    const delete_cart =  {
+    const delete_cart = {
       customer,
-    }
-    const response = await axios.post(`${CART_URL}.delete_quotation`,
+    };
+    const response = await axios.post(
+      `${CART_URL}.delete_quotation`,
       delete_cart,
       {
         headers: {
           "Content-Type": "application/json",
-          "X-Frappe-CSRF-Token": csrfToken, 
+          "X-Frappe-CSRF-Token": csrfToken,
         },
       }
     );
@@ -221,7 +236,6 @@ export const deleteQuotation = async (customer, csrfToken) => {
     );
   }
 };
-
 
 export const submitQuotation = async (quotationName, csrfToken) => {
   try {
@@ -245,11 +259,36 @@ export const submitQuotation = async (quotationName, csrfToken) => {
   }
 };
 
-export const submitQuotationWithoutBooking = async (quotationName, csrfToken) => {
+export const submitQuotationWithoutBooking = async (
+  quotationName,
+  csrfToken
+) => {
   try {
     const payload = { quotation_name: quotationName };
     const response = await axios.post(
       `${CART_URL}.submit_quotation_without_booking`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error submitting quotation:", error);
+    throw new Error(
+      error.response?.data?.message || "Failed to submit quotation"
+    );
+  }
+};
+
+export const CreateSaleOrder = async (quotationName, csrfToken) => {
+  try {
+    const payload = { quotation_name: quotationName };
+    const response = await axios.post(
+      `${CART_URL}.submit_and_create_sales_order_booking`,
       payload,
       {
         headers: {
