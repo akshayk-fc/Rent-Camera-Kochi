@@ -85,7 +85,6 @@ const CartModal = ({
                       </p>
                   </div>
                 </div>
-                {console.log(item.bundleItems)} 
                 {item.bundleItems && Array.isArray(item.bundleItems) && item.bundleItems.length > 0 && hoveredItemId === index && (
                   <div >
                   {item.bundleItems.map((bundleItem, idx) => (

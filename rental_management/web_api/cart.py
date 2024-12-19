@@ -109,10 +109,13 @@ def create_quotation(customer=None, booking_details=None, quantity=0):
 
     try:
         quotation.save(ignore_permissions=True)
-        return {"quotation_name": quotation.name, "custom_rental_items": all_items}
+        return {
+            "quotation_name": quotation.name,
+            "custom_rental_items": all_items,
+            "total": total_amount  
+        }
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
-
 
 
 
@@ -122,46 +125,100 @@ def get_customer_draft_quotations(customer_name):
         return {"error": "Customer name is required."}
     if not frappe.db.exists("Customer", customer_name):
         return {"error": f"Customer '{customer_name}' does not exist."}
+
     quotations = frappe.get_all(
         "Quotation",
-        filters={
-            "party_name": customer_name,
-            "status": "Draft"
-        },
-        fields=[
-            "name", 
-            "transaction_date", 
-            "total", 
-            "status", 
-            "custom_rental_from_date", 
-            "custom_rental_to_date", 
-            "custom_actual_to_date"
-        ],
+        filters={"party_name": customer_name, "status": "Draft"},
+        fields=["name", "transaction_date", "total", "status", "custom_rental_from_date", "custom_rental_to_date", "custom_actual_to_date"],
         order_by="transaction_date desc"
     )
+
     for quotation in quotations:
+        # Fetch all rental items linked to this quotation
         custom_rental_items = frappe.get_all(
             "Booking Details",
             filters={"parent": quotation["name"]},
-            fields=[
-                "rental_item_id", 
-                "item_name", 
-                "pricelist_name", 
-                "price", 
-                "quantity", 
-                "amount"
-            ]
+            fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity", "amount"]
         )
+
+        main_items = []
+        processed_items = set()
+
         for item in custom_rental_items:
-            item_details = frappe.get_value(
-                "Item", 
-                {"name": item["rental_item_id"]}, 
-                ["brand", "image"], 
-                as_dict=True
+            # Check if the item is a subitem of a bundle
+            subitem_of_bundle = frappe.get_all(
+                "Product Bundle Item",
+                filters={"item_code": item["rental_item_id"]},
+                fields=["parent"]
             )
-            item["brand"] = item_details.get("brand") if item_details else None
-            item["image"] = item_details.get("image") if item_details else None
-        quotation["custom_rental_items"] = custom_rental_items
+
+            if subitem_of_bundle:
+                parent_bundle = subitem_of_bundle[0]["parent"]
+
+                # If the parent bundle is not yet processed, add it
+                if parent_bundle not in processed_items:
+                    bundle_details = frappe.get_value(
+                        "Item",
+                        {"name": parent_bundle},
+                        ["brand", "image"],
+                        as_dict=True
+                    )
+                    
+                    bundle_price = frappe.get_value(
+                        "Item Price",
+                        {"item_code": parent_bundle, "price_list": item["pricelist_name"]},  # Change 'pricelist' to 'price_list'
+                        "price_list_rate"
+                    )
+
+                    
+                    main_items.append({
+                        "rental_item_id": parent_bundle,
+                        "item_name": parent_bundle,
+                        "pricelist_name": item["pricelist_name"],
+                        "price": bundle_price if bundle_price else 0,
+                        "quantity":item["quantity"],
+                        "amount": (bundle_price if bundle_price else 0) * item["quantity"],
+                        "brand": bundle_details.get("brand") if bundle_details else None,
+                        "image": bundle_details.get("image") if bundle_details else None,
+                        "subitems": []
+                    })
+                    processed_items.add(parent_bundle)
+
+                # Add the sub-item to the parent bundle's subitems and update totals
+                for main_item in main_items:
+                    if main_item["rental_item_id"] == parent_bundle:
+                        main_item["subitems"].append({
+                            "rental_item_id": item["rental_item_id"],
+                            "item_name": item["item_name"],
+                            "pricelist_name": item["pricelist_name"],
+                            "price": item["price"],
+                            "amount": item["amount"],
+                            "parent_rental_item_id": parent_bundle,
+                            "parent_item_name": main_item["item_name"],
+                            "doctype": "Booking Details"
+                        })
+
+                        # Update parent bundle's total price and amount
+                        main_item["price"] += item["price"]
+                        main_item["amount"] += item["amount"]
+            else:
+                # Handle individual items not part of a bundle
+                if item["rental_item_id"] not in processed_items:
+                    item_details = frappe.get_value(
+                        "Item",
+                        {"name": item["rental_item_id"]},
+                        ["brand", "image"],
+                        as_dict=True
+                    )
+                    item["brand"] = item_details.get("brand") if item_details else None
+                    item["image"] = item_details.get("image") if item_details else None
+                    main_items.append(item)
+                    processed_items.add(item["rental_item_id"])
+
+        # Add processed rental items to the quotation
+        quotation["custom_rental_items"] = main_items
+
+    # Return the processed quotations
     return {"quotations": quotations}
 
 
@@ -174,12 +231,11 @@ def submit_quotation_without_booking(quotation_name):
         if quotation.docstatus != 0:
             return {"error": f"Quotation '{quotation_name}' is already submitted or in an invalid state."}
         quotation.submit()
-        return {
-            "message": f"Quotation '{quotation_name}' has been successfully submitted."
-        }
+        return {"message": f"Quotation '{quotation_name}' has been successfully submitted."}
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Submit Quotation Error")
         return {"error": f"An error occurred: {str(e)}"}
+        
 
 @frappe.whitelist(allow_guest=True)
 def create_sales_order_and_booking_entry(quotation_name):

@@ -23,6 +23,7 @@ function RentalCart({
   selectedCustomer,
   quotationNames,
   addToast,
+  totalAmountCart
 }) {
   const [showCustomDropdown, setShowCustomDropdown] = useState(false);
   const [isClearCartModalOpen, setClearCartModalOpen] = useState(false);
@@ -33,7 +34,6 @@ function RentalCart({
     return window.csrf_token;
   };
 
-  console.log("name", quotationNames[0]);
 
   const clearCart = async () => {
     if (!selectedCustomer) {
@@ -257,10 +257,25 @@ function RentalCart({
                           Amount: <strong>Rs {item.amount}</strong>
                         </p>
                       </div>
-                      {/* Show button only if item.bundleItems exists and is non-empty */}
                       {item.bundleItems &&
                         Array.isArray(item.bundleItems) &&
                         item.bundleItems.length > 0 && (
+                          <button
+                            onMouseEnter={() => handleMouseEnter(index)}
+                            onMouseLeave={() => handleMouseLeave(index)}
+                            className="text-sm text-[#333]"
+                          >
+                            {hoveredItemId === index ? (
+                              <IoIosArrowUp />
+                            ) : (
+                              <IoIosArrowDown />
+                            )}
+                          </button>
+                        )}
+
+                      {item.subitems &&
+                        Array.isArray(item.subitems) &&
+                        item.subitems.length > 0 && (
                           <button
                             onMouseEnter={() => handleMouseEnter(index)}
                             onMouseLeave={() => handleMouseLeave(index)}
@@ -298,6 +313,29 @@ function RentalCart({
                       ))}
                     </div>
                   )}
+
+                {item.subitems &&
+                  Array.isArray(item.subitems) &&
+                  item.subitems.length > 0 &&
+                  hoveredItemId === index && (
+                    <div>
+                      {item.subitems.map((bundleItem, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full min-w-[370px]"
+                        >
+                          <div className="bg-[#F5C725] flex items-center justify-center w-[80px] h-[35px] rounded-sm mr-2.5">
+                            <i>
+                              <LuImage />
+                            </i>
+                          </div>
+                          <span className="flex-grow text-[12px] text-[#333] pl-0 text-left font-semibold">
+                            {bundleItem.item_name}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
               </li>
             ))}
           </ul>
@@ -310,12 +348,16 @@ function RentalCart({
             type="text"
             className="bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm"
             placeholder="Total"
-            value={`Total: Rs ${mainCartItems.reduce(
-              (acc, item) => acc + item.total,
-              0
-            )}`}
+            value={`Total: Rs ${
+              totalAmountCart?.length
+                ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
+                : mainCartItems?.length
+                ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
+                : 0
+            }`}
             readOnly
           />
+
           <h5 className="text-black text-sm md:text-base">Delivery Boy</h5>
           <div className="relative">
             <button

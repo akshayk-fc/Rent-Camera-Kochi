@@ -6,6 +6,7 @@ import CardList from "./component/CardList";
 import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
 import Toast from "./component/ToastAlerts/Toast.jsx";
+import Pagination from "./component/Pagination/Pagination.jsx";
 import {
   getCustomerDraftQuotations,
   createQuotation,
@@ -17,6 +18,7 @@ function App() {
   const [activeComponent, setActiveComponent] = useState("cameraList");
   const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
     useState(true);
+  const [totalAmountCart, settotalAmountCart] = useState([])
   const [mainCartItems, setMainCartItems] = useState([]);
   const [cartItems, setCartItems] = useState([]);
   const [pickupDate, setPickupDate] = useState(null);
@@ -27,6 +29,9 @@ function App() {
   const [quotationNames, setQuotationNames] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10); 
+  const [totalPages, setTotalPages] = useState(0);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -41,7 +46,6 @@ function App() {
     return window.csrf_token;
   };
 
-  console.log("quantities", quantities);
 
   const findMatchingQuantity = (itemId, quantities) => {
     const matchingKey = Object.keys(quantities).find(
@@ -70,7 +74,6 @@ function App() {
         })) || [],
       };
     });
-    console.log("bookingDetails", bookingDetails);
 
     const totalQuantity = items.reduce((acc, item) => {
       const cameraData = findMatchingQuantity(item.id, quantities);
@@ -85,22 +88,22 @@ function App() {
         totalQuantity,
         csrfToken
       );
-
-      console.log("API Response:", quotationResponse);
-
-      if (quotationResponse) {
-        setQuotationNames((prevQuotationNames) => [
-          ...prevQuotationNames,
-          quotationResponse,
-        ]);
-      }
+      
 
       if (quotationResponse) {
         setQuotationNames((prevQuotationNames) => [
           ...prevQuotationNames,
-          quotationResponse,
+          quotationResponse.quotation_name,
+        ]);
+  
+        settotalAmountCart((prevItems) => [
+          ...prevItems,
+          { total: quotationResponse.total },
         ]);
       }
+
+
+      
     } catch (error) {
       if (error.response) {
         console.error("Backend Response Error:", error.response);
@@ -123,6 +126,12 @@ function App() {
     }
   };
 
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
   };
@@ -138,22 +147,38 @@ function App() {
   const handleContinueToCheckout = () => {
     if (cartItems.length > 0) {
       createQuotationHandler(cartItems);
-      console.log("cartItems", cartItems)
       setMainCartItems((prevItems) => [...prevItems, ...cartItems]);
       closeModal();
       setCartItems([]);
-    } else {
-      console.log("Cart Modal is empty. No items to transfer.");
-    }
+    } 
+    // else {
+    //   console.log("Cart Modal is empty. No items to transfer.");
+    // }
   };
 
   const handleDateChange = (type, date) => {
     if (type === "pickup") {
+      if (returnDate && date > returnDate) {
+        addToast("Pickup date cannot be after return date.", "error");
+        return;
+      }
       setPickupDate(date);
     } else if (type === "return") {
+      if (pickupDate && date < pickupDate) {
+        addToast("Return date cannot be before pickup date.", "error");
+        return;
+      }
+      if (actual_returnDate && date > actual_returnDate) {
+        addToast("Return date cannot be after actual return date.", "error");
+        return;
+      }
       setReturnDate(date);
     }
     if (type === "actual_return") {
+      if (returnDate && date < returnDate) {
+        addToast("Actual return date cannot be before return date.", "error");
+        return;
+      }
       setActual_ReturnDate(date);
     }
   };
@@ -257,6 +282,11 @@ function App() {
                   toasts={toasts}
                   addToast={addToast}
                   removeToast={removeToast}
+                  currentPage={currentPage}
+                  setCurrentPage={setCurrentPage}
+                  pageSize={pageSize}
+                  totalPages={totalPages}
+                  setTotalPages={setTotalPages}
                 />
               ) : (
                 <CardList />
@@ -274,6 +304,7 @@ function App() {
                   toasts={toasts}
                   addToast={addToast}
                   removeToast={removeToast}
+                  totalAmountCart={totalAmountCart}
                 />
               </div>
             )}
