@@ -9,10 +9,11 @@ const CART_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/
 // API for fetching CameraList Items.
 export const getCameraList = async (params) => {
   try {
-    const response = await axios.get(`${API_BASE_URL}.get_item_list`, {
-      params,
-    });
-    return response.data.message.items;
+    const response = await axios.get(`${API_BASE_URL}.get_item_list`, { params });
+    if (response.data && response.data.message) {
+      return response.data.message;
+    }
+    throw new Error("Invalid API response");
   } catch (error) {
     console.error("Error fetching item list:", error);
     throw error;
@@ -187,13 +188,13 @@ export const createQuotation = async (
       },
     });
 
-    const quotationName = response.data?.message?.quotation_name;
+    const message = response.data?.message;
 
-    if (!quotationName) {
+    if (!message) {
       throw new Error("Quotation name not found in the API response.");
     }
 
-    return quotationName;
+    return message;
   } catch (error) {
     console.error(
       "Error creating quotation:",

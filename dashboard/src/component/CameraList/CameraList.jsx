@@ -34,6 +34,11 @@ const CameraList = ({
   setIsCartOpen,
   isCartOpen,
   addToast,
+  currentPage,
+  setCurrentPage,
+  pageSize,
+  totalPages,
+  setTotalPages
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +50,6 @@ const CameraList = ({
   const [isSortActive, setIsSortActive] = useState(false);
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [hasProductBundle, setHasProductBundle] = useState(false);
-
 
   useEffect(() => {
     const fetchPriceLists = async () => {
@@ -76,28 +80,27 @@ const CameraList = ({
         const filters = {};
         if (selectedCategory) filters.category_id = selectedCategory;
         if (selectedBrands) filters.brand_id = selectedBrands;
-        if (selectedPriceList) filters.price_list_name = selectedPriceList;
+        if (selectedPriceList) filters.price_list_id = selectedPriceList;
 
         const data = await getCameraList({
           ...filters,
-          // page: 1,
-          // page_size: 20,
+          page: currentPage,
+          page_size: pageSize,
         });
 
-        const formattedData = data
-          .filter((item) => item.price_list_name === selectedPriceList)
-          .map((item) => ({
-            id: item.item_id,
-            brand: item.brand_name,
-            name: item.item_name,
-            status: "Available",
-            price: item.price || 0,
-            price_list: item.price_list_name,
-            image: item.item_image,
-            description: item.item_description,
-          }));
+        const formattedData = (data.items || []).map((item) => ({
+          id: item.item_id,
+          brand: item.brand_name,
+          name: item.item_name,
+          status: "Available",
+          price: item.price || 0,
+          price_list: item.price_list_name,
+          image: item.item_image,
+          description: item.item_description,
+        }));
 
         setCameras(formattedData);
+        setTotalPages(data.pagination ? data.pagination.total_pages : 0);
       } catch (err) {
         setError(err.message || "Failed to fetch data");
       } finally {
@@ -105,12 +108,8 @@ const CameraList = ({
       }
     };
 
-    if (selectedCategory || selectedBrands) {
-      fetchData();
-    } else {
-      fetchData();
-    }
-  }, [selectedCategory, selectedBrands, selectedPriceList]);
+    fetchData();
+  }, [selectedCategory, selectedBrands, selectedPriceList, currentPage]);
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
@@ -488,25 +487,40 @@ const CameraList = ({
             />
           )}
         </div>
-        {/* <div className="pagination-controls">
+        {/* {totalPages > 1 && ( */}
+        <div className="flex items-center justify-center space-x-2 mt-4">
           <button
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage === 1}
-            className="px-3 py-1 border"
+            className={`px-4 py-2 text-sm font-medium border rounded-lg transition-all 
+        ${
+          currentPage === 1
+            ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+            : "bg-[#F5C725] text-gray-800 hover:bg-yellow-500 focus:ring focus:ring-yellow-300"
+        }
+      `}
           >
             Previous
           </button>
-          <span className="mx-2">
-            Page {currentPage} of {totalPages}
+          <span className="text-sm text-gray-700">
+            Page <span className="font-semibold">{currentPage}</span> of{" "}
+            <span className="font-semibold">{totalPages}</span>
           </span>
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage === totalPages}
-            className="px-3 py-1 border"
+            className={`px-4 py-2 text-sm font-medium border rounded-lg transition-all 
+        ${
+          currentPage === totalPages
+            ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+            : "bg-[#F5C725] text-gray-800 hover:bg-yellow-500 focus:ring focus:ring-yellow-300"
+        }
+      `}
           >
             Next
           </button>
-        </div> */}
+        </div>
+        {/* )} */}
       </div>
     </div>
   );

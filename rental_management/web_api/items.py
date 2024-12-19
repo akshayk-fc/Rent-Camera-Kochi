@@ -94,13 +94,10 @@ def get_price_lists():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None):
-    """
-    Fetch items based on filters with support for hierarchical item groups.
-    """
-    filters = ["i.custom_show_in_rental_screen = 1"]
+def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=10):
+    filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
 
-    # Handle category filter with recursion
+    child_groups = []
     if category_id:
         child_groups = frappe.db.sql("""
             WITH RECURSIVE item_group_hierarchy AS (
@@ -118,25 +115,32 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None):
             placeholders = ", ".join(["%s"] * len(child_groups))
             filters.append(f"i.item_group IN ({placeholders})")
 
-    # Add brand and price list filters if provided
     if brand_id:
         filters.append("i.brand = %s")
     if price_list_id:
         filters.append("ip.price_list = %s")
 
-    # Combine filters into a WHERE clause
     where_clause = " AND ".join(filters)
-
-    # Prepare query arguments
     args = []
-    if category_id:
+    if child_groups:
         args.extend(child_groups)
     if brand_id:
         args.append(brand_id)
     if price_list_id:
         args.append(price_list_id)
 
-    # Query to fetch all items based on filters
+    try:
+        page = int(page)
+    except ValueError:
+        page = 1
+
+    try:
+        page_size = int(page_size)
+    except ValueError:
+        page_size = 10
+
+    offset = (page - 1) * page_size
+
     query = f"""
         SELECT 
             i.name AS item_id,
@@ -148,29 +152,51 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None):
             b.name AS brand_name,
             ig.name AS category_name
         FROM 
-            tabItem i
+            `tabItem` i
         LEFT JOIN 
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
         LEFT JOIN 
-            tabBrand b ON b.name = i.brand
+            `tabBrand` b ON b.name = i.brand
         LEFT JOIN 
             `tabItem Group` ig ON ig.name = i.item_group
         WHERE 
             {where_clause}
         ORDER BY 
-            i.item_name ASC
+            pl.price_list_name, i.item_name ASC
+        LIMIT %s OFFSET %s
     """
+    args.extend([page_size, offset])
 
     items = frappe.db.sql(query, args, as_dict=True)
 
-    # Return response without pagination
-    response = {
-        "items": items,
-    }
+    count_query = f"""
+        SELECT 
+            COUNT(*) AS total_count
+        FROM 
+            `tabItem` i
+        LEFT JOIN 
+            `tabItem Price` ip ON ip.item_code = i.name
+        LEFT JOIN 
+            `tabPrice List` pl ON pl.name = ip.price_list
+        WHERE 
+            {where_clause}
+    """
+    count_args = args[:-2]  # Exclude LIMIT and OFFSET
+    total_count = frappe.db.sql(count_query, count_args, as_dict=True)[0].get("total_count", 0)
 
-    return response
+    total_pages = (total_count + page_size - 1) // page_size
+
+    return {
+        "items": items,
+        "pagination": {
+            "current_page": page,
+            "page_size": page_size,
+            "total_items": total_count,
+            "total_pages": total_pages,
+        },
+    }
 
 
 
