@@ -31,6 +31,16 @@ export const getCategories = async () => {
   }
 };
 
+export const getSalesPerson = async () => {
+  try {
+    const response = await axios.get(`${CART_URL}.get_sales_persons`);
+    return response.data.message;
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+    throw error;
+  }
+};
+
 // API for fetching Brands
 export const getBrands = async () => {
   try {
@@ -238,9 +248,9 @@ export const deleteQuotation = async (customer, csrfToken) => {
   }
 };
 
-export const submitQuotation = async (quotationName, csrfToken) => {
+export const submitQuotation = async (quotationName, salesPerson, csrfToken) => {
   try {
-    const payload = { quotation_name: quotationName };
+    const payload = { quotation_name: quotationName, sales_person: salesPerson };
     const response = await axios.post(
       `${CART_URL}.create_sales_order_and_booking_entry`,
       payload,
@@ -259,6 +269,7 @@ export const submitQuotation = async (quotationName, csrfToken) => {
     );
   }
 };
+
 
 export const submitQuotationWithoutBooking = async (
   quotationName,
@@ -285,9 +296,9 @@ export const submitQuotationWithoutBooking = async (
   }
 };
 
-export const CreateSaleOrder = async (quotationName, csrfToken) => {
+export const CreateSaleOrder = async (quotationName, salesPerson, csrfToken) => {
   try {
-    const payload = { quotation_name: quotationName };
+    const payload = { quotation_name: quotationName, sales_person: salesPerson };
     const response = await axios.post(
       `${CART_URL}.submit_and_create_sales_order_booking`,
       payload,
