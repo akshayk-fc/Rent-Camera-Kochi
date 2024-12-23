@@ -385,9 +385,10 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person):
                 "delivery_date": quotation.custom_rental_to_date
             })
 
-        # Add sales_person to sales_team child table
+        # Add sales_person and total_allocated_percentage to sales_team child table
         sales_order.append("sales_team", {
-            "sales_person": sales_person
+            "sales_person": sales_person,
+            "allocated_percentage": 100  # Set to 100 directly
         })
 
         sales_order.insert(ignore_permissions=True)
