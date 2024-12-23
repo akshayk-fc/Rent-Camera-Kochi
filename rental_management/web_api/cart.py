@@ -238,19 +238,25 @@ def submit_quotation_without_booking(quotation_name):
         
 
 @frappe.whitelist(allow_guest=True)
-def create_sales_order_and_booking_entry(quotation_name):
+def create_sales_order_and_booking_entry(quotation_name, sales_person):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
+        
         quotation = frappe.get_doc("Quotation", quotation_name)
+        
         if quotation.docstatus != 1:
             return {"error": f"Quotation '{quotation_name}' is not in a submitted state. Please submit the Quotation first."}
+        
+        # Create Sales Order
         sales_order = frappe.new_doc("Sales Order")
         sales_order.customer = quotation.party_name
         sales_order.delivery_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
         sales_order.custom_rental_from_date = quotation.custom_rental_from_date
         sales_order.custom_rental_to_date = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date = quotation.custom_actual_to_date
+        
+        # Add items to Sales Order
         for item in quotation.custom_rental_items:
             sales_order.append("custom_rental_items", {
                 "rental_item_id": item.rental_item_id,
@@ -268,8 +274,17 @@ def create_sales_order_and_booking_entry(quotation_name):
                 "amount": item.amount,
                 "delivery_date": quotation.custom_rental_to_date
             })
+        
+        # Add sales person to the Sales Team child table
+        sales_order.append("sales_team", {
+            "sales_person": sales_person,
+            "allocated_percentage": 100  # Optional: Adjust percentage as required
+        })
+        
         sales_order.insert(ignore_permissions=True)
         sales_order.submit()
+        
+        # Create Booking Entry
         booking_entry = frappe.new_doc("Booking Entry")
         booking_entry.customer = quotation.party_name
         booking_entry.rental_from_date = quotation.custom_rental_from_date
@@ -278,6 +293,8 @@ def create_sales_order_and_booking_entry(quotation_name):
         booking_entry.status = "Reserved"
         booking_entry.quotation = quotation_name
         booking_entry.sales_order = sales_order.name
+        
+        # Add rental items to Booking Entry
         for item in quotation.custom_rental_items:
             booking_entry.append("rental_items", {
                 "rental_item_id": item.rental_item_id,
@@ -287,8 +304,10 @@ def create_sales_order_and_booking_entry(quotation_name):
                 "quantity": item.quantity,
                 "amount": item.amount
             })
+        
         booking_entry.insert(ignore_permissions=True)
         booking_entry.submit()
+        
         return {
             "message": f"Sales Order '{sales_order.name}' and Booking Entry '{booking_entry.name}' created successfully for Quotation '{quotation_name}'.",
             "sales_order_name": sales_order.name,
@@ -328,21 +347,24 @@ def delete_quotation(customer):
 
 
 @frappe.whitelist(allow_guest=True)
-def submit_and_create_sales_order_booking(quotation_name):
+def submit_and_create_sales_order_booking(quotation_name, sales_person):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
         quotation = frappe.get_doc("Quotation", quotation_name)
 
-        if quotation.docstatus != 0:
-            return {"error": f"Quotation '{quotation_name}' is not in a Draft state."}
-        quotation.submit()
+        # If the quotation is not submitted yet, submit it.
+        if quotation.docstatus == 0:
+            quotation.submit()
+        
+        # Proceed with creating the sales order and booking entry
         sales_order = frappe.new_doc("Sales Order")
         sales_order.customer = quotation.party_name
         sales_order.delivery_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
         sales_order.custom_rental_from_date = quotation.custom_rental_from_date
         sales_order.custom_rental_to_date = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date = quotation.custom_actual_to_date
+
         # Add items from Quotation to Sales Order
         for item in quotation.custom_rental_items:
             sales_order.append("custom_rental_items", {
@@ -362,6 +384,12 @@ def submit_and_create_sales_order_booking(quotation_name):
                 "amount": item.amount,
                 "delivery_date": quotation.custom_rental_to_date
             })
+
+        # Add sales_person and total_allocated_percentage to sales_team child table
+        sales_order.append("sales_team", {
+            "sales_person": sales_person,
+            "allocated_percentage": 100  # Set to 100 directly
+        })
 
         sales_order.insert(ignore_permissions=True)
         sales_order.submit()
@@ -400,3 +428,14 @@ def submit_and_create_sales_order_booking(quotation_name):
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Submit and Create Sales Order and Booking Error")
         return {"error": f"An error occurred: {str(e)}"}
+
+
+@frappe.whitelist(allow_guest=True)
+def get_sales_persons():
+    try:
+        
+        sales_persons = frappe.get_all("Sales Person", fields=["sales_person_name"])
+        return {"sales_persons": sales_persons}
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), _("Error while fetching Sales Persons"))
+        return {"error": str(e)}

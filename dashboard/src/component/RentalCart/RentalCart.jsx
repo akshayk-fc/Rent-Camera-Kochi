@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { GoImage } from "react-icons/go";
 import { IoIosArrowDown, IoIosArrowUp, IoMdPerson } from "react-icons/io";
 import { MdLocalPhone } from "react-icons/md";
@@ -13,6 +13,7 @@ import {
   submitQuotation,
   submitQuotationWithoutBooking,
   CreateSaleOrder,
+  getSalesPerson,
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
@@ -23,17 +24,41 @@ function RentalCart({
   selectedCustomer,
   quotationNames,
   addToast,
-  totalAmountCart
+  totalAmountCart,
 }) {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [showCustomDropdown, setShowCustomDropdown] = useState(false);
   const [isClearCartModalOpen, setClearCartModalOpen] = useState(false);
   const [isCheckoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [isConfirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
+  const [showSalesDropdown, setShowSalesDropdown] = useState(false);
+  const [salesPersons, setSalesPersons] = useState([]);
+  const [selectedSalesPerson, setSelectedSalesPerson] = useState("");
+
+  useEffect(() => {
+    const fetchSalesPersons = async () => {
+      try {
+        const data = await getSalesPerson();
+        setSalesPersons(data.sales_persons || []);
+        setLoading(false);
+      } catch (err) {
+        console.error("Error fetching sales persons:", err);
+        setError("Failed to load sales persons.");
+        setLoading(false);
+      }
+    };
+
+    fetchSalesPersons();
+  }, []);
+
+  const handleSalesPersonSelect = (name) => {
+    setSelectedSalesPerson(name);
+  };
 
   const getCSRFToken = () => {
     return window.csrf_token;
   };
-
 
   const clearCart = async () => {
     if (!selectedCustomer) {
@@ -138,7 +163,16 @@ function RentalCart({
         return;
       }
 
-      const submitResponse = await submitQuotation(quotationName, csrfToken);
+      if (!selectedSalesPerson) {
+        addToast("Please select a delivery boy.", "error");
+        return;
+      }
+
+      const submitResponse = await submitQuotation(
+        quotationName,
+        selectedSalesPerson,
+        csrfToken
+      );
       if (submitResponse.message?.message) {
         addToast(
           "Sales Order and Booking Entry created successfully",
@@ -175,7 +209,16 @@ function RentalCart({
         return;
       }
 
-      const submitResponse = await CreateSaleOrder(quotationName, csrfToken);
+      if (!selectedSalesPerson) {
+        addToast("Please select a delivery boy.", "error");
+        return;
+      }
+
+      const submitResponse = await CreateSaleOrder(
+        quotationName,
+        selectedSalesPerson,
+        csrfToken
+      );
       if (submitResponse.message?.message) {
         addToast(
           "Sales Order and Booking Entry created successfully",
@@ -350,9 +393,15 @@ function RentalCart({
             placeholder="Total"
             value={`Total: Rs ${
               totalAmountCart?.length
-                ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
+                ? totalAmountCart.reduce(
+                    (acc, item) => acc + (item.total || 0),
+                    0
+                  )
                 : mainCartItems?.length
-                ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
+                ? mainCartItems.reduce(
+                    (acc, item) => acc + (item.total || 0),
+                    0
+                  )
                 : 0
             }`}
             readOnly
@@ -364,33 +413,46 @@ function RentalCart({
               onClick={() => setShowCustomDropdown(!showCustomDropdown)}
               className="bg-[#4B5150] p-1 h-8 rounded-md w-full flex items-center justify-between"
             >
-              <span className="text-gray-400 text-sm">Delivery Boy</span>
+              <span className="text-white text-sm">{selectedSalesPerson}</span>
               <PiCaretUpDownLight fill="yellow" />
             </button>
 
             {showCustomDropdown && (
               <div className="mt-2 space-y-2">
-                {["Deepak", "Rohit", "Sanjay"].map((name, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between h-14 bg-[#4B5150] rounded-md shadow-lg p-2"
-                  >
-                    <IoMdPerson className="bg-white border rounded-xl h-8 w-8" />
-                    <div className="flex flex-col">
-                      <span className="text-yellow-500 text-xs sm:text-sm">
-                        {name}
-                      </span>
-                      <span className="text-yellow-500 text-xs sm:text-sm">
-                        {`${name.toLowerCase()}@gmail.com`}
-                      </span>
+                {loading ? (
+                  <div className="text-gray-400 text-sm">Loading...</div>
+                ) : error ? (
+                  <div className="text-red-500 text-sm">{error}</div>
+                ) : salesPersons.length > 0 ? (
+                  salesPersons.map((person, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between h-14 bg-[#4B5150] rounded-md shadow-lg p-2 cursor-pointer"
+                      onClick={() => {
+                        setSelectedSalesPerson(person.sales_person_name);
+                        setShowCustomDropdown(false); // Close dropdown after selection
+                      }}
+                    >
+                      <IoMdPerson className="bg-white border rounded-xl h-8 w-8" />
+                      <div className="flex flex-col">
+                        <span className="text-yellow-500 text-xs sm:text-sm">
+                          {person.sales_person_name}
+                        </span>
+                        <span className="text-yellow-500 text-xs sm:text-sm">
+                          {`${person.sales_person_name.toLowerCase()}@gmail.com`}
+                        </span>
+                      </div>
+                      <MdLocalPhone fill="yellow" />
                     </div>
-                    <MdLocalPhone fill="yellow" />
+                  ))
+                ) : (
+                  <div className="text-gray-400 text-sm">
+                    No sales persons found.
                   </div>
-                ))}
+                )}
               </div>
             )}
           </div>
-
           <input
             type="text"
             className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white text-sm"
