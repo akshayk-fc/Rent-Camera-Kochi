@@ -18,7 +18,7 @@ function App() {
   const [activeComponent, setActiveComponent] = useState("cameraList");
   const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
     useState(true);
-  const [totalAmountCart, settotalAmountCart] = useState([])
+  const [totalAmountCart, settotalAmountCart] = useState([]);
   const [mainCartItems, setMainCartItems] = useState([]);
   const [cartItems, setCartItems] = useState([]);
   const [pickupDate, setPickupDate] = useState(null);
@@ -30,7 +30,7 @@ function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(10); 
+  const [pageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(0);
 
   const addToast = (text, type) => {
@@ -45,7 +45,6 @@ function App() {
   const getCSRFToken = () => {
     return window.csrf_token;
   };
-
 
   const findMatchingQuantity = (itemId, quantities) => {
     const matchingKey = Object.keys(quantities).find(
@@ -68,10 +67,11 @@ function App() {
         price: item.price,
         quantity: quantity,
         amount: totalRate,
-        selected_subitems: item.bundleItems?.map((bundleItem) => ({
-          item_code: bundleItem.bundle_item_code,
-          quantity: quantity,
-        })) || [],
+        selected_subitems:
+          item.bundleItems?.map((bundleItem) => ({
+            item_code: bundleItem.bundle_item_code,
+            quantity: quantity,
+          })) || [],
       };
     });
 
@@ -88,22 +88,18 @@ function App() {
         totalQuantity,
         csrfToken
       );
-      
 
       if (quotationResponse) {
         setQuotationNames((prevQuotationNames) => [
           ...prevQuotationNames,
           quotationResponse.quotation_name,
         ]);
-  
+
         settotalAmountCart((prevItems) => [
           ...prevItems,
           { total: quotationResponse.total },
         ]);
       }
-
-
-      
     } catch (error) {
       if (error.response) {
         console.error("Backend Response Error:", error.response);
@@ -150,7 +146,7 @@ function App() {
       setMainCartItems((prevItems) => [...prevItems, ...cartItems]);
       closeModal();
       setCartItems([]);
-    } 
+    }
     // else {
     //   console.log("Cart Modal is empty. No items to transfer.");
     // }
@@ -312,6 +308,13 @@ function App() {
           <Toast messages={toasts} removeToast={removeToast} />
         </div>
       </FrappeProvider>
+      <div className="pagination-container fixed bottom-0 left-1/2 transform -translate-x-1/2 mb-4">
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
+      </div>
     </div>
   );
 }
