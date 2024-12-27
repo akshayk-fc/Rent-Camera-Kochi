@@ -1,7 +1,7 @@
 import React from 'react';
 import { LuShoppingCart } from "react-icons/lu";
 
-const Rentlistview = ({ id, price, price_list, brand, model, status, cameraData }) => { 
+const Rentlistview = ({ id, price, price_list, brand, name, status, quantity }) => { 
   return (
     <div 
     className="border border-gray-500 w-full min-w-[215px] min-h-[147px] bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500 font-barlow">
@@ -10,7 +10,7 @@ const Rentlistview = ({ id, price, price_list, brand, model, status, cameraData 
         <p className="text-gray-600 font-semibold text-base">ID {id}</p>
         <p className=" font-semibold text-base uppercase">{brand}</p>
         </div>
-        <p className="font-semibold ml-2 mt-3"> {model}</p>
+        <p className="font-semibold ml-2 mt-3"> {name}</p>
 
         <h4
   className={` ml-2 mt-2 text-base font-semibold ${
@@ -30,7 +30,7 @@ const Rentlistview = ({ id, price, price_list, brand, model, status, cameraData 
   <p className="ml-2">
     <span className="font-semibold text-gray-500">{price_list} </span>
     <span className="font-semibold text-gray-900 ml-2">Rs {price}</span>
-    <span className="font-semibold text-gray-900 ml-2">Quantity {cameraData}</span>
+    <span className="font-semibold text-gray-900 ml-2">Quantity {quantity}</span>
   </p>
   <div className="bg-yellow-400 rounded-full p-2 m-2">
     <LuShoppingCart className="w-5 h-5 text-black" />
