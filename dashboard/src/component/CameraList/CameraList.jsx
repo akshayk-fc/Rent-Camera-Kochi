@@ -35,9 +35,7 @@ const CameraList = ({
   isCartOpen,
   addToast,
   currentPage,
-  setCurrentPage,
   pageSize,
-  totalPages,
   setTotalPages
 }) => {
   const [cameras, setCameras] = useState([]);
@@ -60,8 +58,8 @@ const CameraList = ({
         );
         setPriceLists(enabledPriceLists);
 
-        if (enabledPriceLists.length > 2) {
-          setSelectedPriceList(enabledPriceLists[2].price_list_name);
+        if (enabledPriceLists.length > 1) {
+          setSelectedPriceList(enabledPriceLists[1].price_list_name);
         } else if (enabledPriceLists.length > 0) {
           setSelectedPriceList(enabledPriceLists[0].price_list_name);
         }
@@ -208,6 +206,7 @@ const CameraList = ({
       amount: totalRate,
       item_name: camera.name,
     };
+
 
     setCartItems((prevCartItems) => [...prevCartItems, newItem]);
     setIsCartOpen(true);
@@ -378,7 +377,7 @@ const CameraList = ({
             <button
               onClick={() => {
                 setActiveTab("grid");
-                onTabChange("grid");
+                // onTabChange("grid");
               }}
               className="bg-white text-black border-none text-lg cursor-pointer transition-all duration-300 hover:text-[#F5C725] view-button"
             >
@@ -387,7 +386,7 @@ const CameraList = ({
             <button
               onClick={() => {
                 setActiveTab("list");
-                onTabChange("list");
+                // onTabChange("list");
               }}
               className="bg-white text-black border-none text-lg cursor-pointer transition-all duration-300 hover:text-[#F5C725] view-button"
             >
@@ -477,8 +476,8 @@ const CameraList = ({
           {activeTab === "list" && (
             <Rentlist
               cameras={cameras}
-              openModal={openModal}
               quantities={quantities}
+              openModal={openModal}
             />
           )}
         </div>

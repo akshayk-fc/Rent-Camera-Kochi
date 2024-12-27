@@ -394,12 +394,12 @@ function RentalCart({
             value={`Total: Rs ${
               totalAmountCart?.length
                 ? totalAmountCart.reduce(
-                    (acc, item) => acc + (item.total || 0),
+                    (acc, item) => (item.total || 0),
                     0
                   )
                 : mainCartItems?.length
                 ? mainCartItems.reduce(
-                    (acc, item) => acc + (item.total || 0),
+                    (acc, item) => (item.total || 0),
                     0
                   )
                 : 0
