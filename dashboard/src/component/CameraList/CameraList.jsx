@@ -36,7 +36,7 @@ const CameraList = ({
   addToast,
   currentPage,
   pageSize,
-  setTotalPages
+  setTotalPages,
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -207,7 +207,6 @@ const CameraList = ({
       item_name: camera.name,
     };
 
-
     setCartItems((prevCartItems) => [...prevCartItems, newItem]);
     setIsCartOpen(true);
   };
@@ -316,7 +315,6 @@ const CameraList = ({
     }
   }, [pickupDate, actual_returnDate, cameras]);
 
-
   if (loading) return <p>Loading cameras...</p>;
   if (error) return <p>Error: {error}</p>;
 
@@ -411,15 +409,22 @@ const CameraList = ({
                       <div className="absolute top-1 left-1 w-[30px] h-[30px] bg-[#F5C725] rounded-full flex items-center justify-center">
                         <LuShoppingCart className="cart-icon" />
                       </div>
-                      <div className="flex items-center justify-center">
-                        <img src={camera.image} className="h-[155px] w-auto" />
+                      <div className="flex items-center justify-center w-auto px-[4px] py-[5px]">
+                        <div className="h-full w-auto">
+                          <img
+                            src={camera.image}
+                            className="h-[140px] w-auto"
+                          />
+                        </div>
                       </div>
-                      <div className="flex flex-col items-start px-3 mt-[-25px]">
-                        <div className="flex items-baseline gap-1.5 mt-3 text-[13px] font-[350]">
-                          <strong className="font-bold text-[15px]">
-                            {camera.brand}
-                          </strong>{" "}
-                          {camera.name}
+                      <div className="flex flex-col items-start px-3 mt-[-10px]">
+                        <div className="flex items-baseline gap-1.5 mt-[3px] text-[13px] font-[350]">
+                          <div className="h-[23px]">
+                            <strong className="font-bold text-[15px]">
+                              {camera.brand}
+                            </strong>{" "}
+                            {camera.name}
+                          </div>
                         </div>
                         <p
                           className={`text-xs mt-[1px] font-bold ${
@@ -436,7 +441,7 @@ const CameraList = ({
                           {camera.price_list} <strong>Rs {camera.price}</strong>
                         </p>
                       </div>
-                      <div className="flex items-center justify-end h-[40px] mt-[-33px]">
+                      <div className="flex items-center justify-end h-[40px] mt-[-35px]">
                         <div className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2">
                           <span className="text-sm">
                             Quantity:
@@ -481,7 +486,6 @@ const CameraList = ({
             />
           )}
         </div>
-
       </div>
     </div>
   );
