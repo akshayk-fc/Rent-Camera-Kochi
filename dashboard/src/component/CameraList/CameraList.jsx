@@ -6,6 +6,7 @@ import { LuShoppingCart } from "react-icons/lu";
 import CartModal from "../CartModal/CartModal.jsx";
 import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
+import Pagination from "../Pagination/Pagination.jsx";
 import dayjs from "dayjs";
 import {
   getCameraList,
@@ -37,6 +38,10 @@ const CameraList = ({
   currentPage,
   pageSize,
   setTotalPages,
+  totalPages,
+  pageNumbers,
+  onPageChange,
+  setCurrentPage,
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -111,6 +116,8 @@ const CameraList = ({
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
+    const pageForPriceList = pageNumbers[priceList] || 1; // Default to page 1 if not set
+    setCurrentPage(pageForPriceList);
   };
 
   const toggleSort = () => setIsSortActive(!isSortActive);
@@ -486,6 +493,16 @@ const CameraList = ({
             />
           )}
         </div>
+        {totalPages > 1 && (
+          <div className="pagination-container mb-4">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+              selectedPriceList={selectedPriceList}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

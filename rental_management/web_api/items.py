@@ -91,10 +91,8 @@ def get_price_lists():
     return response
 
 
-
-
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=10):
+def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=12):
     filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
 
     child_groups = []
@@ -137,7 +135,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
     try:
         page_size = int(page_size)
     except ValueError:
-        page_size = 10
+        page_size = 12
 
     offset = (page - 1) * page_size
 
