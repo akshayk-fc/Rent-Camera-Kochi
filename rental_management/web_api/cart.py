@@ -1,8 +1,12 @@
 import frappe
 import json
+import random
 from frappe.model.document import Document
 from frappe import _
-from frappe.utils import getdate, nowdate
+from frappe.utils import getdate
+from frappe.utils import now_datetime
+from datetime import datetime
+
 
 @frappe.whitelist(allow_guest=True)
 def create_quotation(customer=None, booking_details=None, quantity=0):
@@ -433,9 +437,77 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person):
 @frappe.whitelist(allow_guest=True)
 def get_sales_persons():
     try:
-        
         sales_persons = frappe.get_all("Sales Person", fields=["sales_person_name"])
         return {"sales_persons": sales_persons}
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), _("Error while fetching Sales Persons"))
         return {"error": str(e)}
+
+def send_sms(mobile_no, message):
+    print(f"Sending SMS to {mobile_no}: {message}")
+
+@frappe.whitelist()
+def generate_otp(customer):
+    
+    customer_doc = frappe.get_doc("Customer", customer)
+    if not customer_doc.mobile_no:
+        frappe.throw("Customer does not have a registered mobile number.")
+    
+    otp = random.randint(100000, 999999)
+    
+    otp_doc = frappe.new_doc("OTP Verification")
+    otp_doc.phone = customer_doc.mobile_no  
+    otp_doc.otp = otp
+    otp_doc.time = now_datetime()  
+    otp_doc.insert(ignore_permissions=True)
+    
+    frappe.logger().info(f"Generated OTP: {otp} for customer {customer_doc.name}")
+    send_sms(customer_doc.mobile_no, f"Your OTP is {otp}")
+    return {"message": "OTP sent successfully."}
+
+
+def time_diff_in_seconds(start_time, end_time):
+    """Calculate the difference in seconds between two datetime objects."""
+    if not start_time or not end_time:
+        return 0
+    time_difference = end_time - start_time
+    return time_difference.total_seconds()
+
+
+@frappe.whitelist()
+def verify_otp(phone, entered_otp):
+    otp_doc = frappe.get_last_doc("OTP Verification", filters={"phone": phone}, order_by="creation desc")
+    frappe.logger().info(f"Fetched OTP Document: {otp_doc}")
+    if not otp_doc:
+        frappe.throw("OTP not found or expired.")
+    
+    time_diff = time_diff_in_seconds(now_datetime(), otp_doc.time)
+    frappe.logger().info(f"Time difference in seconds: {time_diff}")
+    
+    if time_diff > 300:
+        frappe.throw("OTP has expired. Please request a new one.")
+    
+    
+    frappe.logger().info(f"Current Time: {now_datetime()}")
+    frappe.logger().info(f"OTP Creation Time: {otp_doc.time}")
+    
+    frappe.logger().info(f"Stored OTP: {otp_doc.otp}")
+    frappe.logger().info(f"Entered OTP: {entered_otp}")
+    
+    try:
+        entered_otp_int = int(entered_otp)
+        stored_otp_int = int(otp_doc.otp)
+        
+        frappe.logger().info(f"Converted Stored OTP: {stored_otp_int}")
+        frappe.logger().info(f"Converted Entered OTP: {entered_otp_int}")
+        
+        if entered_otp_int == stored_otp_int:
+            return {"verified": True, "message": "OTP verified successfully."}
+        else:
+            frappe.throw("Invalid OTP. Please try again.")
+    except ValueError as e:
+        frappe.logger().error(f"Error converting OTP values: {e}")
+        frappe.throw("Invalid OTP format. Please try again.")
+
+
+
