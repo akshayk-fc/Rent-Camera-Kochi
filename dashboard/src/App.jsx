@@ -6,7 +6,7 @@ import CardList from "./component/CardList";
 import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
 import Toast from "./component/ToastAlerts/Toast.jsx";
-import Pagination from "./component/Pagination/Pagination.jsx";
+
 import {
   getCustomerDraftQuotations,
   createQuotation,
@@ -30,8 +30,9 @@ function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(10);
+  const [pageSize] = useState(12);
   const [totalPages, setTotalPages] = useState(0);
+  const [pageNumbers, setPageNumbers] = useState({});
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -122,8 +123,12 @@ function App() {
     }
   };
 
-  const handlePageChange = (newPage) => {
+  const handlePageChange = (newPage, priceListId) => {
     if (newPage >= 1 && newPage <= totalPages) {
+      setPageNumbers((prev) => ({
+        ...prev,
+        [priceListId]: newPage,
+      }));
       setCurrentPage(newPage);
     }
   };
@@ -283,6 +288,8 @@ function App() {
                   pageSize={pageSize}
                   totalPages={totalPages}
                   setTotalPages={setTotalPages}
+                  onPageChange={handlePageChange}
+                  pageNumbers={pageNumbers}
                 />
               ) : (
                 <CardList />
@@ -308,13 +315,6 @@ function App() {
           <Toast messages={toasts} removeToast={removeToast} />
         </div>
       </FrappeProvider>
-      <div className="pagination-container fixed bottom-0 left-1/2 transform -translate-x-1/2 mb-4">
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-        />
-      </div>
     </div>
   );
 }

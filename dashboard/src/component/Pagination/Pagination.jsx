@@ -1,11 +1,11 @@
 // Pagination.jsx
 import React from "react";
 
-const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+const Pagination = ({ currentPage, totalPages, onPageChange, selectedPriceList }) => {
   return (
     <div className="flex items-center justify-center space-x-2 mt-4">
       <button
-        onClick={() => onPageChange(currentPage - 1)}
+        onClick={() => onPageChange(currentPage - 1, selectedPriceList)}
         disabled={currentPage === 1}
         className={`px-2 py-2 text-sm font-medium border rounded-full transition-all 
           ${
@@ -22,7 +22,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
         <span className="font-semibold">{totalPages}</span>
       </span>
       <button
-        onClick={() => onPageChange(currentPage + 1)}
+        onClick={() => onPageChange(currentPage + 1, selectedPriceList)}
         disabled={currentPage === totalPages}
         className={`px-2 py-2 text-sm font-medium border rounded-full transition-all 
           ${
