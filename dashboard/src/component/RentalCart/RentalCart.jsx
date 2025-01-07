@@ -39,6 +39,7 @@ function RentalCart({
   const [selectedSalesPerson, setSelectedSalesPerson] = useState("");
   const [enteredOtp, setEnteredOtp] = useState("");
   const [isOtpVerified, setOtpVerified] = useState(false);
+  const [isOtpSent, setOtpSent] = useState(false);
 
   const handleOtpChange = (e) => {
     setEnteredOtp(e.target.value);
@@ -65,8 +66,8 @@ function RentalCart({
         addToast(response.message || "OTP verified successfully.", "success");
         setOtpVerified(true);
       }
-    } catch (error) {
-      addToast(error.message || "Failed to verify OTP.", "error");
+    } catch {
+      addToast("Invalid OTP.", "error");
       setOtpVerified(false);
     }
   };
@@ -178,6 +179,7 @@ function RentalCart({
       const response = await generateOtp(selectedCustomer, csrfToken);
       if (response.message) {
         addToast("OTP sent successfully", "success");
+        setOtpSent(true);
       }
     } catch (error) {
       addToast(
@@ -531,7 +533,12 @@ function RentalCart({
               />
               <button
                 onClick={verifyOtp}
-                className="bg-yellow-500 h-8 w-1/3 rounded-md absolute right-0 top-0 transform -translate-y-0"
+                disabled={!isOtpSent}
+                className={`h-8 w-1/3 rounded-md absolute right-0 top-0 transform -translate-y-0 ${
+                  isOtpSent
+                    ? "bg-yellow-500"
+                    : "bg-gray-300 text-gray-600 cursor-not-allowed"
+                }`}
               >
                 Verify
               </button>
