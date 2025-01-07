@@ -14,6 +14,8 @@ import {
   submitQuotationWithoutBooking,
   CreateSaleOrder,
   getSalesPerson,
+  generateOtp,
+  validateOtp,
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
@@ -35,6 +37,39 @@ function RentalCart({
   const [showSalesDropdown, setShowSalesDropdown] = useState(false);
   const [salesPersons, setSalesPersons] = useState([]);
   const [selectedSalesPerson, setSelectedSalesPerson] = useState("");
+  const [enteredOtp, setEnteredOtp] = useState("");
+  const [isOtpVerified, setOtpVerified] = useState(false);
+
+  const handleOtpChange = (e) => {
+    setEnteredOtp(e.target.value);
+  };
+
+  const verifyOtp = async () => {
+    if (!selectedCustomer) {
+      addToast("Please select a customer before verifying OTP.", "error");
+      return;
+    }
+    if (!enteredOtp.trim()) {
+      addToast("Please enter the OTP.", "error");
+      return;
+    }
+
+    try {
+      const csrfToken = getCSRFToken();
+      const response = await validateOtp(
+        selectedCustomer,
+        enteredOtp,
+        csrfToken
+      );
+      if (response) {
+        addToast(response.message || "OTP verified successfully.", "success");
+        setOtpVerified(true);
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to verify OTP.", "error");
+      setOtpVerified(false);
+    }
+  };
 
   useEffect(() => {
     const fetchSalesPersons = async () => {
@@ -138,7 +173,18 @@ function RentalCart({
       return;
     }
 
-    setCheckoutModalOpen(true);
+    try {
+      const csrfToken = getCSRFToken();
+      const response = await generateOtp(selectedCustomer, csrfToken);
+      if (response.message) {
+        addToast("OTP sent successfully", "success");
+      }
+    } catch (error) {
+      addToast(
+        error.message || "An error occurred while generating OTP.",
+        "error"
+      );
+    }
   };
 
   const confirmToCheckout = async () => {
@@ -393,15 +439,9 @@ function RentalCart({
             placeholder="Total"
             value={`Total: Rs ${
               totalAmountCart?.length
-                ? totalAmountCart.reduce(
-                    (acc, item) => (item.total || 0),
-                    0
-                  )
+                ? totalAmountCart.reduce((acc, item) => item.total || 0, 0)
                 : mainCartItems?.length
-                ? mainCartItems.reduce(
-                    (acc, item) => (item.total || 0),
-                    0
-                  )
+                ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
                 : 0
             }`}
             readOnly
@@ -467,8 +507,15 @@ function RentalCart({
 
         <div className="mt-4 flex flex-col gap-3">
           <button
+            disabled={!quotationNames[0]}
             onClick={continueToCheckout}
-            className="bg-[#4B5150] h-8 text-white p-2 font-semibold rounded-md hover:bg-yellow-500 text-sm"
+            className={`h-8 p-2 text-sm font-semibold rounded-md text-white 
+              ${
+                quotationNames[0]
+                  ? "bg-[#4B5150] hover:bg-yellow-500"
+                  : "bg-gray-400 cursor-not-allowed"
+              }
+            `}
           >
             Continue to Checkout
           </button>
@@ -477,10 +524,15 @@ function RentalCart({
             <div className="relative flex w-full">
               <input
                 type="text"
-                className="bg-[#4B5150] p-2 h-8 rounded-md w-full pr-24 text-sm"
+                className="bg-[#4B5150] p-2 h-8 rounded-md w-full pr-24 text-white text-sm"
                 placeholder="Enter OTP"
+                value={enteredOtp}
+                onChange={handleOtpChange}
               />
-              <button className="bg-yellow-500 h-8 w-1/3 rounded-md absolute right-0 top-0 transform -translate-y-0">
+              <button
+                onClick={verifyOtp}
+                className="bg-yellow-500 h-8 w-1/3 rounded-md absolute right-0 top-0 transform -translate-y-0"
+              >
                 Verify
               </button>
             </div>
@@ -488,7 +540,12 @@ function RentalCart({
 
           <button
             onClick={confirmToCheckout}
-            className="bg-gray-400 h-8 text-white p-2 rounded-md hover:bg-green-600 text-sm"
+            className={`mt-4 px-4 py-2 rounded-md ${
+              isOtpVerified
+                ? "bg-green-500 text-white"
+                : "bg-gray-300 text-gray-600 cursor-not-allowed"
+            }`}
+            disabled={!isOtpVerified} // Disable if OTP not verified
           >
             Confirm to Checkout
           </button>
