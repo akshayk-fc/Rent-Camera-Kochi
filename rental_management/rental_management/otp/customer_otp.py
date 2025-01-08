@@ -42,6 +42,7 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             customer = frappe.new_doc("Customer")
             customer.customer_name = customer_name
             customer.mobile_no = mobile_no
+            customer.tax_category = "In-State" 
             customer.insert(ignore_permissions=True)
             
             return {"success": True, "message": "Customer saved successfully."}
