@@ -204,7 +204,6 @@ doc_events = {
 # }
 override_whitelisted_methods = {
     "frappe.desk.reportview.delete_items": "rental_management.rental_management.otp.customer_otp.custom_delete_items",
-   
     
 }
 
@@ -292,10 +291,10 @@ fixtures = [{
             'Quotation-custom_booking_details',
             'Price List-custom_valid_hour',
             'Sales Order-custom_rental_items',
-            'Sales Order-custom_actual_to_date_',
-            'Sales Order-custom_rental_to_date',
-            'Sales Order-custom_rental_from_date_',
-            'Sales Order-custom_is_extension'
+            'Sales Order-custom_is_extension',
+            'Sales Order-custom_rental_from_date',
+            'Sales Order-custom_rental_to_date_',
+            'Sales Order-custom_actual_to_date_'
             
             
         ]]

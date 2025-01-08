@@ -4,12 +4,12 @@ import random
 from frappe.model.document import Document
 from frappe import _
 from frappe.utils import getdate
+from frappe.utils import now_datetime
 from datetime import datetime
-from frappe.utils import now_datetime, get_datetime
 
 
 @frappe.whitelist(allow_guest=True)
-def create_quotation(customer=None, booking_details=None, quantity=0):
+def create_quotation(customer=None, booking_details=None, quantity=0, custom_rental_from_date=None, custom_rental_to_date_=None, custom_actual_to_date_=None):
     if not frappe.db.exists("Customer", customer):
         return {"error": f"Customer {customer} not found."}
 
@@ -36,7 +36,17 @@ def create_quotation(customer=None, booking_details=None, quantity=0):
         frappe.get_doc("Quotation", existing_quotation[0]["name"])
         if existing_quotation else frappe.new_doc("Quotation")
     )
-    quotation.update({"party_name": customer, "status": "Draft"})
+    quotation.update({
+        "party_name": customer,
+        "status": "Draft",
+        "custom_rental_from_date_": custom_rental_from_date,
+        "custom_rental_to_date_": custom_rental_to_date,
+        "custom_actual_to_date_": custom_actual_to_date
+    })
+
+    # Initialize custom rental items if it's not already initialized
+    if not hasattr(quotation, 'custom_rental_items'):
+        quotation.custom_rental_items = []
 
     all_items = []
 
@@ -70,6 +80,10 @@ def create_quotation(customer=None, booking_details=None, quantity=0):
                 "amount": item.get('quantity') * item.get('price'),
                 "subitems": []
             }
+
+            # Debugging step to ensure main item entry is correct
+            print("Adding main item:", main_item_entry)
+            
             quotation.append("custom_rental_items", main_item_entry)
 
             for sub_item in sub_items:
@@ -96,7 +110,10 @@ def create_quotation(customer=None, booking_details=None, quantity=0):
                     main_item_entry["subitems"].append(sub_item_entry)
                     quotation.append("custom_rental_items", sub_item_entry)
 
-            all_items.append(main_item_entry)
+            # Debugging step to ensure sub-item entry is correct
+            print("Adding sub item:", sub_item_entry)
+
+        all_items.append(main_item_entry)
 
     total_amount = sum(item.get('amount', 0) for item in quotation.custom_rental_items)
 
@@ -116,10 +133,14 @@ def create_quotation(customer=None, booking_details=None, quantity=0):
         return {
             "quotation_name": quotation.name,
             "custom_rental_items": all_items,
-            "total": total_amount  
+            "total": total_amount,
+            "custom_rental_from_date": quotation.custom_rental_from_date,
+            "custom_rental_to_date": quotation.custom_rental_to_date,
+            "custom_actual_to_date": quotation.custom_actual_to_date
         }
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
+
 
 
 
@@ -252,13 +273,37 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
         if quotation.docstatus != 1:
             return {"error": f"Quotation '{quotation_name}' is not in a submitted state. Please submit the Quotation first."}
         
+        # Create Booking Entry
+        booking_entry = frappe.new_doc("Booking Entry")
+        booking_entry.customer = quotation.party_name
+        booking_entry.rental_from_date = quotation.custom_rental_from_date
+        booking_entry.rental_to_date = quotation.custom_rental_to_date
+        booking_entry.actual_to_date = quotation.custom_actual_to_date
+        booking_entry.status = "Reserved"
+        booking_entry.quotation = quotation_name
+        
+        # Add rental items to Booking Entry
+        for item in quotation.custom_rental_items:
+            booking_entry.append("rental_items", {
+                "rental_item_id": item.rental_item_id,
+                "item_name": item.item_name,
+                "pricelist_name": item.pricelist_name,
+                "price": item.price,
+                "quantity": item.quantity,
+                "amount": item.amount
+            })
+        
+        booking_entry.insert(ignore_permissions=True)
+        booking_entry.submit()
+        
         # Create Sales Order
         sales_order = frappe.new_doc("Sales Order")
         sales_order.customer = quotation.party_name
         sales_order.delivery_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
         sales_order.custom_rental_from_date = quotation.custom_rental_from_date
-        sales_order.custom_rental_to_date = quotation.custom_rental_to_date
-        sales_order.custom_actual_to_date = quotation.custom_actual_to_date
+        sales_order.custom_rental_to_date_ = quotation.custom_rental_to_date
+        sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
+        sales_order.custom_booking_entry = booking_entry.name  # Set custom_booking_entry field
         
         # Add items to Sales Order
         for item in quotation.custom_rental_items:
@@ -288,30 +333,6 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
         sales_order.insert(ignore_permissions=True)
         sales_order.submit()
         
-        # Create Booking Entry
-        booking_entry = frappe.new_doc("Booking Entry")
-        booking_entry.customer = quotation.party_name
-        booking_entry.rental_from_date = quotation.custom_rental_from_date
-        booking_entry.rental_to_date = quotation.custom_rental_to_date
-        booking_entry.actual_to_date = quotation.custom_actual_to_date
-        booking_entry.status = "Reserved"
-        booking_entry.quotation = quotation_name
-        booking_entry.sales_order = sales_order.name
-        
-        # Add rental items to Booking Entry
-        for item in quotation.custom_rental_items:
-            booking_entry.append("rental_items", {
-                "rental_item_id": item.rental_item_id,
-                "item_name": item.item_name,
-                "pricelist_name": item.pricelist_name,
-                "price": item.price,
-                "quantity": item.quantity,
-                "amount": item.amount
-            })
-        
-        booking_entry.insert(ignore_permissions=True)
-        booking_entry.submit()
-        
         return {
             "message": f"Sales Order '{sales_order.name}' and Booking Entry '{booking_entry.name}' created successfully for Quotation '{quotation_name}'.",
             "sales_order_name": sales_order.name,
@@ -320,6 +341,7 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Create Sales Order and Booking Entry Error")
         return {"error": f"An error occurred: {str(e)}"}
+
 
 @frappe.whitelist(allow_guest=True)
 def delete_quotation(customer):
@@ -448,6 +470,7 @@ def send_sms(mobile_no, message):
 
 @frappe.whitelist()
 def generate_otp(customer):
+    
     customer_doc = frappe.get_doc("Customer", customer)
     if not customer_doc.mobile_no:
         frappe.throw("Customer does not have a registered mobile number.")
@@ -455,15 +478,13 @@ def generate_otp(customer):
     otp = random.randint(100000, 999999)
     
     otp_doc = frappe.new_doc("OTP Verification")
-    otp_doc.phone = customer_doc.mobile_no
+    otp_doc.phone = customer_doc.mobile_no  
     otp_doc.otp = otp
-    otp_doc.time = now_datetime()
-    otp_doc.login_id = customer_doc.name  
+    otp_doc.time = now_datetime()  
     otp_doc.insert(ignore_permissions=True)
     
     frappe.logger().info(f"Generated OTP: {otp} for customer {customer_doc.name}")
     send_sms(customer_doc.mobile_no, f"Your OTP is {otp}")
-    
     return {"message": "OTP sent successfully."}
 
 
@@ -476,37 +497,39 @@ def time_diff_in_seconds(start_time, end_time):
 
 
 @frappe.whitelist()
-def validate_otp(customer, entered_otp):
-    # Fetch the customer document
-    customer_doc = frappe.get_doc("Customer", customer)
-    if not customer_doc.mobile_no:
-        frappe.throw("Customer does not have a registered mobile number.")
-
-    # Fetch the latest OTP Verification document for this customer
-    otp_verification = frappe.get_all(
-        "OTP Verification",
-        filters={"phone": customer_doc.mobile_no},
-        fields=["otp", "time"],
-        order_by="time desc",
-        limit=1,
-    )
-
-    if not otp_verification:
-        frappe.throw("No OTP found for this customer.")
-
-    # Validate the entered OTP
-    stored_otp = otp_verification[0].get("otp")
-    if str(entered_otp) != str(stored_otp):
-        frappe.throw("Invalid OTP. Please try again.")
+def verify_otp(phone, entered_otp):
+    otp_doc = frappe.get_last_doc("OTP Verification", filters={"phone": phone}, order_by="creation desc")
+    frappe.logger().info(f"Fetched OTP Document: {otp_doc}")
+    if not otp_doc:
+        frappe.throw("OTP not found or expired.")
     
-    # Check OTP expiry (5 minutes = 300 seconds)
-    otp_time_str = otp_verification[0].get("time")
-    otp_time = get_datetime(otp_time_str)  # Convert to datetime object
+    time_diff = time_diff_in_seconds(now_datetime(), otp_doc.time)
+    frappe.logger().info(f"Time difference in seconds: {time_diff}")
+    
+    if time_diff > 300:
+        frappe.throw("OTP has expired. Please request a new one.")
+    
+    
+    frappe.logger().info(f"Current Time: {now_datetime()}")
+    frappe.logger().info(f"OTP Creation Time: {otp_doc.time}")
+    
+    frappe.logger().info(f"Stored OTP: {otp_doc.otp}")
+    frappe.logger().info(f"Entered OTP: {entered_otp}")
+    
+    try:
+        entered_otp_int = int(entered_otp)
+        stored_otp_int = int(otp_doc.otp)
+        
+        frappe.logger().info(f"Converted Stored OTP: {stored_otp_int}")
+        frappe.logger().info(f"Converted Entered OTP: {entered_otp_int}")
+        
+        if entered_otp_int == stored_otp_int:
+            return {"verified": True, "message": "OTP verified successfully."}
+        else:
+            frappe.throw("Invalid OTP. Please try again.")
+    except ValueError as e:
+        frappe.logger().error(f"Error converting OTP values: {e}")
+        frappe.throw("Invalid OTP format. Please try again.")
 
-    if (now_datetime() - otp_time).total_seconds() > 300:  # 300 seconds = 5 minutes
-        frappe.throw("OTP has expired. Please generate a new one.")
-
-    # Return success message
-    return "OTP validation successful!"
 
 
