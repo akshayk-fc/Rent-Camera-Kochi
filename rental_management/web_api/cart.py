@@ -39,12 +39,11 @@ def create_quotation(customer=None, booking_details=None, quantity=0, custom_ren
     quotation.update({
         "party_name": customer,
         "status": "Draft",
-        "custom_rental_from_date_": custom_rental_from_date,
-        "custom_rental_to_date_": custom_rental_to_date,
-        "custom_actual_to_date_": custom_actual_to_date
+        # "custom_rental_from_date": custom_rental_from_date,
+        # "custom_rental_to_date": custom_rental_to_date_,
+        # "custom_actual_to_date": custom_actual_to_date_
     })
 
-    # Initialize custom rental items if it's not already initialized
     if not hasattr(quotation, 'custom_rental_items'):
         quotation.custom_rental_items = []
 
@@ -81,9 +80,6 @@ def create_quotation(customer=None, booking_details=None, quantity=0, custom_ren
                 "subitems": []
             }
 
-            # Debugging step to ensure main item entry is correct
-            print("Adding main item:", main_item_entry)
-            
             quotation.append("custom_rental_items", main_item_entry)
 
             for sub_item in sub_items:
@@ -110,10 +106,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0, custom_ren
                     main_item_entry["subitems"].append(sub_item_entry)
                     quotation.append("custom_rental_items", sub_item_entry)
 
-            # Debugging step to ensure sub-item entry is correct
-            print("Adding sub item:", sub_item_entry)
-
-        all_items.append(main_item_entry)
+            all_items.append(main_item_entry)
 
     total_amount = sum(item.get('amount', 0) for item in quotation.custom_rental_items)
 
@@ -130,16 +123,20 @@ def create_quotation(customer=None, booking_details=None, quantity=0, custom_ren
 
     try:
         quotation.save(ignore_permissions=True)
+        quotation.calculate_taxes_and_totals()
         return {
             "quotation_name": quotation.name,
             "custom_rental_items": all_items,
             "total": total_amount,
+            "base_total_taxes_and_charges": quotation.base_total_taxes_and_charges,
+            "base_grand_total": quotation.base_grand_total,
             "custom_rental_from_date": quotation.custom_rental_from_date,
             "custom_rental_to_date": quotation.custom_rental_to_date,
             "custom_actual_to_date": quotation.custom_actual_to_date
         }
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
+
 
 
 
