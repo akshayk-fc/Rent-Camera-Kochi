@@ -297,7 +297,14 @@ fixtures = [{
             'Sales Order-custom_rental_from_date'
            
         ]]
-	]
+	],
+    "dt": "Property Setter",
+    "filters":[
+        ["name", "in",[
+            'Booking Entry-main-links_order'
+        ]]
+    ]
+
 }]
 
 website_route_rules = [{'from_route': '/dashboard/<path:app_path>', 'to_route': 'dashboard'},]
