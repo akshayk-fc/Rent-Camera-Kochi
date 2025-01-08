@@ -289,16 +289,7 @@ fixtures = [{
             'Quotation-custom_rental_to_date',
             'Quotation-custom_rental_from_date',
             'Quotation-custom_booking_details',
-            'Price List-custom_valid_hour',
-            'Sales Order-custom_booking_deatils'
-            'Sales Order-custom_rental_from_date_',
-            'Sales Order-custom_rental_to_date_',
-            'Sales Order-custom_actual_to_date_',
-            'Sales Order-custom_rental_items',
-            'Sales Order-custom_booking_entry'
-           
-            
-            
+            'Price List-custom_valid_hour'   
         ]]
 	]
 }]
