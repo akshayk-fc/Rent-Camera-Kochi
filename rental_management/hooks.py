@@ -295,9 +295,6 @@ fixtures = [{
             'Sales Order-custom_actual_to_date',
             'Sales Order-custom_rental_items',
             'Sales Order-custom_booking_entry'
-           
-            
-            
         ]]
 	]
 }]
