@@ -490,6 +490,15 @@ const CameraList = ({
               cameras={cameras}
               quantities={quantities}
               openModal={openModal}
+              hasProductBundle={hasProductBundle}
+              selectedCamera={selectedCamera}
+              closeModal={closeModal}
+              addToCart={addToCart}
+              cartItems={cartItems}
+              isCartOpen={isCartOpen}
+              cartModalItems={cartModalItems}
+              closeCart={closeCart}
+              onContinueToCheckout={onContinueToCheckout}
             />
           )}
         </div>

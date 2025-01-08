@@ -1,13 +1,23 @@
 import React from "react";
 import Rentlistview from "./Rentlistview";
-import { getProductBundleList } from "../services/api.jsx";
+import CameraDetails from "./CameraDetails/CameraDetails.jsx";
+import CartModal from "./CartModal/CartModal.jsx";
 
 const Rentlist = ({
   cameras,
   quantities,
-  openModal
-}) => {
+  openModal,
+  hasProductBundle,
+  selectedCamera,
+  closeModal,
+  addToCart,
+  isCartOpen,
+  cartItems,
+  cartModalItems,
+  closeCart,
+  onContinueToCheckout
 
+}) => {
   return (
     <div className="flex flex-wrap w-full justify-center gap-2">
       {cameras.map((camera, index) => {
@@ -21,7 +31,7 @@ const Rentlist = ({
           <div
             key={index}
             className="flex-none cursor-pointer"
-            onClick={() => openModal(camera)}
+            onClick={() => openModal(camera)} // Use the openModal function
           >
             <Rentlistview
               id={camera.id}
@@ -38,7 +48,25 @@ const Rentlist = ({
           </div>
         );
       })}
+      {hasProductBundle && selectedCamera && (
+        <CameraDetails
+          camera={selectedCamera}
+          onClose={closeModal}
+          onAddToCart={addToCart}
+        />
+      )}
+
+      {isCartOpen && (
+        <CartModal
+          cartItems={cartItems}
+          cartModalItems={cartModalItems}
+          closeCart={closeCart}
+          onContinueToCheckout={onContinueToCheckout}
+          Quantity={quantities}
+        />
+      )}
     </div>
   );
 };
+
 export default Rentlist;

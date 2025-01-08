@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LuImage } from "react-icons/lu";
+import { IoMdClose } from "react-icons/io";
 
 function CameraDetails({ camera, onClose, onAddToCart }) {
 
@@ -48,10 +49,10 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
         onClick={(e) => e.stopPropagation()}
       >
         <button
-          className="absolute top-7 right-9 bg-transparent border-none text-md cursor-pointer"
+          className="absolute top-7 right-9 bg-transparent border-none text-lg cursor-pointer p-2 rounded-full flex items-center justify-center hover:bg-gray-200"
           onClick={onClose}
         >
-          X
+          <IoMdClose />
         </button>
         <div className="flex flex-col rounded-lg p-5 border border-[#F5C725]">
           <div className="flex flex-row gap-5">

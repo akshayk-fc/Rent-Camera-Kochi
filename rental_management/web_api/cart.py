@@ -192,23 +192,26 @@ def get_customer_draft_quotations(customer_name):
                         "price_list_rate"
                     )
 
-                    
                     main_items.append({
                         "rental_item_id": parent_bundle,
                         "item_name": parent_bundle,
                         "pricelist_name": item["pricelist_name"],
                         "price": bundle_price if bundle_price else 0,
-                        "quantity":item["quantity"],
+                        "quantity": item["quantity"],
                         "amount": (bundle_price if bundle_price else 0) * item["quantity"],
                         "brand": bundle_details.get("brand") if bundle_details else None,
                         "image": bundle_details.get("image") if bundle_details else None,
-                        "subitems": []
+                        "subitems": []  # Initialize subitems here
                     })
                     processed_items.add(parent_bundle)
 
                 # Add the sub-item to the parent bundle's subitems and update totals
                 for main_item in main_items:
                     if main_item["rental_item_id"] == parent_bundle:
+                        # Ensure the "subitems" key exists
+                        if "subitems" not in main_item:
+                            main_item["subitems"] = []
+
                         main_item["subitems"].append({
                             "rental_item_id": item["rental_item_id"],
                             "item_name": item["item_name"],
@@ -242,6 +245,7 @@ def get_customer_draft_quotations(customer_name):
 
     # Return the processed quotations
     return {"quotations": quotations}
+
 
 
 @frappe.whitelist(allow_guest=True)

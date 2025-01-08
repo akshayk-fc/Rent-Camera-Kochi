@@ -126,7 +126,7 @@ function RentalCart({
         csrfToken
       );
       if (submitResponse.message?.message) {
-        addToast("Quotation has been successfully submitted", "success");
+        addToast("Quotation saved successfully", "success");
         setMainCartItems([]);
       } else {
         addToast(
@@ -311,13 +311,11 @@ function RentalCart({
             <span>In Cart</span>
           </div>
           {mainCartItems.length > 0 && (
-            <div className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2">
-              <button
-                onClick={clearCart}
-                className="text-gray-700 cursor-pointer"
-              >
-                Clear Cart
-              </button>
+            <div
+              onClick={clearCart}
+              className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2"
+            >
+              <div className="text-gray-700 cursor-pointer">Clear Cart</div>
             </div>
           )}
         </div>
@@ -332,7 +330,7 @@ function RentalCart({
               <li key={index} className="flex flex-col items-center w-full">
                 <div className="flex items-center p-0 border border-[#F5C725] rounded-md mb-1 w-full h-[70px] shadow-md">
                   <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
-                    <img src={item.image} className="w-[60px] h-auto" />
+                    <img src={item.image} className="w-auto max-h-[60px]" />
                   </div>
                   <div className="flex flex-col items-start text-[11px] text-[#333] pl-0 w-full">
                     <div className="flex justify-between w-full items-start">
@@ -563,7 +561,7 @@ function RentalCart({
             onConfirm={confirmClearCart}
             onDelete={deleteClearCart}
             title="Clear Cart"
-            message="Do you want to record this inquiry?"
+            message="Do you want to save this inquiry?"
           />
 
           <ConfirmCheckoutModal
