@@ -9,7 +9,7 @@ from datetime import datetime
 
 
 @frappe.whitelist(allow_guest=True)
-def create_quotation(customer=None, booking_details=None, quantity=0, custom_rental_from_date=None, custom_rental_to_date_=None, custom_actual_to_date_=None):
+def create_quotation(customer=None, booking_details=None, quantity=0):
     if not frappe.db.exists("Customer", customer):
         return {"error": f"Customer {customer} not found."}
 
@@ -36,16 +36,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0, custom_ren
         frappe.get_doc("Quotation", existing_quotation[0]["name"])
         if existing_quotation else frappe.new_doc("Quotation")
     )
-    quotation.update({
-        "party_name": customer,
-        "status": "Draft",
-        # "custom_rental_from_date": custom_rental_from_date,
-        # "custom_rental_to_date": custom_rental_to_date_,
-        # "custom_actual_to_date": custom_actual_to_date_
-    })
-
-    if not hasattr(quotation, 'custom_rental_items'):
-        quotation.custom_rental_items = []
+    quotation.update({"party_name": customer, "status": "Draft"})
 
     all_items = []
 
@@ -79,7 +70,6 @@ def create_quotation(customer=None, booking_details=None, quantity=0, custom_ren
                 "amount": item.get('quantity') * item.get('price'),
                 "subitems": []
             }
-
             quotation.append("custom_rental_items", main_item_entry)
 
             for sub_item in sub_items:
@@ -123,16 +113,10 @@ def create_quotation(customer=None, booking_details=None, quantity=0, custom_ren
 
     try:
         quotation.save(ignore_permissions=True)
-        quotation.calculate_taxes_and_totals()
         return {
             "quotation_name": quotation.name,
             "custom_rental_items": all_items,
-            "total": total_amount,
-            "base_total_taxes_and_charges": quotation.base_total_taxes_and_charges,
-            "base_grand_total": quotation.base_grand_total,
-            "custom_rental_from_date": quotation.custom_rental_from_date,
-            "custom_rental_to_date": quotation.custom_rental_to_date,
-            "custom_actual_to_date": quotation.custom_actual_to_date
+            "total": total_amount  
         }
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
