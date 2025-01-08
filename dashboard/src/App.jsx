@@ -215,13 +215,14 @@ function App() {
   }, [selectedCustomer]);
 
   const handleClearFilter = () => {
+    setPickupDate(null); 
+    setReturnDate(null); 
+    setActual_ReturnDate(null);
     setSelectedCategory("");
     setSelectedBrands("");
-    setPickupDate(null);
-    setReturnDate(null);
-    setActual_ReturnDate(null);
     setQuantities(0);
   };
+  
 
   return (
     <div className="App">

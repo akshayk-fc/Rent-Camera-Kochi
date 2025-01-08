@@ -216,7 +216,7 @@ const SideNav = ({
                   PICKUP
                 </label>
                 <DateTimePicker
-                  selected={pickupDate}
+                  value={pickupDate || null}
                   onChange={(date) => handleDateChange("pickup", date)}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"
@@ -249,7 +249,7 @@ const SideNav = ({
                   RETURN
                 </label>
                 <DateTimePicker
-                  selected={returnDate}
+                  value={returnDate}
                   onChange={(date) => handleDateChange("return", date)}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"
@@ -282,7 +282,7 @@ const SideNav = ({
                   ACTUAL RETURN
                 </label>
                 <DateTimePicker
-                  selected={actualReturnDate}
+                  value={actualReturnDate}
                   onChange={(date) => handleDateChange("actual_return", date)}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"

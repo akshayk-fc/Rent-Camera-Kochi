@@ -6,6 +6,7 @@ const CUSTOMER_BASE_API = `https://erp.rentcamerakochi.com/api/method/rental_man
 const API_BASE_URL2 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
 const API_BASE_URL3 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
 const CART_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.cart`; 
+
 // API for fetching CameraList Items.
 export const getCameraList = async (params) => {
   try {
