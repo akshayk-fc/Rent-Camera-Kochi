@@ -403,7 +403,6 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person):
         })
 
         sales_order.insert(ignore_permissions=True)
-        sales_order.submit()
 
         # Create Booking Entry
         booking_entry = frappe.new_doc("Booking Entry")
@@ -427,7 +426,11 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person):
             })
 
         booking_entry.insert(ignore_permissions=True)
+
+        sales_order.custom_booking_entry = booking_entry.name
+
         booking_entry.submit()
+        sales_order.submit()
 
         return {
             "message": f"Quotation '{quotation_name}' submitted, and Sales Order '{sales_order.name}' & Booking Entry '{booking_entry.name}' created successfully.",
