@@ -313,9 +313,9 @@ function RentalCart({
           {mainCartItems.length > 0 && (
             <div
               onClick={clearCart}
-              className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2"
+              className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2 cursor-pointer"
             >
-              <div className="text-gray-700 cursor-pointer">Clear Cart</div>
+              <div className="text-gray-700">Clear Cart</div>
             </div>
           )}
         </div>
