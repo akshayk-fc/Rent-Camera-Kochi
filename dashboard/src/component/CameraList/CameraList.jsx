@@ -164,12 +164,16 @@ const CameraList = ({
           amount: totalRate,
           item_name: camera.id,
         };
-        const itemExists = mainCartItems.some((item) => item.id === newItem.id);
+        const itemExists = mainCartItems.some(
+          (item) =>
+            item.id === newItem.id && item.price_list === newItem.price_list
+        );
 
         if (itemExists) {
+          // Update the existing item and create a quotation
           setMainCartItems((prevArray) =>
             prevArray.map((item) =>
-              item.id === newItem.id
+              item.id === newItem.id && item.price_list === newItem.price_list
                 ? {
                     ...item,
                     quantity: item.quantity + newItem.quantity,
@@ -178,7 +182,19 @@ const CameraList = ({
                 : item
             )
           );
+          const updatedItem = mainCartItems.find(
+            (item) =>
+              item.id === newItem.id && item.price_list === newItem.price_list
+          );
+          createQuotationHandler([
+            {
+              ...updatedItem,
+              quantity: updatedItem.quantity + newItem.quantity,
+              amount: updatedItem.amount + newItem.amount,
+            },
+          ]);
         } else {
+          // Add the new item and create a quotation
           setMainCartItems((prevArray) => [...prevArray, newItem]);
           createQuotationHandler([newItem]);
         }

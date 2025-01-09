@@ -309,6 +309,7 @@ function App() {
                   addToast={addToast}
                   removeToast={removeToast}
                   totalAmountCart={totalAmountCart}
+                  settotalAmountCart={settotalAmountCart}
                 />
               </div>
             )}
