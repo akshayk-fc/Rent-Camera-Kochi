@@ -1,16 +1,19 @@
 import axios from "axios";
-
-const CURRENT_PORT = window.location.port || 80;
-const API_BASE_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`;
-const CUSTOMER_BASE_API = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.customer`;
-const API_BASE_URL2 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
-const API_BASE_URL3 = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;
-const CART_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.cart`; 
+import {
+  VITE_PUBLIC_ITEM_URL,
+  VITE_PUBLIC_PRICE_LIST_QTY_URL,
+  VITE_PUBLIC_CART_URL,
+  VITE_PUBLIC_CUSTOMER_BASE_API,
+  VITE_PUBLIC_RETURN_QTY_URL,
+} from "../../../constants";
 
 // API for fetching CameraList Items.
 export const getCameraList = async (params) => {
   try {
-    const response = await axios.get(`${API_BASE_URL}.get_item_list`, { params });
+    const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_item_list`, {
+      params,
+    });
+
     if (response.data && response.data.message) {
       return response.data.message;
     }
@@ -24,7 +27,7 @@ export const getCameraList = async (params) => {
 // API for fetching Categories.
 export const getCategories = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}.get_item_groups`);
+    const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_item_groups`);
     return response.data.message;
   } catch (error) {
     console.error("Error fetching categories:", error);
@@ -34,7 +37,9 @@ export const getCategories = async () => {
 
 export const getSalesPerson = async () => {
   try {
-    const response = await axios.get(`${CART_URL}.get_sales_persons`);
+    const response = await axios.get(
+      `${VITE_PUBLIC_CART_URL}.get_sales_persons`
+    );
     return response.data.message;
   } catch (error) {
     console.error("Error fetching categories:", error);
@@ -45,7 +50,7 @@ export const getSalesPerson = async () => {
 // API for fetching Brands
 export const getBrands = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}.get_item_brands`);
+    const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_item_brands`);
     return response.data.message;
   } catch (error) {
     console.error("Error fetching brands:", error);
@@ -55,7 +60,7 @@ export const getBrands = async () => {
 
 export const getPriceLists = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}.get_price_lists`);
+    const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_price_lists`);
     return response.data.message;
   } catch (error) {
     console.error("Error fetching price lists:", error);
@@ -65,7 +70,9 @@ export const getPriceLists = async () => {
 
 export const getProductBundleList = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}.get_product_bundle_list`);
+    const response = await axios.get(
+      `${VITE_PUBLIC_ITEM_URL}.get_product_bundle_list`
+    );
     return response.data;
   } catch (error) {
     console.error("Error fetching product bundle", error);
@@ -75,14 +82,15 @@ export const getProductBundleList = async () => {
 
 export const getCustomerLists = async () => {
   try {
-    const response = await axios.get(`${CUSTOMER_BASE_API}.customer_list`);
+    const response = await axios.get(
+      `${VITE_PUBLIC_CUSTOMER_BASE_API}.customer_list`
+    );
     return response.data.customers;
   } catch (error) {
     console.error("Error fetching price lists:", error);
     throw error;
   }
 };
-
 
 export const getPriceListQty = async (
   item_code,
@@ -116,7 +124,7 @@ export const getPriceListQty = async (
     });
 
     const response = await axios.get(
-      `${API_BASE_URL2}?${queryParams.toString()}`
+      `${VITE_PUBLIC_PRICE_LIST_QTY_URL}?${queryParams.toString()}`
     );
     console.log({ response });
     return response.data;
@@ -164,7 +172,7 @@ export const gettQtyReturn = async (
     });
 
     const response = await axios.get(
-      `${API_BASE_URL3}?${queryParams1.toString()}`
+      `${VITE_PUBLIC_RETURN_QTY_URL}?${queryParams1.toString()}`
     );
     console.log({ response });
     return response.data;
@@ -193,12 +201,16 @@ export const createQuotation = async (
       quantity,
     };
 
-    const response = await axios.post(`${CART_URL}.create_quotation`, payload, {
-      headers: {
-        "Content-Type": "application/json",
-        "X-Frappe-CSRF-Token": csrfToken,
-      },
-    });
+    const response = await axios.post(
+      `${VITE_PUBLIC_CART_URL}.create_quotation`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
 
     const message = response.data?.message;
 
@@ -218,7 +230,7 @@ export const createQuotation = async (
 
 export const getCustomerDraftQuotations = async (customerName) => {
   const response = await fetch(
-    `${CART_URL}.get_customer_draft_quotations?customer_name=${customerName}`
+    `${VITE_PUBLIC_CART_URL}.get_customer_draft_quotations?customer_name=${customerName}`
   );
   if (!response.ok) {
     throw new Error("Failed to fetch quotations");
@@ -232,7 +244,7 @@ export const deleteQuotation = async (customer, csrfToken) => {
       customer,
     };
     const response = await axios.post(
-      `${CART_URL}.delete_quotation`,
+      `${VITE_PUBLIC_CART_URL}.delete_quotation`,
       delete_cart,
       {
         headers: {
@@ -250,15 +262,18 @@ export const deleteQuotation = async (customer, csrfToken) => {
   }
 };
 
-
-
-
-
-export const submitQuotation = async (quotationName, salesPerson, csrfToken) => {
+export const submitQuotation = async (
+  quotationName,
+  salesPerson,
+  csrfToken
+) => {
   try {
-    const payload = { quotation_name: quotationName, sales_person: salesPerson };
+    const payload = {
+      quotation_name: quotationName,
+      sales_person: salesPerson,
+    };
     const response = await axios.post(
-      `${CART_URL}.create_sales_order_and_booking_entry`,
+      `${VITE_PUBLIC_CART_URL}.create_sales_order_and_booking_entry`,
       payload,
       {
         headers: {
@@ -275,7 +290,6 @@ export const submitQuotation = async (quotationName, salesPerson, csrfToken) => 
     );
   }
 };
-
 
 export const submitQuotationWithoutBooking = async (
   quotationName,
@@ -284,7 +298,7 @@ export const submitQuotationWithoutBooking = async (
   try {
     const payload = { quotation_name: quotationName };
     const response = await axios.post(
-      `${CART_URL}.submit_quotation_without_booking`,
+      `${VITE_PUBLIC_CART_URL}.submit_quotation_without_booking`,
       payload,
       {
         headers: {
@@ -302,11 +316,18 @@ export const submitQuotationWithoutBooking = async (
   }
 };
 
-export const CreateSaleOrder = async (quotationName, salesPerson, csrfToken) => {
+export const CreateSaleOrder = async (
+  quotationName,
+  salesPerson,
+  csrfToken
+) => {
   try {
-    const payload = { quotation_name: quotationName, sales_person: salesPerson };
+    const payload = {
+      quotation_name: quotationName,
+      sales_person: salesPerson,
+    };
     const response = await axios.post(
-      `${CART_URL}.submit_and_create_sales_order_booking`,
+      `${VITE_PUBLIC_CART_URL}.submit_and_create_sales_order_booking`,
       payload,
       {
         headers: {
@@ -328,7 +349,7 @@ export const generateOtp = async (customer, csrfToken) => {
   try {
     const payload = { customer };
     const response = await axios.post(
-      `${CART_URL}.generate_otp`,
+      `${VITE_PUBLIC_CART_URL}.generate_otp`,
       payload,
       {
         headers: {
@@ -340,18 +361,15 @@ export const generateOtp = async (customer, csrfToken) => {
     return response.data;
   } catch (error) {
     console.error("Error generating OTP:", error);
-    throw new Error(
-      error.response?.data?.message || "Failed to generate OTP"
-    );
+    throw new Error(error.response?.data?.message || "Failed to generate OTP");
   }
 };
-
 
 export const validateOtp = async (customer, enteredOtp, csrfToken) => {
   try {
     const payload = { customer, entered_otp: enteredOtp };
     const response = await axios.post(
-      `${CART_URL}.validate_otp`,
+      `${VITE_PUBLIC_CART_URL}.validate_otp`,
       payload,
       {
         headers: {
@@ -363,10 +381,6 @@ export const validateOtp = async (customer, enteredOtp, csrfToken) => {
     return response.data;
   } catch (error) {
     console.error("Error validating OTP:", error);
-    throw new Error(
-      error.response?.data?.message || "Failed to validate OTP"
-    );
+    throw new Error(error.response?.data?.message || "Failed to validate OTP");
   }
 };
-
-
