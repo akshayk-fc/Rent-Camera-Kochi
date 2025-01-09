@@ -48,7 +48,8 @@ api = [
 doctype_list_js = {"Customer" : "public/js/customer_list.js"}
 doctype_js = {
     "Quotation": "public/js/quotation.js",
-    "Sales Order": "public/js/sales_order.js"
+    "Sales Order": "public/js/sales_order.js",
+    "Sales Invoice":"public/js/Sales_invoice.js"
     
 }
 
@@ -164,6 +165,10 @@ doc_events = {
 
     "Google Contacts":{
         "validate":"rental_management.rental_management.contact.validate_enable"
+        },
+    
+    "Sales Invoice":{
+        "on_submit":"rental_management.Updatestatus.update_booking_entry_status"
         },
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
@@ -294,14 +299,20 @@ fixtures = [{
             'Sales Order-custom_rental_items',
             'Sales Order-custom_actual_to_date',
             'Sales Order-custom_rental_to_date',
-            'Sales Order-custom_rental_from_date'
+            'Sales Order-custom_rental_from_date',
+            'Sales Invoice-custom_rental_security_documents',
+            'Sales Invoice-custom_rental_security',
+            'Sales Invoice-custom_booking_entry'
            
         ]]
-	],
+	]
+},
+{
     "dt": "Property Setter",
     "filters":[
         ["name", "in",[
-            'Booking Entry-main-links_order'
+            'Booking Entry-main-links_order',
+            'Sales Invoice-main-field_order'
         ]]
     ]
 
