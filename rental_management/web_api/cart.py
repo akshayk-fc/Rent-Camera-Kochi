@@ -9,7 +9,8 @@ from datetime import datetime
 
 
 @frappe.whitelist(allow_guest=True)
-def create_quotation(customer=None, booking_details=None, quantity=0):
+def create_quotation(customer=None, booking_details=None, quantity=0, 
+                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None):
     if not frappe.db.exists("Customer", customer):
         return {"error": f"Customer {customer} not found."}
 
@@ -36,7 +37,13 @@ def create_quotation(customer=None, booking_details=None, quantity=0):
         frappe.get_doc("Quotation", existing_quotation[0]["name"])
         if existing_quotation else frappe.new_doc("Quotation")
     )
-    quotation.update({"party_name": customer, "status": "Draft"})
+    quotation.update({
+        "party_name": customer,
+        "status": "Draft",
+        "custom_rental_from_date": custom_rental_from_date,
+        "custom_rental_to_date": custom_rental_to_date,
+        "custom_actual_to_date": custom_actual_to_date,
+    })
 
     all_items = []
 
