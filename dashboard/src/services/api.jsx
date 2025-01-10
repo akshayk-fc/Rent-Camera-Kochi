@@ -192,6 +192,9 @@ export const createQuotation = async (
   customer,
   booking_details,
   quantity = 0,
+  custom_rental_from_date,
+  custom_rental_to_date,
+  custom_actual_to_date,
   csrfToken
 ) => {
   try {
@@ -199,6 +202,9 @@ export const createQuotation = async (
       customer,
       booking_details: JSON.stringify(booking_details),
       quantity,
+      custom_rental_from_date,
+      custom_rental_to_date,
+      custom_actual_to_date,
     };
 
     const response = await axios.post(

@@ -153,7 +153,7 @@ function RentalCart({
       const deleteResponse = await deleteQuotation(selectedCustomer, csrfToken);
       if (deleteResponse.message?.success) {
         setMainCartItems([]);
-        addToast("Quotation deleted successfully", "error");
+        addToast("Cart Cleared successfully", "success");
         settotalAmountCart([])
       } else {
         addToast(
