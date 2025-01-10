@@ -192,7 +192,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             "current_page": page,
             "page_size": page_size,
             "total_items": total_count,
-            "total_pages": total_pages,
+            "total_pages": total_pages,m.get_item_availability?start_datetime=2025-01-14 09:00:00&end_datetime=2025-01-15 0
         },
     }
 

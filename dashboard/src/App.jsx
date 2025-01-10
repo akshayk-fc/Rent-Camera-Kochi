@@ -6,6 +6,7 @@ import CardList from "./component/CardList";
 import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
 import Toast from "./component/ToastAlerts/Toast.jsx";
+import dayjs from "dayjs";
 
 import {
   getCustomerDraftQuotations,
@@ -47,6 +48,20 @@ function App() {
     return window.csrf_token;
   };
 
+  const formatDate = (date) => {
+    if (!date) return null;
+    const nativeDate = dayjs.isDayjs(date) ? date.toDate() : date;
+
+    const year = nativeDate.getFullYear();
+    const month = String(nativeDate.getMonth() + 1).padStart(2, "0");
+    const day = String(nativeDate.getDate()).padStart(2, "0");
+    const hours = String(nativeDate.getHours()).padStart(2, "0");
+    const minutes = String(nativeDate.getMinutes()).padStart(2, "0");
+    const seconds = String(nativeDate.getSeconds()).padStart(2, "0");
+
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  };
+
   const findMatchingQuantity = (itemId, quantities) => {
     const matchingKey = Object.keys(quantities).find(
       (key) => key.toLowerCase() === itemId.toLowerCase()
@@ -76,6 +91,10 @@ function App() {
       };
     });
 
+    const customPickupDate = formatDate(pickupDate);
+    const customToDate = formatDate(returnDate)
+    const customActualReturnDate = formatDate(actual_returnDate)
+
     const totalQuantity = items.reduce((acc, item) => {
       const cameraData = findMatchingQuantity(item.id, quantities);
       return acc + (cameraData.quantity || 0);
@@ -87,6 +106,9 @@ function App() {
         selectedCustomer,
         bookingDetails,
         totalQuantity,
+        customPickupDate, 
+        customToDate, 
+        customActualReturnDate,
         csrfToken
       );
 
@@ -215,14 +237,13 @@ function App() {
   }, [selectedCustomer]);
 
   const handleClearFilter = () => {
-    setPickupDate(null); 
-    setReturnDate(null); 
+    setPickupDate(null);
+    setReturnDate(null);
     setActual_ReturnDate(null);
     setSelectedCategory("");
     setSelectedBrands("");
     setQuantities(0);
   };
-  
 
   return (
     <div className="App">
@@ -291,6 +312,7 @@ function App() {
                   setTotalPages={setTotalPages}
                   onPageChange={handlePageChange}
                   pageNumbers={pageNumbers}
+                  formatDate={formatDate}
                 />
               ) : (
                 <CardList />
@@ -309,6 +331,7 @@ function App() {
                   addToast={addToast}
                   removeToast={removeToast}
                   totalAmountCart={totalAmountCart}
+                  settotalAmountCart={settotalAmountCart}
                 />
               </div>
             )}
