@@ -7,29 +7,7 @@ from datetime import datetime
 #     frappe.local.response['item']=items
 
         
-    # def check_car_availability(car_name, from_date, to_date):	
-    # query = frappe.db.sql(f"""
-    #                     SELECT
-    #                         item.name AS name,
-    #                         item.item_name AS item_name,
-    #                         bd.status AS status,
-    #                         bd.from_date AS reserved_from_date,
-    #                         bd.to_date AS reserved_to_date,
-    #                         bd.status AS status
-    #                     FROM
-    #                         tabItem item
-    #                     INNER JOIN
-    #                         tabBooking Details bd ON bd.parent = item.name
-    #                     WHERE
-    #                         (bd.status = 'Delivered' OR bd.status = 'Booked')
-    #                         AND (
-    #                             (bd.from_date > '{from_date}' AND bd.from_date < '{to_date}')
-    #                             OR (bd.to_date > '{from_date}' AND bd.to_date < '{to_date}')
-    #                             OR (bd.from_date < '{from_date}' AND bd.to_date > '{to_date}')
-    #                             )
-    #                         AND item.name = '{car_name}'
-    #                         """, as_dict=True)	
-    # return query
+   
 @frappe.whitelist(allow_guest=True)
 def get_item_availability(start_datetime, end_datetime):
     items = frappe.get_all(
@@ -78,11 +56,27 @@ def get_item_availability(start_datetime, end_datetime):
     reserved_or_rented_items = [entry["rental_item_id"] for entry in rental_entries]    
     available_items = list(set(item_availability) - set(reserved_or_rented_items))
     total_items=available_items+reserved_or_rented_items
+    total_items_status = {}
+
+    # Add available items
+    for item in available_items:
+        total_items_status[item] = "Available"
+
+    # Add reserved items
+    for item in reserved:
+        total_items_status[item] = "Reserved"
+
+    # Add rented items
+    for item in rented:
+        total_items_status[item] = "Rented"
+
+    #return total_items_status
+
 
 
 
     #frappe.local.response['available items']=rental_entries
-    frappe.local.response['rented or reserved']=available_items
+    frappe.local.response['total items with statuses']=total_items_status
 
     
     # # Step 3: Create a dictionary to track item statuses
