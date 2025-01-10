@@ -168,7 +168,8 @@ doc_events = {
         },
     
     "Sales Invoice":{
-        "on_submit":"rental_management.Updatestatus.update_booking_entry_status"
+        "on_submit":["rental_management.Updatestatus.update_booking_entry_status",
+                    "rental_management.Updatestatus.create_stock_entry_on_sales_invoice_submit"]
         },
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
@@ -302,7 +303,12 @@ fixtures = [{
             'Sales Order-custom_rental_from_date',
             'Sales Invoice-custom_rental_security_documents',
             'Sales Invoice-custom_rental_security',
-            'Sales Invoice-custom_booking_entry'
+            'Sales Invoice-custom_booking_entry',
+            'Sales Invoice-custom_rental_from_date',
+            'Sales Invoice-custom_rental_to_date',
+            'Sales Invoice-custom_actual_to_date',
+            'Sales Invoice-custom_section_break_vk25a',
+            'Sales Invoice-custom_rental_items'
            
         ]]
 	]
