@@ -308,7 +308,8 @@ fixtures = [{
             'Sales Invoice-custom_rental_to_date',
             'Sales Invoice-custom_actual_to_date',
             'Sales Invoice-custom_section_break_vk25a',
-            'Sales Invoice-custom_rental_items'
+            'Sales Invoice-custom_rental_items',
+            'OTP Verification-custom_customer_name'
            
         ]]
 	]
