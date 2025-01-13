@@ -112,6 +112,8 @@ function App() {
         csrfToken
       );
 
+      console.log(csrfToken)
+
       if (quotationResponse) {
         setQuotationNames((prevQuotationNames) => [
           ...prevQuotationNames,
