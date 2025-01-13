@@ -27,6 +27,7 @@ function RentalCart({
   quotationNames,
   addToast,
   totalAmountCart,
+  settotalAmountCart
 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -128,6 +129,8 @@ function RentalCart({
       if (submitResponse.message?.message) {
         addToast("Quotation saved successfully", "success");
         setMainCartItems([]);
+        settotalAmountCart([])
+
       } else {
         addToast(
           submitResponse.message?.error || "Failed to submit quotation.",
@@ -150,7 +153,8 @@ function RentalCart({
       const deleteResponse = await deleteQuotation(selectedCustomer, csrfToken);
       if (deleteResponse.message?.success) {
         setMainCartItems([]);
-        addToast("Quotation deleted successfully", "error");
+        addToast("Cart Cleared successfully", "success");
+        settotalAmountCart([])
       } else {
         addToast(
           deleteResponse.message?.error || "Failed to delete quotation.",
@@ -307,15 +311,15 @@ function RentalCart({
       <div className="flex items-center justify-center mb-2">
         <div className="flex items-center justify-center gap-2 w-full">
           <div className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2">
-            <LuShoppingCart className="w-[20%] h-[5%] text-gray-700 cursor-pointer" />
+            <LuShoppingCart className="w-[20%] h-[5%] text-gray-700" />
             <span>In Cart</span>
           </div>
           {mainCartItems.length > 0 && (
             <div
               onClick={clearCart}
-              className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2"
+              className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2 cursor-pointer"
             >
-              <div className="text-gray-700 cursor-pointer">Clear Cart</div>
+              <div className="text-gray-700">Clear Cart</div>
             </div>
           )}
         </div>

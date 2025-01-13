@@ -39,7 +39,7 @@ frappe.listview_settings['Customer'] = {
                             dialog.set_df_property('save_details', 'hidden', 1);
                             dialog.set_df_property('save_details', 'disabled', 1);
 
-                            let data = dialog.get_values();
+                            let duata = dialog.get_values();
                             if (!data.otp_verified) {
                                 frappe.msgprint(__('Please verify the OTP before saving.'));
                                 setTimeout(() => {
@@ -53,7 +53,7 @@ frappe.listview_settings['Customer'] = {
                                 method: "rental_management.rental_management.otp.customer_otp.handle_otp_and_customer",
                                 args: {
                                     mobile_no: data.mobile_no,
-                                    customer_name: data.customer_name, // Ensure correct field mapping
+                                    customer_name: data.customer_name, 
                                     otp_value: data.otp,
                                     action: "save_customer"
                                 },
@@ -83,7 +83,7 @@ frappe.listview_settings['Customer'] = {
                         method: "rental_management.rental_management.otp.customer_otp.handle_otp_and_customer",
                         args: { 
                             mobile_no: data.mobile_no,
-                            customer_name: data.customer_name, // Ensure correct field mapping
+                            customer_name: data.customer_name, 
                             action: "send_otp" 
                         },
                         callback: function(r) {

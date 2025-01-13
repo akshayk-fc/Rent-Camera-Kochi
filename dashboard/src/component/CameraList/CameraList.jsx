@@ -7,7 +7,7 @@ import CartModal from "../CartModal/CartModal.jsx";
 import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
 import Pagination from "../Pagination/Pagination.jsx";
-import dayjs from "dayjs";
+
 import {
   getCameraList,
   getPriceLists,
@@ -42,6 +42,7 @@ const CameraList = ({
   pageNumbers,
   onPageChange,
   setCurrentPage,
+  formatDate
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -164,12 +165,16 @@ const CameraList = ({
           amount: totalRate,
           item_name: camera.id,
         };
-        const itemExists = mainCartItems.some((item) => item.id === newItem.id);
+        const itemExists = mainCartItems.some(
+          (item) =>
+            item.id === newItem.id && item.price_list === newItem.price_list
+        );
 
         if (itemExists) {
+          // Update the existing item and create a quotation
           setMainCartItems((prevArray) =>
             prevArray.map((item) =>
-              item.id === newItem.id
+              item.id === newItem.id && item.price_list === newItem.price_list
                 ? {
                     ...item,
                     quantity: item.quantity + newItem.quantity,
@@ -178,7 +183,19 @@ const CameraList = ({
                 : item
             )
           );
+          const updatedItem = mainCartItems.find(
+            (item) =>
+              item.id === newItem.id && item.price_list === newItem.price_list
+          );
+          createQuotationHandler([
+            {
+              ...updatedItem,
+              quantity: updatedItem.quantity + newItem.quantity,
+              amount: updatedItem.amount + newItem.amount,
+            },
+          ]);
         } else {
+          // Add the new item and create a quotation
           setMainCartItems((prevArray) => [...prevArray, newItem]);
           createQuotationHandler([newItem]);
         }
@@ -220,19 +237,7 @@ const CameraList = ({
 
   const closeCart = () => setIsCartOpen(false);
 
-  const formatDate = (date) => {
-    if (!date) return null;
-    const nativeDate = dayjs.isDayjs(date) ? date.toDate() : date;
 
-    const year = nativeDate.getFullYear();
-    const month = String(nativeDate.getMonth() + 1).padStart(2, "0");
-    const day = String(nativeDate.getDate()).padStart(2, "0");
-    const hours = String(nativeDate.getHours()).padStart(2, "0");
-    const minutes = String(nativeDate.getMinutes()).padStart(2, "0");
-    const seconds = String(nativeDate.getSeconds()).padStart(2, "0");
-
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-  };
 
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;

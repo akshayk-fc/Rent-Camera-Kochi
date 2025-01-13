@@ -48,7 +48,8 @@ api = [
 doctype_list_js = {"Customer" : "public/js/customer_list.js"}
 doctype_js = {
     "Quotation": "public/js/quotation.js",
-    "Sales Order": "public/js/sales_order.js"
+    "Sales Order": "public/js/sales_order.js",
+    "Sales Invoice":"public/js/Sales_invoice.js"
     
 }
 
@@ -164,6 +165,11 @@ doc_events = {
 
     "Google Contacts":{
         "validate":"rental_management.rental_management.contact.validate_enable"
+        },
+    
+    "Sales Invoice":{
+        "on_submit":["rental_management.Updatestatus.update_booking_entry_status",
+                    "rental_management.Updatestatus.create_stock_entry_on_sales_invoice_submit"]
         },
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
@@ -290,17 +296,33 @@ fixtures = [{
             'Quotation-custom_rental_from_date',
             'Quotation-custom_booking_details',
             'Price List-custom_valid_hour',
-            'Sales Order-custom_rental_from_date',
-            'Sales Order-custom_rental_to_date',
-            'Sales Order-custom_actual_to_date',
-            'Sales Order-custom_rental_items',
             'Sales Order-custom_booking_entry',
+            'Sales Order-custom_rental_items',
+            'Sales Order-custom_actual_to_date',
+            'Sales Order-custom_rental_to_date',
+            'Sales Order-custom_rental_from_date',
+            'Sales Invoice-custom_rental_security_documents',
+            'Sales Invoice-custom_rental_security',
+            'Sales Invoice-custom_booking_entry',
+            'Sales Invoice-custom_rental_from_date',
+            'Sales Invoice-custom_rental_to_date',
+            'Sales Invoice-custom_actual_to_date',
+            'Sales Invoice-custom_section_break_vk25a',
+            'Sales Invoice-custom_rental_items',
             'OTP Verification-custom_customer_name'
            
-            
-            
         ]]
 	]
+},
+{
+    "dt": "Property Setter",
+    "filters":[
+        ["name", "in",[
+            'Booking Entry-main-links_order',
+            'Sales Invoice-main-field_order'
+        ]]
+    ]
+
 }]
 
 website_route_rules = [{'from_route': '/dashboard/<path:app_path>', 'to_route': 'dashboard'},]
