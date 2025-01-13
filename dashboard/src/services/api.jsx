@@ -5,6 +5,7 @@ import {
   VITE_PUBLIC_CART_URL,
   VITE_PUBLIC_CUSTOMER_BASE_API,
   VITE_PUBLIC_RETURN_QTY_URL,
+  VITE_PUBLIC_AVAIL_ITEM
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -23,6 +24,23 @@ export const getCameraList = async (params) => {
     throw error;
   }
 };
+
+export const getItemAvailability = async (startDatetime, endDatetime) => {
+  try {
+    const response = await axios.get(`${VITE_PUBLIC_AVAIL_ITEM}.get_item_availability`, {
+      params: { start_datetime: startDatetime, end_datetime: endDatetime },
+    });
+
+    if (response.data && response.data['total items']) {
+      return response.data['total items'];
+    }
+    throw new Error("Invalid API response");
+  } catch (error) {
+    console.error("Error fetching item availability:", error);
+    throw error;
+  }
+};
+
 
 // API for fetching Categories.
 export const getCategories = async () => {

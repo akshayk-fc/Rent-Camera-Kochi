@@ -14,6 +14,7 @@ import {
   getProductBundleList,
   getPriceListQty,
   gettQtyReturn,
+  getItemAvailability
 } from "../../services/api.jsx";
 
 const CameraList = ({
@@ -86,17 +87,31 @@ const CameraList = ({
         if (selectedBrands) filters.brand_id = selectedBrands;
         if (selectedPriceList) filters.price_list_id = selectedPriceList;
 
-        const data = await getCameraList({
+        const formattedPickupDate = formatDate(pickupDate);
+        const formattedReturnDate = formatDate(actual_returnDate);
+
+        const cameraListData = await getCameraList({
           ...filters,
           page: currentPage,
           page_size: pageSize,
         });
 
-        const formattedData = (data.items || []).map((item) => ({
+        let availabilityMap = {};
+
+      if (pickupDate && actual_returnDate) {
+        const availabilityData = await getItemAvailability(formattedPickupDate, formattedReturnDate);
+        availabilityMap = availabilityData.reduce((acc, item) => {
+          acc[item.item_id] = item.status;
+          return acc;
+        }, {});
+      }
+  
+
+        const formattedData = (cameraListData.items || []).map((item) => ({
           id: item.item_id,
           brand: item.brand_name,
           name: item.item_name,
-          status: "Available",
+          status: pickupDate && actual_returnDate ? availabilityMap[item.item_name] || "Available" : "Available",
           price: item.price || 0,
           price_list: item.price_list_name,
           image: item.item_image,
@@ -104,7 +119,7 @@ const CameraList = ({
         }));
 
         setCameras(formattedData);
-        setTotalPages(data.pagination ? data.pagination.total_pages : 0);
+        setTotalPages(cameraListData.pagination ? cameraListData.pagination.total_pages : 0);
       } catch (err) {
         setError(err.message || "Failed to fetch data");
       } finally {
@@ -113,7 +128,7 @@ const CameraList = ({
     };
 
     fetchData();
-  }, [selectedCategory, selectedBrands, selectedPriceList, currentPage]);
+  }, [selectedCategory, selectedBrands, selectedPriceList, currentPage, pickupDate, actual_returnDate]);
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
@@ -444,7 +459,9 @@ const CameraList = ({
                               ? "text-[#34C759]"
                               : camera.status.toLowerCase() === "reserved"
                               ? "text-[#E56218]"
-                              : "text-[#FF0F00]"
+                              : camera.status.toLowerCase() === "rented"
+                              ? "text-[#FF0F00]"
+                              : "text-gray-500" 
                           }`}
                         >
                           {camera.status}
