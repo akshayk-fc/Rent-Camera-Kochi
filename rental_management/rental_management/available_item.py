@@ -17,66 +17,62 @@ def get_item_availability(start_datetime, end_datetime):
         order_by="item_name ASC"
     )
     item_availability = {item["item_name"] for item in items}
-    #frappe.local.response['items']=item_availability
 
     rental_entries = frappe.db.sql(
-    """
-    SELECT
-        rbe.name AS booking_entry_name,
-        rbe.status,
-        rbed.rental_item_id
-    FROM
-        `tabBooking Entry` AS rbe
-    JOIN
-        `tabBooking details Table` AS rbed
-    ON
-        rbe.name = rbed.parent
-    WHERE
-        rbe.status IN ('Reserved', 'Rented')
-        AND (
-            (rbe.rental_from_date BETWEEN %(start_datetime)s AND %(end_datetime)s) OR
-            (rbe.actual_to_date BETWEEN %(start_datetime)s AND %(end_datetime)s) OR
-            (rbe.rental_from_date <= %(start_datetime)s AND rbe.actual_to_date >= %(end_datetime)s)
-        )
-    """,
-    {
-        "start_datetime": start_datetime,
-        "end_datetime": end_datetime,
-    },
-    as_dict=True
+        """
+        SELECT
+            rbe.name AS booking_entry_name,
+            rbe.status,
+            rbed.rental_item_id
+        FROM
+            `tabBooking Entry` AS rbe
+        JOIN
+            `tabBooking details Table` AS rbed
+        ON
+            rbe.name = rbed.parent
+        WHERE
+            rbe.status IN ('Reserved', 'Rented')
+            AND (
+                (rbe.rental_from_date BETWEEN %(start_datetime)s AND %(end_datetime)s) OR
+                (rbe.actual_to_date BETWEEN %(start_datetime)s AND %(end_datetime)s) OR
+                (rbe.rental_from_date <= %(start_datetime)s AND rbe.actual_to_date >= %(end_datetime)s)
+            )
+        """,
+        {
+            "start_datetime": start_datetime,
+            "end_datetime": end_datetime,
+        },
+        as_dict=True
     )
-    reserved=[]
-    rented=[]
+
+    reserved = []
+    rented = []
     for r in rental_entries:
-        if r.status=="Reserved":
+        if r.status == "Reserved":
             reserved.append(r.rental_item_id)
         else:
             rented.append(r.rental_item_id)
 
-    reserved_or_rented_items = [entry["rental_item_id"] for entry in rental_entries]    
+    reserved_or_rented_items = [entry["rental_item_id"] for entry in rental_entries]
     available_items = list(set(item_availability) - set(reserved_or_rented_items))
-    total_items=available_items+reserved_or_rented_items
-    total_items_status = {}
+
+    total_items_status = []
 
     # Add available items
     for item in available_items:
-        total_items_status[item] = "Available"
+        total_items_status.append({"item_id": item, "status": "Available"})
 
     # Add reserved items
     for item in reserved:
-        total_items_status[item] = "Reserved"
+        total_items_status.append({"item_id": item, "status": "Reserved"})
 
     # Add rented items
     for item in rented:
-        total_items_status[item] = "Rented"
+        total_items_status.append({"item_id": item, "status": "Rented"})
 
-    #return total_items_status
+    # Return the updated format
+    frappe.local.response['total items'] = total_items_status
 
-
-
-
-    #frappe.local.response['available items']=rental_entries
-    frappe.local.response['total items with statuses']=total_items_status
 
     
     # # Step 3: Create a dictionary to track item statuses
