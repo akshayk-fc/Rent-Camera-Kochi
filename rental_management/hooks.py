@@ -294,7 +294,8 @@ fixtures = [{
             'Sales Order-custom_rental_to_date',
             'Sales Order-custom_actual_to_date',
             'Sales Order-custom_rental_items',
-            'Sales Order-custom_booking_entry'
+            'Sales Order-custom_booking_entry',
+            'OTP Verification-custom_customer_name'
            
             
             

@@ -19,6 +19,7 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             
             otp_verification = frappe.new_doc("OTP Verification")
             otp_verification.phone = mobile_no
+            otp_verification.custom_customer_name = customer_name  # Correct field mapping
             otp_verification.otp = otp_code
             otp_verification.time = datetime.now()
             otp_verification.save(ignore_permissions=True)
@@ -40,7 +41,7 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
                 return {"success": False, "message": "Customer already exists with this mobile number."}
             
             customer = frappe.new_doc("Customer")
-            customer.customer_name = customer_name
+            customer.customer_name = customer_name  # Correct field mapping
             customer.mobile_no = mobile_no
             customer.tax_category = "In-State" 
             customer.insert(ignore_permissions=True)
@@ -50,6 +51,8 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "OTP/Customer Handling Error")
         return {"success": False, "message": str(e)}
+
+
 
 # function to customize delete message in customer list
 @frappe.whitelist()
