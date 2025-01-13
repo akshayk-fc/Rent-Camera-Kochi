@@ -39,7 +39,7 @@ frappe.listview_settings['Customer'] = {
                             dialog.set_df_property('save_details', 'hidden', 1);
                             dialog.set_df_property('save_details', 'disabled', 1);
 
-                            let duata = dialog.get_values();
+                            let data = dialog.get_values();
                             if (!data.otp_verified) {
                                 frappe.msgprint(__('Please verify the OTP before saving.'));
                                 setTimeout(() => {
