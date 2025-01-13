@@ -463,24 +463,48 @@ def get_sales_persons():
 def send_sms(mobile_no, message):
     print(f"Sending SMS to {mobile_no}: {message}")
 
-@frappe.whitelist()
+
+@frappe.whitelist(allow_guest=True)
 def generate_otp(customer):
-    
+   
+
+    # Fetch Customer Document
     customer_doc = frappe.get_doc("Customer", customer)
     if not customer_doc.mobile_no:
         frappe.throw("Customer does not have a registered mobile number.")
     
-    otp = random.randint(100000, 999999)
+    # Fetch Total Amount from Quotation
+    quotation = frappe.db.get_value(
+        "Quotation",
+        {"customer_name": customer, "docstatus": 1},  # Assuming only submitted quotations are considered
+        "base_total"
+    )
     
+    if not quotation:
+        frappe.throw(f"No Quotation found for customer: {customer}")
+    
+    # Generate 4-digit OTP
+    otp = random.randint(1000, 9999)
+    
+    # Create OTP Verification Document
     otp_doc = frappe.new_doc("OTP Verification")
-    otp_doc.phone = customer_doc.mobile_no  
+    otp_doc.custom_customer_name = customer_doc.name  # Set custom customer name
+    otp_doc.phone = customer_doc.mobile_no  # Populate mandatory phone field
     otp_doc.otp = otp
-    otp_doc.time = now_datetime()  
+    otp_doc.time = now_datetime()
+    otp_doc.custom_total_amount = quotation  # Add total amount to custom_total_amount field
     otp_doc.insert(ignore_permissions=True)
     
+    # Log and Send OTP
     frappe.logger().info(f"Generated OTP: {otp} for customer {customer_doc.name}")
-    send_sms(customer_doc.mobile_no, f"Your OTP is {otp}")
-    return {"message": "OTP sent successfully."}
+    send_sms(customer_doc.mobile_no, f"Your OTP is {otp}. Quotation Amount: {quotation}")
+    
+    # Return Response
+    return {
+        "message": "OTP sent successfully."
+    }
+
+
 
 
 def time_diff_in_seconds(start_time, end_time):
