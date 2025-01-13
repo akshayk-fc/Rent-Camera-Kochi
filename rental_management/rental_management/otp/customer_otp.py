@@ -21,6 +21,7 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             otp_verification.phone = mobile_no
             otp_verification.custom_customer_name = customer_name  
             otp_verification.otp = otp_code
+            otp_verification.custom_sms_type= "Onboarding"
             otp_verification.time = datetime.now()
             otp_verification.save(ignore_permissions=True)
             
