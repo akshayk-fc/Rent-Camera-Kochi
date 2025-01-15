@@ -274,3 +274,97 @@ def get_reserved_booking_entries_by_item(item_name, rental_from_date, actual_to_
             "status": "error",
             "message": f"An unexpected error occurred: {str(e)}"
         }
+
+
+
+
+@frappe.whitelist(allow_guest=True)
+def get_booking_entries_with_financial_details():
+   """
+   Fetch all booking entries along with their associated financial details, payment statuses, and rental items.
+   """
+   query = """
+       SELECT
+           be.name AS booking_entry,
+           be.customer,
+           be.rental_from_date,
+           be.rental_to_date,
+           be.status AS booking_status,
+           si.name AS sales_invoice,
+           si.posting_date AS invoice_date,
+           si.grand_total AS invoice_amount,
+           si.outstanding_amount AS invoice_outstanding,
+           si.status AS invoice_status
+       FROM
+           `tabBooking Entry` be
+       LEFT JOIN
+           `tabSales Invoice` si
+       ON
+           si.custom_booking_entry = be.name
+       ORDER BY
+           be.name, si.posting_date ASC
+   """
+   results = frappe.db.sql(query, as_dict=True)
+  
+  
+   booking_data = {}
+   for row in results:
+       booking_entry = row['booking_entry']
+       if booking_entry not in booking_data:
+          
+           rental_items = frappe.get_all(
+               "Booking details Table",
+               filters={"parent": booking_entry},
+               fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity", "amount"]
+           )
+          
+           booking_data[booking_entry] = {
+               'booking_entry': booking_entry,
+               'customer': row['customer'],
+               'rental_from_date': row['rental_from_date'],
+               'rental_to_date': row['rental_to_date'],
+               'booking_status': row['booking_status'],
+               'sales_invoices': [],
+               'rental_items': rental_items, 
+               'total_agreement_amount': 0.0,
+               'amount_received': 0.0,
+               'pending_amount': 0.0,
+               'payment_status': 'Pending'
+           }
+      
+      
+       if row['sales_invoice']:
+           booking_data[booking_entry]['sales_invoices'].append({
+               'sales_invoice': row['sales_invoice'],
+               'invoice_date': row['invoice_date'],
+               'invoice_amount': row['invoice_amount'],
+               'invoice_outstanding': row['invoice_outstanding'],
+               'invoice_status': row['invoice_status']
+           })
+          
+          
+           invoice_amount = row['invoice_amount'] or 0.0
+           outstanding_amount = row['invoice_outstanding'] or 0.0
+           amount_received = invoice_amount - outstanding_amount
+          
+           booking_data[booking_entry]['total_agreement_amount'] += invoice_amount
+           booking_data[booking_entry]['amount_received'] += amount_received
+  
+  
+   for entry in booking_data.values():
+       entry['pending_amount'] = entry['total_agreement_amount'] - entry['amount_received']
+      
+       if entry['pending_amount'] == 0 and entry['total_agreement_amount'] > 0:
+           entry['payment_status'] = 'Fully Paid'
+       elif entry['amount_received'] > 0:
+           entry['payment_status'] = 'Partially Paid'
+       else:
+           entry['payment_status'] = 'Pending'
+  
+   return list(booking_data.values())
+
+
+
+
+
+
