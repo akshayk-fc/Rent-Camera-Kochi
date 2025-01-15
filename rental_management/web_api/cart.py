@@ -260,14 +260,28 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
         
+        # Fetch the Quotation
         quotation = frappe.get_doc("Quotation", quotation_name)
         
         if quotation.docstatus != 1:
             return {"error": f"Quotation '{quotation_name}' is not in a submitted state. Please submit the Quotation first."}
         
+        # Fetch the Customer
+        customer = frappe.db.get_value(
+            "Customer",
+            {"customer_name": quotation.party_name},
+            ["mobile_no"],
+            as_dict=True
+        )
+        if not customer:
+            return {"error": f"No Customer found with the name '{quotation.party_name}'."}
+        
+        custom_mobile_number = customer.get("mobile_no") if customer else None
+        
         # Create Booking Entry
         booking_entry = frappe.new_doc("Booking Entry")
         booking_entry.customer = quotation.party_name
+        booking_entry.custom_mobile_number = custom_mobile_number  # Set mobile number
         booking_entry.rental_from_date = quotation.custom_rental_from_date
         booking_entry.rental_to_date = quotation.custom_rental_to_date
         booking_entry.actual_to_date = quotation.custom_actual_to_date
@@ -333,6 +347,7 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Create Sales Order and Booking Entry Error")
         return {"error": f"An error occurred: {str(e)}"}
+
 
 
 @frappe.whitelist(allow_guest=True)
@@ -547,11 +562,10 @@ def validate_otp(customer, entered_otp):
     if str(entered_otp) != str(stored_otp):
         frappe.throw("Invalid OTP. Please try again.")
     
-    # Check OTP expiry (5 minutes = 300 seconds)
     otp_time_str = otp_verification[0].get("time")
-    otp_time = get_datetime(otp_time_str)  # Convert to datetime object
+    otp_time = get_datetime(otp_time_str)  
 
-    if (now_datetime() - otp_time).total_seconds() > 300:  # 300 seconds = 5 minutes
+    if (now_datetime() - otp_time).total_seconds() > 300:  
         frappe.throw("OTP has expired. Please generate a new one.")
 
     # Return success message
