@@ -1,6 +1,6 @@
 import React from "react";
 
-const ConfirmCheckoutModal = ({ isOpen, onClose, onConfirm, title, message }) => {
+const ConfirmCheckoutModal = ({ isOpen, onClose, onConfirm, title, message, cancelMessage, confirmMessage }) => {
   if (!isOpen) return null;
 
   return (
@@ -13,13 +13,13 @@ const ConfirmCheckoutModal = ({ isOpen, onClose, onConfirm, title, message }) =>
             onClick={onClose}
             className="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300"
           >
-            Cancel
+            {cancelMessage}
           </button>
           <button
             onClick={onConfirm}
             className="bg-yellow-500 text-white px-4 py-2 rounded-md hover:bg-yellow-600"
           >
-            Confirm
+            {confirmMessage}
           </button>
         </div>
       </div>

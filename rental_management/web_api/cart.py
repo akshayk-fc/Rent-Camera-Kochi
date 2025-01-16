@@ -117,18 +117,19 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
             "qty": 1,
             "rate": total_amount
         })
+    
+    total_tax_amount = sum(tax.get('tax_amount', 0) for tax in quotation.taxes)
 
     try:
         quotation.save(ignore_permissions=True)
         return {
             "quotation_name": quotation.name,
             "custom_rental_items": all_items,
-            "total": total_amount  
+            "total": total_amount,
+            "tax": total_tax_amount
         }
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
-
-
 
 
 
