@@ -76,6 +76,17 @@ export const getReservedBookingEntryData = async (
   }
 };
 
+
+export const getBeWithFinancialDetails = async () => {
+  try {
+    const response = await axios.get(`${VITE_PUBLIC_BOOKING_ENTRY_DATA}.get_booking_entries_with_financial_details`);
+    return response.data.message;
+  } catch (error) {
+    console.error("Error fetching Financial Details:", error);
+    throw error;
+  }
+}
+
 // API for fetching Categories.
 export const getCategories = async () => {
   try {
