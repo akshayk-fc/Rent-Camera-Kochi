@@ -1,3 +1,5 @@
+import frappe
+
 @frappe.whitelist(allow_guest=True)
 def cancel_booking_entry(booking_entry_name):
     booking_entry = frappe.get_doc('Booking Entry', booking_entry_name)

@@ -573,4 +573,56 @@ def validate_otp(customer, entered_otp):
     return "OTP validation successful!"
 
 
+@frappe.whitelist()
+def update_booking_entry_from_quotation(booking_entry_id, quotation_id):
+    # Fetch the Booking Entry document
+    booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+
+    # Fetch the Booking details child table from the Quotation
+    quotation_details = frappe.get_all(
+        "Booking Details",  # Quotation child table
+        filters={'parent': quotation_id},
+        fields=['rental_item_id', 'quantity', 'price', 'amount']
+    )
+
+    # Iterate over the Booking Entry's child table
+    for booking_detail in booking_entry.rental_items:  # Booking Entry child table
+        # Match the rental_item_id with Quotation child table
+        matching_items = [
+            q for q in quotation_details if q["rental_item_id"] == booking_detail.rental_item_id
+        ]
+        for item in matching_items:
+            # Update the fields in the database directly
+            frappe.db.set_value(
+                "Booking details Table",  # Child table's name
+                booking_detail.name,  # Unique identifier for the row
+                "quantity",
+                booking_detail.quantity + item["quantity"]
+            )
+            frappe.db.set_value(
+                "Booking details Table",
+                booking_detail.name,
+                "price",
+                booking_detail.price + item["price"]
+            )
+            frappe.db.set_value(
+                "Booking details Table",
+                booking_detail.name,
+                "amount",
+                booking_detail.amount + item["amount"]
+            )
+
+    # Optionally update the parent document's modified timestamp
+    # frappe.db.set_value(
+    #     "Booking Entry",
+    #     booking_entry_id,
+    #     "modified",
+    #     frappe.utils.now()
+    # )
+
+    # Commit the changes
+    frappe.db.commit()
+
+    frappe.msgprint(f"Booking Entry {booking_entry_id} updated successfully with values from Quotation {quotation_id}.")
+
 
