@@ -5,7 +5,8 @@ import {
   VITE_PUBLIC_CART_URL,
   VITE_PUBLIC_CUSTOMER_BASE_API,
   VITE_PUBLIC_RETURN_QTY_URL,
-  VITE_PUBLIC_AVAIL_ITEM
+  VITE_PUBLIC_AVAIL_ITEM,
+  VITE_PUBLIC_BOOKING_ENTRY_DATA
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -27,12 +28,15 @@ export const getCameraList = async (params) => {
 
 export const getItemAvailability = async (startDatetime, endDatetime) => {
   try {
-    const response = await axios.get(`${VITE_PUBLIC_AVAIL_ITEM}.get_item_availability`, {
-      params: { start_datetime: startDatetime, end_datetime: endDatetime },
-    });
+    const response = await axios.get(
+      `${VITE_PUBLIC_AVAIL_ITEM}.get_item_availability`,
+      {
+        params: { start_datetime: startDatetime, end_datetime: endDatetime },
+      }
+    );
 
-    if (response.data && response.data['total items']) {
-      return response.data['total items'];
+    if (response.data && response.data["total items"]) {
+      return response.data["total items"];
     }
     throw new Error("Invalid API response");
   } catch (error) {
@@ -41,6 +45,36 @@ export const getItemAvailability = async (startDatetime, endDatetime) => {
   }
 };
 
+export const getReservedBookingEntryData = async (
+  itemName,
+  fromDatetime,
+  actualDatetime
+) => {
+  try {
+    const response = await axios.get(
+      `${VITE_PUBLIC_BOOKING_ENTRY_DATA}.get_reserved_booking_entries_by_item`,
+      {
+        params: {
+          item_name: itemName,
+          rental_from_date: fromDatetime,
+          actual_to_date: actualDatetime,
+        },
+      }
+    );
+
+    if (
+      response.data &&
+      response.data.message &&
+      response.data.message.status === "success"
+    ) {
+      return response.data.message.data; // Return the correct nested data
+    }
+    throw new Error("Invalid API response");
+  } catch (error) {
+    console.error("Error fetching item availability:", error);
+    throw error;
+  }
+};
 
 // API for fetching Categories.
 export const getCategories = async () => {
