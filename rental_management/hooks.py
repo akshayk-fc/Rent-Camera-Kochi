@@ -311,7 +311,9 @@ fixtures = [{
             'Sales Invoice-custom_rental_items',
             'OTP Verification-custom_customer_name',
             'OTP Verification-custom_total_amount',
-            'OTP Verification-custom_sms_type'
+            'OTP Verification-custom_sms_type',
+            'Booking Entry-custom_mobile_number'
+            'Payment Entry-custom_booking_entry'
            
         ]]
 	]
