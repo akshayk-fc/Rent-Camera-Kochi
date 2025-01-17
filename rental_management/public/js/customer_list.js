@@ -109,7 +109,7 @@ frappe.listview_settings['Customer'] = {
                                         },
                                         callback: function(r) {
                                             if (r.message.success) {
-                                                frappe.msgprint(r.message.message);
+                                                frappe.msgprint(__('Resent OTP successfully.'));
                                                 clearInterval(otpTimerInterval); 
                                                 startOTPTimer(timerField); 
                                             } else {
