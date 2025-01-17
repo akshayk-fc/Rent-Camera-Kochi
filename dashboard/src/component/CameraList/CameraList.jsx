@@ -7,7 +7,6 @@ import CartModal from "../CartModal/CartModal.jsx";
 import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
 import Pagination from "../Pagination/Pagination.jsx";
-import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 
 import {
   getCameraList,
@@ -15,10 +14,8 @@ import {
   getProductBundleList,
   getPriceListQty,
   gettQtyReturn,
-  getItemAvailability,
-  getReservedBookingEntryData,
+  getItemAvailability
 } from "../../services/api.jsx";
-import CancelBookingModal from "../ConfirmationModal/CancelBookingModal.jsx";
 
 const CameraList = ({
   selectedCategory,
@@ -46,7 +43,7 @@ const CameraList = ({
   pageNumbers,
   onPageChange,
   setCurrentPage,
-  formatDate,
+  formatDate
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -58,11 +55,6 @@ const CameraList = ({
   const [isSortActive, setIsSortActive] = useState(false);
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [hasProductBundle, setHasProductBundle] = useState(false);
-  const [confirmModal, setConfirmModal] = useState(false);
-  const [reservedItemsModal, setReservedItemsModal] = useState(false);
-  const [reservedData, setReservedData] = useState([]);
-  const [loadingReservedData, setLoadingReservedData] = useState(false);
-  const [selectedItemName, setSelectedItemName] = useState("");
 
   useEffect(() => {
     const fetchPriceLists = async () => {
@@ -106,25 +98,20 @@ const CameraList = ({
 
         let availabilityMap = {};
 
-        if (pickupDate && actual_returnDate) {
-          const availabilityData = await getItemAvailability(
-            formattedPickupDate,
-            formattedReturnDate
-          );
-          availabilityMap = availabilityData.reduce((acc, item) => {
-            acc[item.item_id] = item.status;
-            return acc;
-          }, {});
-        }
+      if (pickupDate && actual_returnDate) {
+        const availabilityData = await getItemAvailability(formattedPickupDate, formattedReturnDate);
+        availabilityMap = availabilityData.reduce((acc, item) => {
+          acc[item.item_id] = item.status;
+          return acc;
+        }, {});
+      }
+  
 
         const formattedData = (cameraListData.items || []).map((item) => ({
           id: item.item_id,
           brand: item.brand_name,
           name: item.item_name,
-          status:
-            pickupDate && actual_returnDate
-              ? availabilityMap[item.item_name] || "Available"
-              : "Available",
+          status: pickupDate && actual_returnDate ? availabilityMap[item.item_name] || "Available" : "Available",
           price: item.price || 0,
           price_list: item.price_list_name,
           image: item.item_image,
@@ -132,9 +119,7 @@ const CameraList = ({
         }));
 
         setCameras(formattedData);
-        setTotalPages(
-          cameraListData.pagination ? cameraListData.pagination.total_pages : 0
-        );
+        setTotalPages(cameraListData.pagination ? cameraListData.pagination.total_pages : 0);
       } catch (err) {
         setError(err.message || "Failed to fetch data");
       } finally {
@@ -143,14 +128,7 @@ const CameraList = ({
     };
 
     fetchData();
-  }, [
-    selectedCategory,
-    selectedBrands,
-    selectedPriceList,
-    currentPage,
-    pickupDate,
-    actual_returnDate,
-  ]);
+  }, [selectedCategory, selectedBrands, selectedPriceList, currentPage, pickupDate, actual_returnDate]);
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
@@ -161,12 +139,6 @@ const CameraList = ({
   const toggleSort = () => setIsSortActive(!isSortActive);
 
   const openModal = async (camera) => {
-    if (camera.status.toLowerCase() === "reserved") {
-      setSelectedItemName(camera.name);
-      setConfirmModal(true);
-      return;
-    }
-
     const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
     const { quantity, totalRate } = cameraData;
 
@@ -181,21 +153,6 @@ const CameraList = ({
         "error"
       );
       return;
-    }
-
-    if (!actual_returnDate) {
-      addToast(
-        "Please choose actual return date before adding to the cart.",
-        "error"
-      );
-      return;
-    }
-
-    if (new Date(actual_returnDate) < new Date(returnDate)) {
-      addToast(
-        "Actual return date cannot be before return date.", 
-        "error"
-      )
     }
 
     try {
@@ -263,39 +220,6 @@ const CameraList = ({
     }
   };
 
-  const handleConfirm = async () => {
-    setLoadingReservedData(true);
-    setReservedItemsModal(true);
-    setConfirmModal(false)
-
-    const formattedPickupDate = formatDate(pickupDate);
-    const formattedReturnDate = formatDate(actual_returnDate);
-
-    try {
-      const reservedData = await getReservedBookingEntryData(
-        selectedItemName,
-        formattedPickupDate,
-        formattedReturnDate
-      );
-
-      if (reservedData) {
-        setReservedData(reservedData); // Populate modal with data
-      }
-    } catch (error) {
-      addToast(
-        error.message || "An error occurred while fetching reserved data.",
-        "error"
-      );
-    } finally {
-      setLoadingReservedData(false);
-    }
-  };
-
-  // const handleCancelBooking = (camera) => {
-  //   console.log(`Booking canceled for camera: ${camera.name}`);
-  //   setConfirmModal({ isOpen: false });
-  // };
-
   const closeModal = () => {
     setSelectedCamera(null);
     setHasProductBundle(false);
@@ -327,6 +251,8 @@ const CameraList = ({
   };
 
   const closeCart = () => setIsCartOpen(false);
+
+
 
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -535,7 +461,7 @@ const CameraList = ({
                               ? "text-[#E56218]"
                               : camera.status.toLowerCase() === "rented"
                               ? "text-[#FF0F00]"
-                              : "text-gray-500"
+                              : "text-gray-500" 
                           }`}
                         >
                           {camera.status}
@@ -609,22 +535,6 @@ const CameraList = ({
           </div>
         )}
       </div>
-      <ConfirmCheckoutModal
-        isOpen={confirmModal}
-        onClose={() => setConfirmModal(false)}
-        title="Confirm"
-        message="This item is already reserved. Do you want see details?"
-        cancelMessage="No"
-        confirmMessage="Yes"
-        onConfirm={handleConfirm}
-      />
-      <CancelBookingModal
-        isOpen={reservedItemsModal}
-        onClose={() => setReservedItemsModal(false)}
-        title="Reserved Booking Details"
-        loadingReservedData={loadingReservedData}
-        reservedData={reservedData}
-      />
     </div>
   );
 };

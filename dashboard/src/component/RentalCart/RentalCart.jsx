@@ -19,7 +19,6 @@ import {
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
-import { VITE_PUBLIC_REDIRECT_URL } from "../../../../constants.js";
 
 function RentalCart({
   mainCartItems,
@@ -28,7 +27,7 @@ function RentalCart({
   quotationNames,
   addToast,
   totalAmountCart,
-  settotalAmountCart,
+  settotalAmountCart
 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -130,7 +129,8 @@ function RentalCart({
       if (submitResponse.message?.message) {
         addToast("Quotation saved successfully", "success");
         setMainCartItems([]);
-        settotalAmountCart([]);
+        settotalAmountCart([])
+
       } else {
         addToast(
           submitResponse.message?.error || "Failed to submit quotation.",
@@ -154,7 +154,7 @@ function RentalCart({
       if (deleteResponse.message?.success) {
         setMainCartItems([]);
         addToast("Cart Cleared successfully", "success");
-        settotalAmountCart([]);
+        settotalAmountCart([])
       } else {
         addToast(
           deleteResponse.message?.error || "Failed to delete quotation.",
@@ -234,7 +234,7 @@ function RentalCart({
 
         const salesOrderName = submitResponse.message.sales_order_name;
         if (salesOrderName) {
-          const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
+          const redirectUrl = `http://${window.location.hostname}:${window.location.port}/app/sales-order/${salesOrderName}`;
           window.location.href = redirectUrl;
         } else {
           addToast("Sales order name not found in the response.", "error");
@@ -280,7 +280,7 @@ function RentalCart({
 
         const salesOrderName = submitResponse.message.sales_order_name;
         if (salesOrderName) {
-          const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
+          const redirectUrl = `http://${window.location.hostname}:${window.location.port}/app/sales-order/${salesOrderName}`;
           window.location.href = redirectUrl;
         } else {
           addToast("Sales order name not found in the response.", "error");
@@ -574,8 +574,6 @@ function RentalCart({
             onConfirm={proceedCheckout}
             title="Confirm Checkout"
             message="Do you want to proceed with the checkout?"
-            cancelMessage="Cancel"
-            confirmMessage="Confirm"
           />
 
           <ConfirmCheckoutModal
@@ -584,8 +582,6 @@ function RentalCart({
             onConfirm={confirmCheckout}
             title="Confirm Checkout"
             message="Do you want to proceed with the checkout?"
-            cancelMessage="Cancel"
-            confirmMessage="Confirm"
           />
         </div>
       </div>

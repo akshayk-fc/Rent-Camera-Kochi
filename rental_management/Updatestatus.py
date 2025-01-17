@@ -31,26 +31,16 @@ def create_stock_entry_on_sales_invoice_submit(doc, method):
     stock_entry.to_warehouse = 'Stock Transfers - RAC'
     
     for rental_item in doc.custom_rental_items:
-        
-        subitems = frappe.get_all(
-            "Product Bundle Item",
-            filters={"parent": rental_item.get("rental_item_id")},
-            fields=["item_code", "qty"]
-        )
-
-        if subitems:
-            
-            for subitem in subitems:
-                stock_entry.append('items', {
-                    'item_code': subitem["item_code"],  
-                    'qty': subitem["qty"] * rental_item.get("quantity"), 
-                    'uom': 'Nos',  
-                    'rate': rental_item.get("price") / len(subitems),  
-                    'amount': (rental_item.get("price") / len(subitems)) * (subitem["qty"] * rental_item.get("quantity")),
-                    's_warehouse': 'Stores - RAC',
-                    't_warehouse': 'Stock Transfers - RAC',
-                    'allow_zero_valuation_rate': 1
-                })
-
+        stock_entry.append('items', {
+            'item_code': rental_item.rental_item_id,  
+            'qty': rental_item.quantity,             
+            'uom': 'Nos',                            
+            'rate': rental_item.price,               
+            'amount': rental_item.amount,           
+            's_warehouse': 'Stores - RAC',
+            't_warehouse': 'Stock Transfers - RAC',
+            'allow_zero_valuation_rate': 1
+        })
+    
     stock_entry.insert()
     stock_entry.submit()

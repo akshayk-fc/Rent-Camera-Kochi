@@ -117,19 +117,18 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
             "qty": 1,
             "rate": total_amount
         })
-    
-    total_tax_amount = sum(tax.get('tax_amount', 0) for tax in quotation.taxes)
 
     try:
         quotation.save(ignore_permissions=True)
         return {
             "quotation_name": quotation.name,
             "custom_rental_items": all_items,
-            "total": total_amount,
-            "tax": total_tax_amount
+            "total": total_amount  
         }
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
+
+
 
 
 
@@ -261,28 +260,14 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
         
-        # Fetch the Quotation
         quotation = frappe.get_doc("Quotation", quotation_name)
         
         if quotation.docstatus != 1:
             return {"error": f"Quotation '{quotation_name}' is not in a submitted state. Please submit the Quotation first."}
         
-        # Fetch the Customer
-        customer = frappe.db.get_value(
-            "Customer",
-            {"customer_name": quotation.party_name},
-            ["mobile_no"],
-            as_dict=True
-        )
-        if not customer:
-            return {"error": f"No Customer found with the name '{quotation.party_name}'."}
-        
-        custom_mobile_number = customer.get("mobile_no") if customer else None
-        
         # Create Booking Entry
         booking_entry = frappe.new_doc("Booking Entry")
         booking_entry.customer = quotation.party_name
-        booking_entry.custom_mobile_number = custom_mobile_number  # Set mobile number
         booking_entry.rental_from_date = quotation.custom_rental_from_date
         booking_entry.rental_to_date = quotation.custom_rental_to_date
         booking_entry.actual_to_date = quotation.custom_actual_to_date
@@ -348,7 +333,6 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Create Sales Order and Booking Entry Error")
         return {"error": f"An error occurred: {str(e)}"}
-
 
 
 @frappe.whitelist(allow_guest=True)
@@ -563,66 +547,15 @@ def validate_otp(customer, entered_otp):
     if str(entered_otp) != str(stored_otp):
         frappe.throw("Invalid OTP. Please try again.")
     
+    # Check OTP expiry (5 minutes = 300 seconds)
     otp_time_str = otp_verification[0].get("time")
-    otp_time = get_datetime(otp_time_str)  
+    otp_time = get_datetime(otp_time_str)  # Convert to datetime object
 
-    if (now_datetime() - otp_time).total_seconds() > 300:  
+    if (now_datetime() - otp_time).total_seconds() > 300:  # 300 seconds = 5 minutes
         frappe.throw("OTP has expired. Please generate a new one.")
 
     # Return success message
     return "OTP validation successful!"
 
-
-@frappe.whitelist()
-def update_booking_entry_from_quotation(booking_entry_id, quotation_id):
-    # Fetch the Booking Entry document
-    booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
-
-    # Fetch the Booking details child table from the Quotation
-    quotation_details = frappe.get_all(
-        "Booking Details",  # Quotation child table
-        filters={'parent': quotation_id},
-        fields=['rental_item_id', 'quantity', 'price', 'amount']
-    )
-
-    # Iterate over the Booking Entry's child table
-    for booking_detail in booking_entry.rental_items:  # Booking Entry child table
-        # Match the rental_item_id with Quotation child table
-        matching_items = [
-            q for q in quotation_details if q["rental_item_id"] == booking_detail.rental_item_id
-        ]
-        for item in matching_items:
-            # Update the fields in the database directly
-            frappe.db.set_value(
-                "Booking details Table",  # Child table's name
-                booking_detail.name,  # Unique identifier for the row
-                "quantity",
-                booking_detail.quantity + item["quantity"]
-            )
-            frappe.db.set_value(
-                "Booking details Table",
-                booking_detail.name,
-                "price",
-                booking_detail.price + item["price"]
-            )
-            frappe.db.set_value(
-                "Booking details Table",
-                booking_detail.name,
-                "amount",
-                booking_detail.amount + item["amount"]
-            )
-
-    # Optionally update the parent document's modified timestamp
-    # frappe.db.set_value(
-    #     "Booking Entry",
-    #     booking_entry_id,
-    #     "modified",
-    #     frappe.utils.now()
-    # )
-
-    # Commit the changes
-    frappe.db.commit()
-
-    frappe.msgprint(f"Booking Entry {booking_entry_id} updated successfully with values from Quotation {quotation_id}.")
 
 
