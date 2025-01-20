@@ -6,7 +6,8 @@ import {
   VITE_PUBLIC_CUSTOMER_BASE_API,
   VITE_PUBLIC_RETURN_QTY_URL,
   VITE_PUBLIC_AVAIL_ITEM,
-  VITE_PUBLIC_BOOKING_ENTRY_DATA
+  VITE_PUBLIC_BOOKING_ENTRY_DATA,
+  VITE_PUBLIC_CANCEL_BOOKING,
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -76,16 +77,17 @@ export const getReservedBookingEntryData = async (
   }
 };
 
-
 export const getBeWithFinancialDetails = async () => {
   try {
-    const response = await axios.get(`${VITE_PUBLIC_BOOKING_ENTRY_DATA}.get_booking_entries_with_financial_details`);
+    const response = await axios.get(
+      `${VITE_PUBLIC_BOOKING_ENTRY_DATA}.get_booking_entries_with_financial_details`
+    );
     return response.data.message;
   } catch (error) {
     console.error("Error fetching Financial Details:", error);
     throw error;
   }
-}
+};
 
 // API for fetching Categories.
 export const getCategories = async () => {
@@ -291,6 +293,35 @@ export const createQuotation = async (
   } catch (error) {
     console.error(
       "Error creating quotation:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const cancelBookingEntries = async (selectedRows, csrfToken) => {
+  try {
+    const response = await axios.post(
+      `${VITE_PUBLIC_CANCEL_BOOKING}.cancel_multiple_booking_entries`,
+      { booking_entry_names: selectedRows },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+
+    const message = response.data?.message;
+
+    if (!message) {
+      throw new Error("Cancel booking API did not return a valid message.");
+    }
+
+    return message;
+  } catch (error) {
+    console.error(
+      "Error canceling booking entries:",
       error.response?.data || error.message
     );
     throw error;

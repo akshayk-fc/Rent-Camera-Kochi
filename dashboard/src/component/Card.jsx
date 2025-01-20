@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { UserIcon, CalendarIcon } from "@heroicons/react/24/outline";
-import ReturnOrderPopup from "./ReturnOrderPopup/ReturnOrderPopup"; // Import the modal
+import ReturnOrderPopup from "./ReturnOrderPopup/ReturnOrderPopup";
 
 const Card = ({
   id,
@@ -10,16 +10,16 @@ const Card = ({
   advanceAmount,
   balanceAmount,
   itemName,
+  rentalItems,
   status,
-  itemNames,
 }) => {
-  const [modalOpen, setModalOpen] = useState(false); // State to control modal visibility
+  const [modalOpen, setModalOpen] = useState(false); 
 
   return (
     <div className="border border-gray-500 w-full min-h-[251px] max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
       {/* Header Section */}
       <div className="flex justify-between items-center p-2">
-        <p className="text-gray-600 font-semibold text-base">ID{id}</p>
+        <p className="text-gray-600 font-semibold text-base">{id}</p>
         <button
           className={`px-3 py-0.25 text-white text-xs rounded-lg ${
             status === "Active"
@@ -76,7 +76,8 @@ const Card = ({
         <ReturnOrderPopup
           show={modalOpen}
           onClose={() => setModalOpen(false)}
-          itemNames={itemNames}
+          rentalItems={rentalItems}
+          // financialData={financialData}
         />
       </div>
     </div>

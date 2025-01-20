@@ -112,8 +112,6 @@ function App() {
         csrfToken
       );
 
-      console.log(csrfToken);
-
       if (quotationResponse) {
         setQuotationNames((prevQuotationNames) => [
           ...prevQuotationNames,
@@ -187,7 +185,7 @@ function App() {
         addToast("Pickup date cannot be after return date.", "error");
         return;
       }
-      setPickupDate(date); 
+      setPickupDate(date);
     } else if (type === "return") {
       if (pickupDate && date < pickupDate) {
         addToast("Return date cannot be before pickup date.", "error");
@@ -197,8 +195,8 @@ function App() {
         addToast("Return date cannot be after actual return date.", "error");
         return;
       }
-      setReturnDate(date); 
-      setActual_ReturnDate(date); 
+      setReturnDate(date);
+      setActual_ReturnDate(date);
     } else if (type === "actual_return") {
       if (returnDate && date < returnDate) {
         addToast("Actual return date cannot be before return date.", "error");
@@ -315,6 +313,7 @@ function App() {
                   onPageChange={handlePageChange}
                   pageNumbers={pageNumbers}
                   formatDate={formatDate}
+                  getCSRFToken={getCSRFToken}
                 />
               ) : (
                 <CardList />
