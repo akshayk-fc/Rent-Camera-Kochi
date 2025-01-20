@@ -86,62 +86,62 @@ const CameraList = ({
     fetchPriceLists();
   }, []);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const filters = {};
-        if (selectedCategory) filters.category_id = selectedCategory;
-        if (selectedBrands) filters.brand_id = selectedBrands;
-        if (selectedPriceList) filters.price_list_id = selectedPriceList;
-
-        const formattedPickupDate = formatDate(pickupDate);
-        const formattedReturnDate = formatDate(actual_returnDate);
-
-        const cameraListData = await getCameraList({
-          ...filters,
-          page: currentPage,
-          page_size: pageSize,
-        });
-
-        let availabilityMap = {};
-
-        if (pickupDate && actual_returnDate) {
-          const availabilityData = await getItemAvailability(
-            formattedPickupDate,
-            formattedReturnDate
-          );
-          availabilityMap = availabilityData.reduce((acc, item) => {
-            acc[item.item_id] = item.status;
-            return acc;
-          }, {});
-        }
-
-        const formattedData = (cameraListData.items || []).map((item) => ({
-          id: item.item_id,
-          brand: item.brand_name,
-          name: item.item_name,
-          status:
-            pickupDate && actual_returnDate
-              ? availabilityMap[item.item_name] || "Available"
-              : "Available",
-          price: item.price || 0,
-          price_list: item.price_list_name,
-          image: item.item_image,
-          description: item.item_description,
-        }));
-
-        setCameras(formattedData);
-        setTotalPages(
-          cameraListData.pagination ? cameraListData.pagination.total_pages : 0
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const filters = {};
+      if (selectedCategory) filters.category_id = selectedCategory;
+      if (selectedBrands) filters.brand_id = selectedBrands;
+      if (selectedPriceList) filters.price_list_id = selectedPriceList;
+  
+      const formattedPickupDate = formatDate(pickupDate);
+      const formattedReturnDate = formatDate(actual_returnDate);
+  
+      const cameraListData = await getCameraList({
+        ...filters,
+        page: currentPage,
+        page_size: pageSize,
+      });
+  
+      let availabilityMap = {};
+  
+      if (pickupDate && actual_returnDate) {
+        const availabilityData = await getItemAvailability(
+          formattedPickupDate,
+          formattedReturnDate
         );
-      } catch (err) {
-        setError(err.message || "Failed to fetch data");
-      } finally {
-        setLoading(false);
+        availabilityMap = availabilityData.reduce((acc, item) => {
+          acc[item.item_id] = item.status;
+          return acc;
+        }, {});
       }
-    };
+  
+      const formattedData = (cameraListData.items || []).map((item) => ({
+        id: item.item_id,
+        brand: item.brand_name,
+        name: item.item_name,
+        status:
+          pickupDate && actual_returnDate
+            ? availabilityMap[item.item_name] || "Available"
+            : "Available",
+        price: item.price || 0,
+        price_list: item.price_list_name,
+        image: item.item_image,
+        description: item.item_description,
+      }));
+  
+      setCameras(formattedData);
+      setTotalPages(
+        cameraListData.pagination ? cameraListData.pagination.total_pages : 0
+      );
+    } catch (err) {
+      setError(err.message || "Failed to fetch data");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchData();
   }, [
     selectedCategory,
@@ -151,6 +151,8 @@ const CameraList = ({
     pickupDate,
     actual_returnDate,
   ]);
+  
+  
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
@@ -624,6 +626,8 @@ const CameraList = ({
         title="Reserved Booking Details"
         loadingReservedData={loadingReservedData}
         reservedData={reservedData}
+        addToast={addToast}
+        fetchData={fetchData}
       />
     </div>
   );
