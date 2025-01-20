@@ -313,7 +313,8 @@ fixtures = [{
             'OTP Verification-custom_total_amount',
             'OTP Verification-custom_sms_type',
             'Booking Entry-custom_mobile_number',
-            'Payment Entry-custom_booking_entry'
+            'Payment Entry-custom_booking_entry',
+
            
         ]]
 	]
