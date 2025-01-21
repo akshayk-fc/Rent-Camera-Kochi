@@ -1,13 +1,232 @@
 import frappe
 from frappe.model.document import Document
+from rental_management.web_api.cart import create_quotation
 @frappe.whitelist(allow_guest=True)
-# def customers(customer):
-#     cus=frappe.get_all("Booking Entry",filters={'customer':customer})
-#     frappe.local.response['customers']=cus
-
-def extend_booking(booking_id):
+def customers(customer):
+    cus=frappe.get_all("Booking Entry",filters={'customer':customer})
+    frappe.local.response['customers']=cus
+@frappe.whitelist(allow_guest=True)
+def extend_bookings(booking_id,new_to_date):
     doc=frappe.get_doc("Booking Entry",booking_id)
-    doc.actual_to_date
-    item=doc.rental_items
-    frappe.local.response['items']=item
+    new_from_date=doc.actual_to_date
+    status=doc.status
+    item=frappe.get_all("Booking details Table",filters={'parent':doc.name},fields=['rental_item_id','pricelist_name'])
+    unavailable_items = []
+    for i in item:
+        bookings = frappe.db.sql("""
+        SELECT
+            be.name, be.status, bdt.rental_item_id
+        FROM
+            `tabBooking Entry` AS be
+        JOIN
+            `tabBooking details Table` AS bdt
+        ON 
+            bdt.parent = be.name
+        WHERE
+            bdt.rental_item_id = %(rental_item_id)s
+            AND be.name != %(current_booking_id)s
+            AND be.status IN ('Reserved', 'Rented')
+            AND (
+            (be.rental_from_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
+            (be.actual_to_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
+            (be.rental_from_date <= %(new_from_date)s AND be.actual_to_date >= %(new_to_date)s)
+        
 
+            )
+    """, {
+        "current_booking_id": booking_id,
+        "rental_item_id": i.rental_item_id,
+        "new_from_date": new_from_date,
+        "new_to_date": new_to_date
+    }, as_dict=True)   
+   # if not bookings: 
+        if bookings:
+            unavailable_items.append(i['rental_item_id'])
+    frappe.local.response['availability']=unavailable_items   
+    if unavailable_items:
+        frappe.msgprint(
+            f"The following items are unavailable for the selected period: {', '.join(unavailable_items)}",
+            alert=True
+        )
+    else:
+
+
+
+        create_quotation(
+            customer=doc.customer,  # Use dynamic customer linked to the booking
+            booking_details=[
+                {
+                    "rental_item_id": item.get('rental_item_id'),
+                    "item_name": frappe.get_value("Item", item.get('rental_item_id'), "item_name"),
+                    "quantity": 1,  # Fetch or calculate based on business logic
+                    "price": frappe.get_value("Item Price", {"item_code": item.get('rental_item_id')}, "price_list_rate") or 0,
+                    "amount": 1 * (frappe.get_value("Item Price", {"item_code": item.get('rental_item_id')}, "price_list_rate") or 0),
+                    "selected_subitems": []  # Populate if applicable
+                } for item in frappe.get_all("Booking details Table", filters={'parent': doc.name}, fields=['rental_item_id'])
+            ],
+            custom_rental_from_date=new_from_date,
+            custom_rental_to_date=new_to_date,
+            custom_actual_to_date=new_to_date
+        )
+
+        frappe.msgprint("Quotation created successfully.")
+  
+        doc.db_set("rental_from_date", new_from_date)
+        doc.db_set("actual_to_date", new_to_date)
+        frappe.db.commit()
+
+
+    # Save and submit the Quotation
+    # quotation.insert(ignore_permissions=True)
+    # frappe.db.commit()
+@frappe.whitelist(allow_guest=True)   
+def create_sales_order(quotation_name):
+    quotation = frappe.get_doc("Quotation", quotation_name)
+     # If the quotation is not submitted yet, submit it.
+    # if quotation.docstatus == 0:
+    #     quotation.submit()
+    
+        
+    sales_order = frappe.new_doc("Sales Order")
+    sales_order.customer = quotation.party_name
+    sales_order.delivery_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
+    sales_order.custom_rental_from_date = quotation.custom_rental_from_date
+    sales_order.custom_rental_to_date = quotation.custom_rental_to_date
+    sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
+    sales_order.custom_is_extension = 1
+    
+    # Add items from Quotation to Sales Order
+    for item in quotation.custom_rental_items:
+            sales_order.append("custom_rental_items", {
+                "rental_item_id": item.rental_item_id,
+                "item_name": item.item_name,
+                "quantity": item.quantity,
+                "pricelist_name": item.pricelist_name,
+                "price": item.price,
+                "amount": item.amount
+            })
+
+    for item in quotation.items:
+            sales_order.append("items", {
+                "item_code": item.item_code,
+                "qty": item.qty,
+                "rate": item.rate,
+                "amount": item.amount,
+                "delivery_date": quotation.custom_rental_to_date
+            })
+    sales_order.insert(ignore_permissions=True)
+    frappe.db.commit()
+        
+
+
+
+
+   
+def update_booking_entry_from_quotation(booking_entry_id, quotation_id):
+    # Fetch the Booking Entry document
+    booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+
+    # Fetch the Booking details child table from the Quotation
+    quotation_details = frappe.get_all(
+        "Booking Details",  # Quotation child table
+        filters={'parent': quotation_id},
+        fields=['rental_item_id', 'quantity', 'price', 'amount']    
+    )
+
+    # Iterate over the Booking Entry's child table
+    for booking_detail in booking_entry.rental_items:  # Booking Entry child table
+        # Match the rental_item_id with Quotation child table
+        matching_items = [
+            q for q in quotation_details if q["rental_item_id"] == booking_detail.rental_item_id
+        ]
+        for item in matching_items:
+            # Update the fields in the database directly
+            frappe.db.set_value(
+                "Booking details Table",  # Child table's name
+                booking_detail.name,  # Unique identifier for the row
+                "quantity",
+                booking_detail.quantity + item["quantity"]
+            )
+            frappe.db.set_value(
+                "Booking details Table",
+                booking_detail.name,
+                "price",
+                booking_detail.price + item["price"]
+            )
+            frappe.db.set_value(
+                "Booking details Table",
+                booking_detail.name,
+                "amount",
+                booking_detail.amount + item["amount"]
+            )
+
+
+
+#     # Commit the changes
+    frappe.db.commit()
+
+    frappe.msgprint(f"Booking Entry {booking_entry_id} updated successfully with values from Quotation {quotation_id}.")
+
+@frappe.whitelist(allow_guest=True)       
+def extend_bookings_availability(booking_id, new_to_date):
+    doc = frappe.get_doc("Booking Entry", booking_id)
+    new_from_date = doc.actual_to_date
+    status = doc.status
+    items = frappe.get_all(
+        "Booking details Table",
+        filters={'parent': doc.name},
+        fields=['rental_item_id', 'pricelist_name']
+    )
+
+    unavailable_items = []
+    available_items = []
+
+    for item in items:
+        bookings = frappe.db.sql("""
+            SELECT
+                be.name, be.status, bdt.rental_item_id
+            FROM
+                `tabBooking Entry` AS be
+            JOIN
+                `tabBooking details Table` AS bdt
+            ON
+                bdt.parent = be.name
+            WHERE
+                bdt.rental_item_id = %(rental_item_id)s
+                AND be.name != %(current_booking_id)s
+                AND be.status IN ('Reserved', 'Rented')
+                AND (
+                    (be.rental_from_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
+                    (be.actual_to_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
+                    (be.rental_from_date <= %(new_from_date)s AND be.actual_to_date >= %(new_to_date)s)
+                )
+        """, {
+            "current_booking_id": booking_id,
+            "rental_item_id": item['rental_item_id'],
+            "new_from_date": new_from_date,
+            "new_to_date": new_to_date
+        }, as_dict=True)
+
+        if bookings:
+            unavailable_items.append(item['rental_item_id'])
+        else:
+            available_items.append(item['rental_item_id'])
+
+    # Add the lists to the response
+    frappe.local.response['availability'] = {
+        "available_items": available_items,
+        "unavailable_items": unavailable_items
+    }
+
+    if unavailable_items:
+        frappe.msgprint(
+            f"The following items are unavailable for the selected period: {', '.join(unavailable_items)}",
+            alert=True
+        )
+    else:
+        frappe.msgprint("All items are available for the selected period.", alert=True)
+
+     
+ 
+    
+    
