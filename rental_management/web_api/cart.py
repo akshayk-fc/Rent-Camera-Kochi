@@ -122,6 +122,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
 
     try:
         quotation.save(ignore_permissions=True)
+        frappe.db.commit()
         return {
             "quotation_name": quotation.name,
             "custom_rental_items": all_items,
