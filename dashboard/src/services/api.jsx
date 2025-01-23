@@ -8,6 +8,7 @@ import {
   VITE_PUBLIC_AVAIL_ITEM,
   VITE_PUBLIC_BOOKING_ENTRY_DATA,
   VITE_PUBLIC_CANCEL_BOOKING,
+  VITE_PUBLIC_EXTEND_BOOKING
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -327,6 +328,27 @@ export const cancelBookingEntries = async (selectedRows, csrfToken) => {
     throw error;
   }
 };
+
+export const extendBookingAvailability = async (bookingId, newToDate, csrfToken) => {
+  try {
+    const response = await axios.post(
+      `${VITE_PUBLIC_EXTEND_BOOKING}.extend_bookings_availability`,
+      { booking_id: bookingId, new_to_date: newToDate },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+
+    return response.data.availability;
+  } catch (error) {
+    console.error("Error checking booking availability:", error);
+    throw error;
+  }
+};
+
 
 export const getCustomerDraftQuotations = async (customerName) => {
   const response = await fetch(

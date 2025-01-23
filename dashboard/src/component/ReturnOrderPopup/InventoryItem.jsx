@@ -1,0 +1,33 @@
+import React, { useState } from "react";
+
+const InventoryItem = ({ name }) => {
+  const [expanded, setExpanded] = useState(false);
+  const handleTextAreaClick = (e) => {
+    e.stopPropagation();
+  };
+  return (
+    <div
+      className="border-b border-yellow-400 p-2 bg-white cursor-pointer flex justify-between items-center"
+      onClick={() => setExpanded(!expanded)}
+      onMouseLeave={() => setExpanded(false)}
+    >
+      <div className="flex-1">
+        <div className="flex justify-between items-center">
+          <span className="font-bold text-sm">{name}</span>
+          <span className="text-gray-500">{expanded ? "-" : "+"}</span>
+        </div>
+        {expanded && (
+          <div className="mt-2">
+            <textarea
+              className="w-full border p-1 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-gray-700 text-sm text-white"
+              placeholder="Remarks (Optional)"
+              onClick={handleTextAreaClick}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default InventoryItem;

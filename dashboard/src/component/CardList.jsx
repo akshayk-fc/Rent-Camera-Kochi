@@ -1,12 +1,12 @@
-// src/components/CardList.js
 import React, { useEffect, useState } from "react";
 import Card from "./Card";
 import { getBeWithFinancialDetails } from "../services/api";
 
-const CardList = () => {
+const CardList = ({ addToast, onRedirectToCameraList}) => {
 
   const [financialData, setFinancialData] = useState([]);
-  const [error, setError] = useState(null);
+  const [setError] = useState(null);
+  const [toDate, setToDate] = useState(null);
 
   useEffect(() => {
     const fetchBookingData = async () => {
@@ -32,6 +32,8 @@ const CardList = () => {
     }
     fetchBookingData();
   })
+  
+  
 
   return (
     <div className="grid  grid-cols-1 md:grid-cols-3 lg:grid-cols-4  gap-4 p-4">
@@ -46,7 +48,18 @@ const CardList = () => {
             advanceAmount={data.advanceAmount}
             balanceAmount={data.balanceAmount}
             itemName={data.itemName}
-            itemNames={data.itemNames}
+            rentalItems={data.rentalItems}
+            addToast={addToast}
+            toDate={toDate}
+            setToDate={setToDate}
+            onRedirectToCameraList={() =>
+              onRedirectToCameraList(
+                data.rentalItems,
+                data.customer_data,
+                data.date,
+                toDate // Replace with `toDate` if it's a separate field
+              )
+            }
           />
         </div>
       ))}
