@@ -34,6 +34,8 @@ function App() {
   const [pageSize] = useState(12);
   const [totalPages, setTotalPages] = useState(0);
   const [pageNumbers, setPageNumbers] = useState({});
+  const [activeTab, setActiveTab] = useState("rental");
+  const [rentalItemsForCameraList, setRentalItemsForCameraList] = useState([]);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -121,6 +123,7 @@ function App() {
         settotalAmountCart((prevItems) => [
           ...prevItems,
           { total: quotationResponse.total },
+          { tax: quotationResponse.tax },
         ]);
       }
     } catch (error) {
@@ -163,6 +166,37 @@ function App() {
     setActiveComponent(tab === "return" ? "cardList" : "cameraList");
   };
 
+  const handleRedirectToCameraList = (
+    rentalItems,
+    customerData,
+    actualToDate,
+    toDate
+  ) => {
+    setActiveComponent("cameraList");
+    setActiveTab("rental");
+    setRentalItemsForCameraList(rentalItems);
+
+    const validatedActualToDate = dayjs(actualToDate).isValid()
+      ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
+      : null;
+    const validatedToDate = dayjs(toDate).isValid()
+      ? dayjs(toDate).format("MM/DD/YYYY hh:mm A")
+      : null;
+
+    setPickupDate(validatedActualToDate);
+    setReturnDate(validatedToDate);
+    setSelectedCustomer(customerData);
+  };
+
+  console.log(
+    "setPickupDate",
+    pickupDate,
+    "returnDate",
+    returnDate,
+    "selectedCustomer",
+    selectedCustomer
+  );
+
   const closeModal = () => {
     setIsCartOpen(false);
   };
@@ -174,9 +208,6 @@ function App() {
       closeModal();
       setCartItems([]);
     }
-    // else {
-    //   console.log("Cart Modal is empty. No items to transfer.");
-    // }
   };
 
   const handleDateChange = (type, date) => {
@@ -273,6 +304,8 @@ function App() {
                   returnDate={returnDate}
                   actualReturnDate={actual_returnDate}
                   onClearFilter={handleClearFilter}
+                  activeTab={activeTab}
+                  setActiveTab={setActiveTab}
                 />
               )}
             </div>
@@ -314,9 +347,13 @@ function App() {
                   pageNumbers={pageNumbers}
                   formatDate={formatDate}
                   getCSRFToken={getCSRFToken}
+                  rentalItems={rentalItemsForCameraList}
                 />
               ) : (
-                <CardList />
+                <CardList
+                  addToast={addToast}
+                  onRedirectToCameraList={handleRedirectToCameraList}
+                />
               )}
             </div>
 

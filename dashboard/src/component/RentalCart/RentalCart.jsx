@@ -306,6 +306,8 @@ function RentalCart({
     setHoveredItemId(null);
   };
 
+  console.log(totalAmountCart)
+
   return (
     <div className="max-w-full mx-auto relative w-full px-4 sm:px-0">
       <div className="flex items-center justify-center mb-2">
@@ -506,6 +508,13 @@ function RentalCart({
             type="text"
             className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white text-sm"
             placeholder="Tax"
+            value={`Tax: ${
+              totalAmountCart?.length
+                ? totalAmountCart.reduce((acc, item) => item.tax || 0, 0)
+                : 0
+                // ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
+                // : 0
+            }`}
           />
         </div>
 

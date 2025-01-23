@@ -47,6 +47,7 @@ const CameraList = ({
   onPageChange,
   setCurrentPage,
   formatDate,
+  rentalItems
 }) => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +64,7 @@ const CameraList = ({
   const [reservedData, setReservedData] = useState([]);
   const [loadingReservedData, setLoadingReservedData] = useState(false);
   const [selectedItemName, setSelectedItemName] = useState("");
+
 
   useEffect(() => {
     const fetchPriceLists = async () => {
@@ -96,12 +98,20 @@ const CameraList = ({
   
       const formattedPickupDate = formatDate(pickupDate);
       const formattedReturnDate = formatDate(actual_returnDate);
+
+      console.log(formattedPickupDate, formattedReturnDate)
   
       const cameraListData = await getCameraList({
         ...filters,
         page: currentPage,
         page_size: pageSize,
       });
+
+      const filteredItems = rentalItems.length
+      ? cameraListData.items.filter((item) =>
+          rentalItems.some((rentalItem) => rentalItem.rental_item_id === item.item_id)
+        )
+      : cameraListData.items;
   
       let availabilityMap = {};
   
@@ -116,7 +126,7 @@ const CameraList = ({
         }, {});
       }
   
-      const formattedData = (cameraListData.items || []).map((item) => ({
+      const formattedData = filteredItems.map((item) => ({
         id: item.item_id,
         brand: item.brand_name,
         name: item.item_name,
@@ -131,6 +141,7 @@ const CameraList = ({
       }));
   
       setCameras(formattedData);
+      
       setTotalPages(
         cameraListData.pagination ? cameraListData.pagination.total_pages : 0
       );
@@ -144,6 +155,7 @@ const CameraList = ({
   useEffect(() => {
     fetchData();
   }, [
+    rentalItems,
     selectedCategory,
     selectedBrands,
     selectedPriceList,
@@ -281,7 +293,7 @@ const CameraList = ({
       );
 
       if (reservedData) {
-        setReservedData(reservedData); // Populate modal with data
+        setReservedData(reservedData);
       }
     } catch (error) {
       addToast(
@@ -292,11 +304,6 @@ const CameraList = ({
       setLoadingReservedData(false);
     }
   };
-
-  // const handleCancelBooking = (camera) => {
-  //   console.log(`Booking canceled for camera: ${camera.name}`);
-  //   setConfirmModal({ isOpen: false });
-  // };
 
   const closeModal = () => {
     setSelectedCamera(null);

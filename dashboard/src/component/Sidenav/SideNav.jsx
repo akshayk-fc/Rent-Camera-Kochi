@@ -26,8 +26,10 @@ const SideNav = ({
   selectedCustomer,
   setSelectedCustomer,
   onClearFilter,
+  activeTab,
+  setActiveTab
 }) => {
-  const [activeTab, setActiveTab] = useState("rental");
+  
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
   const [extendactualReturnDate, setExtendActualReturnDate] = useState(null);
@@ -40,7 +42,8 @@ const SideNav = ({
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [brandSearchTerm, setBrandSearchTerm] = useState("");
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
-
+  
+  // const isDateFieldDisabled = pickupDate && returnDate;
 
   const handleDateChange = (type, date) => {
     onDateChange(type, date);
@@ -218,6 +221,7 @@ const SideNav = ({
                 <DateTimePicker
                   value={pickupDate || null}
                   onChange={(date) => handleDateChange("pickup", date)}
+                  // readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
@@ -251,6 +255,7 @@ const SideNav = ({
                 <DateTimePicker
                   value={returnDate}
                   onChange={(date) => handleDateChange("return", date)}
+                  // readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"

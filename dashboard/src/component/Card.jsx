@@ -12,6 +12,10 @@ const Card = ({
   itemName,
   rentalItems,
   status,
+  addToast,
+  onRedirectToCameraList,
+  toDate,
+  setToDate
 }) => {
   const [modalOpen, setModalOpen] = useState(false); 
 
@@ -66,18 +70,22 @@ const Card = ({
       </div>
       <div>
         <button
-          onClick={() => setModalOpen(true)} // Open the popup when clicked
+          onClick={() => setModalOpen(true)}
           className="w-full bg-yellow-500 text-black rounded-b-lg mt-auto"
         >
           RETURN PROCESS
         </button>
 
-        {/* Render the ReturnOrderPopup and pass the necessary props */}
         <ReturnOrderPopup
           show={modalOpen}
           onClose={() => setModalOpen(false)}
           rentalItems={rentalItems}
-          // financialData={financialData}
+          id={id}
+          date={date}
+          addToast={addToast}
+          onRedirectToCameraList={onRedirectToCameraList}
+          toDate={toDate}
+          setToDate={setToDate}
         />
       </div>
     </div>

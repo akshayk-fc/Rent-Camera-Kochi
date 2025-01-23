@@ -2,60 +2,44 @@ import React, { useState } from "react";
 import { FaCalendarMinus } from "react-icons/fa";
 import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
+import InventoryItem from "./InventoryItem";
+import AvailabilityStatusModal from "../ConfirmationModal/AvailabilityStatusModal";
 
-const InventoryItem = ({ name }) => {
-  const [expanded, setExpanded] = useState(false);
-  const handleTextAreaClick = (e) => {
-    e.stopPropagation();
-  };
-
-  return (
-    <div
-      className="border-b border-yellow-400 p-2 bg-white cursor-pointer flex justify-between items-center"
-      onClick={() => setExpanded(!expanded)}
-      onMouseLeave={() => setExpanded(false)}
-    >
-      <div className="flex-1">
-        <div className="flex justify-between items-center">
-          <span className="font-bold text-sm">{name}</span>
-          <span className="text-gray-500">{expanded ? "-" : "+"}</span>
-        </div>
-        {expanded && (
-          <div className="mt-2">
-            <textarea
-              className="w-full border p-1 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-gray-700 text-sm text-white"
-              placeholder="Remarks (Optional)"
-              onClick={handleTextAreaClick}
-            />
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-function ReturnOrderPopup({ show, onClose }) {
+function ReturnOrderPopup({
+  show,
+  onClose,
+  rentalItems,
+  id,
+  date,
+  addToast,
+  onRedirectToCameraList,
+  toDate,
+  setToDate
+}) {
   const [activeTab, setActiveTab] = useState("return");
   const [startDate, setStartDate] = useState(null);
+  const [isExtendModalOpen, setExtendModalOpen] = useState(false);
+
+  const handleOpenExtendModal = () => setExtendModalOpen(true);
+
+  const handleCloseExtendModal = () => setExtendModalOpen(false);
 
   if (!show) return null;
 
   return (
     <div className="fixed inset-0 bg-gray-800 bg-opacity-50 z-40 flex justify-center items-center px-4">
       <button
-          className="absolute top-2 right-2 text-gray-600 hover:text-black p-1 rounded-full"
-          onClick={onClose}
-        >
-          ✖
-        </button>
+        className="absolute top-2 right-2 text-gray-600 hover:text-black p-1 rounded-full"
+        onClick={onClose}
+      >
+        ✖
+      </button>
       <div className="bg-white p-4 rounded-lg shadow-lg w-full max-w-4xl max-h-full overflow-auto relative">
-        
-
         <div className="border border-yellow-400 p-4 rounded-lg">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
             <h1 className="text-lg sm:text-xl font-bold mb-4 sm:mb-0">
               Process {activeTab === "return" ? "Return" : "Extend"} for Order{" "}
-              <span className="text-gray-600">ID 12345678</span>
+              <span className="text-gray-600">{id}</span>
             </h1>
             <div className="flex space-x-2">
               <button
@@ -89,13 +73,8 @@ function ReturnOrderPopup({ show, onClose }) {
 
               <div className="flex flex-col sm:flex-row sm:space-x-4">
                 <div className="flex-1">
-                  {[
-                    "Canon 5D Mark III Body",
-                    "SD 64",
-                    "Camera Front Cap",
-                    "Battery-2NOS",
-                  ].map((item, index) => (
-                    <InventoryItem key={index} name={item} />
+                  {rentalItems.map((item, index) => (
+                    <InventoryItem key={index} name={item.item_name} />
                   ))}
                 </div>
 
@@ -150,8 +129,8 @@ function ReturnOrderPopup({ show, onClose }) {
                 <button className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm">
                   + Add Additional Charges
                 </button>
-                </div>
-                <div className="flex justify-end mt-4">
+              </div>
+              <div className="flex justify-end mt-4">
                 <button
                   className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold"
                   onClick={onClose}
@@ -170,13 +149,8 @@ function ReturnOrderPopup({ show, onClose }) {
 
               <div className="flex flex-col sm:flex-row sm:space-x-4">
                 <div className="flex-1">
-                  {[
-                    "Canon 5D Mark III Body",
-                    "SD 64",
-                    "Camera Front Cap",
-                    "Battery-2NOS",
-                  ].map((item, index) => (
-                    <InventoryItem key={index} name={item} />
+                  {rentalItems.map((item, index) => (
+                    <InventoryItem key={index} name={item.item_name} />
                   ))}
                 </div>
 
@@ -216,7 +190,7 @@ function ReturnOrderPopup({ show, onClose }) {
               <div className="flex justify-end mt-4">
                 <button
                   className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold"
-                  onClick={onClose}
+                  onClick={handleOpenExtendModal}
                 >
                   Extend Booking
                 </button>
@@ -225,6 +199,16 @@ function ReturnOrderPopup({ show, onClose }) {
           )}
         </div>
       </div>
+      <AvailabilityStatusModal
+        isOpen={isExtendModalOpen}
+        onClose={handleCloseExtendModal}
+        bookingId={id}
+        actualToDate={date}
+        addToast={addToast}
+        onRedirectToCameraList={onRedirectToCameraList}
+        toDate={toDate}
+        setToDate={setToDate}
+      />
     </div>
   );
 }
