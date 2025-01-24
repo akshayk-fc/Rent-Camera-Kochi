@@ -10,7 +10,6 @@ import Pagination from "../Pagination/Pagination.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 
 import {
-  
   getPriceLists,
   getProductBundleList,
   getPriceListQty,
@@ -47,7 +46,9 @@ const CameraList = ({
   setSelectedPriceList,
   loading,
   error,
-  cameras
+  cameras,
+  forceAvailable,
+  findMatchingQuantity,
 }) => {
   const [activeTab, setActiveTab] = useState("grid");
   const [priceLists, setPriceLists] = useState([]);
@@ -60,7 +61,7 @@ const CameraList = ({
   const [reservedData, setReservedData] = useState([]);
   const [loadingReservedData, setLoadingReservedData] = useState(false);
   const [selectedItemName, setSelectedItemName] = useState("");
-
+  const [hideAddToCartButton, setHideAddToCartButton] = useState(false);
 
   useEffect(() => {
     const fetchPriceLists = async () => {
@@ -83,8 +84,6 @@ const CameraList = ({
 
     fetchPriceLists();
   }, []);
-  
-  
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
@@ -126,10 +125,7 @@ const CameraList = ({
     }
 
     if (new Date(actual_returnDate) < new Date(returnDate)) {
-      addToast(
-        "Actual return date cannot be before return date.", 
-        "error"
-      )
+      addToast("Actual return date cannot be before return date.", "error");
     }
 
     try {
@@ -197,10 +193,82 @@ const CameraList = ({
     }
   };
 
+  const createQuotationForAllCameras = (cameraList) => {
+    if (!selectedCustomer) {
+      addToast("Please select a customer before adding to the cart.", "error");
+      return;
+    }
+
+    if (!cameraList || cameraList.length === 0) {
+      addToast("No items available to create quotations.", "error");
+      return;
+    }
+
+    const validatedItems = cameraList.map((camera) => {
+      const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
+      const { quantity, totalRate } = cameraData;
+
+      if (!quantity || quantity <= 0) {
+        addToast(
+          `Please choose pickup and return dates for ${camera.name} before adding to the cart.`,
+          "error"
+        );
+        return null; // Skip invalid items
+      }
+
+      return {
+        id: camera.id,
+        name: camera.name,
+        brand: camera.brand,
+        price: camera.price,
+        image: camera.image,
+        price_list: camera.price_list,
+        quantity: quantity,
+        amount: totalRate,
+        item_name: camera.id,
+        bundleItems: camera.bundleItems || [],
+      };
+    });
+
+    const filteredItems = validatedItems.filter(Boolean); // Remove invalid items
+
+    // Add all items to the cart
+    setMainCartItems((prevItems) => {
+      const updatedCart = [...prevItems];
+
+      filteredItems.forEach((item) => {
+        const existingItem = updatedCart.find(
+          (cartItem) =>
+            cartItem.id === item.id && cartItem.price_list === item.price_list
+        );
+
+        if (existingItem) {
+          // Update existing item
+          existingItem.quantity += item.quantity;
+          existingItem.amount += item.amount;
+        } else {
+          // Add new item
+          updatedCart.push(item);
+        }
+      });
+
+      return updatedCart;
+    });
+
+    // Create quotation for all items
+    createQuotationHandler(filteredItems);
+    setHideAddToCartButton(true);
+
+    addToast(
+      "Quotations created and items added to the cart successfully!",
+      "success"
+    );
+  };
+
   const handleConfirm = async () => {
     setLoadingReservedData(true);
     setReservedItemsModal(true);
-    setConfirmModal(false)
+    setConfirmModal(false);
 
     const formattedPickupDate = formatDate(pickupDate);
     const formattedReturnDate = formatDate(actual_returnDate);
@@ -399,9 +467,18 @@ const CameraList = ({
                 </button>
               </div>
             )}
+            
           </div>
 
           <div className="flex items-center justify-end w-full sm:w-auto gap-2 list-view-container mb-4">
+          {forceAvailable && !hideAddToCartButton && (
+              <button
+                className="px-4 py-1 bg-[#F5C725] text-black text-sm font-bold rounded shadow-md hover:bg-yellow-600 transition-colors"
+                onClick={() => createQuotationForAllCameras(cameras)}
+              >
+                Add All Items to Cart
+              </button>
+            )}
             <button
               onClick={() => {
                 setActiveTab("grid");
@@ -434,7 +511,11 @@ const CameraList = ({
                     <div
                       key={index}
                       className="w-full max-w-[400px] h-[215px] min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
-                      onClick={() => openModal(camera)}
+                      onClick={() => {
+                        if (!forceAvailable) {
+                          openModal(camera);
+                        }
+                      }}
                     >
                       <div className="absolute top-1 left-1 w-[30px] h-[30px] bg-[#F5C725] rounded-full flex items-center justify-center">
                         <LuShoppingCart className="cart-icon" />

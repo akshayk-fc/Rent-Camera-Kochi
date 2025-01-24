@@ -306,7 +306,7 @@ function RentalCart({
     setHoveredItemId(null);
   };
 
-  console.log(totalAmountCart)
+  console.log(totalAmountCart);
 
   return (
     <div className="max-w-full mx-auto relative w-full px-4 sm:px-0">
@@ -327,13 +327,19 @@ function RentalCart({
         </div>
       </div>
 
-      <div className="flex-grow overflow-y-auto">
+      <div
+        className={`flex-grow overflow-y-auto scrollbar-thin scrollbar-track-yellow-500 ${
+          mainCartItems.length === 0 ? "h-[150px]" : "h-[300px]"
+        } border border-gray-300 rounded-md`}
+      >
         {mainCartItems.length === 0 ? (
-          <p className="text-center">Your cart is empty</p>
+          <div className="flex items-center justify-center h-full">
+            <p className="text-center text-gray-500">Your cart is empty</p>
+          </div>
         ) : (
-          <ul>
+          <ul className="space-y-2 p-2">
             {mainCartItems.map((item, index) => (
-              <li key={index} className="flex flex-col items-center w-full">
+              <li key={index} className="flex flex-col items-center w-full border-b pb-2 last:border-none">
                 <div className="flex items-center p-0 border border-[#F5C725] rounded-md mb-1 w-full h-[70px] shadow-md">
                   <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
                     <img src={item.image} className="w-auto max-h-[60px]" />
@@ -417,7 +423,7 @@ function RentalCart({
                       {item.subitems.map((bundleItem, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full min-w-[370px]"
+                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full min-w-[340px]"
                         >
                           <div className="bg-[#F5C725] flex items-center justify-center w-[80px] h-[35px] rounded-sm mr-2.5">
                             <i>
@@ -512,8 +518,8 @@ function RentalCart({
               totalAmountCart?.length
                 ? totalAmountCart.reduce((acc, item) => item.tax || 0, 0)
                 : 0
-                // ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
-                // : 0
+              // ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
+              // : 0
             }`}
           />
         </div>

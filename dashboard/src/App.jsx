@@ -437,6 +437,8 @@ function App() {
                   loading={loading}
                   error={error}
                   cameras={cameras}
+                  forceAvailable={forceAvailable}
+                  findMatchingQuantity={findMatchingQuantity}
                 />
               ) : (
                 <CardList
