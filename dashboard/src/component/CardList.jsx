@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from "react";
+import { format } from 'date-fns';
 import Card from "./Card";
 import { getBeWithFinancialDetails } from "../services/api";
 
 const CardList = ({ addToast, onRedirectToCameraList}) => {
 
   const [financialData, setFinancialData] = useState([]);
-  const [setError] = useState(null);
   const [toDate, setToDate] = useState(null);
 
   useEffect(() => {
     const fetchBookingData = async () => {
       try {
         const BookingData = await getBeWithFinancialDetails()
+        console.log("BookingData", BookingData)
         const formattedBookingData = (BookingData || []).map((booking_detail) => ({
+
           id: booking_detail.booking_entry,
           status: booking_detail.date_status,
           customer_data: booking_detail.customer,
@@ -24,14 +26,14 @@ const CardList = ({ addToast, onRedirectToCameraList}) => {
           rentalItems: booking_detail.rental_items,
       }));
   
-  
         setFinancialData(formattedBookingData);
       } catch (error) {
-        setError(error.message || "Failed to fetch data");
+        console.log(error.message);
       }
     }
     fetchBookingData();
-  })
+  }, [])
+  
   
   
 
@@ -57,7 +59,7 @@ const CardList = ({ addToast, onRedirectToCameraList}) => {
                 data.rentalItems,
                 data.customer_data,
                 data.date,
-                toDate // Replace with `toDate` if it's a separate field
+                toDate
               )
             }
           />

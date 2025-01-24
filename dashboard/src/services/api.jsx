@@ -8,7 +8,8 @@ import {
   VITE_PUBLIC_AVAIL_ITEM,
   VITE_PUBLIC_BOOKING_ENTRY_DATA,
   VITE_PUBLIC_CANCEL_BOOKING,
-  VITE_PUBLIC_EXTEND_BOOKING
+  VITE_PUBLIC_EXTEND_BOOKING,
+  VITE_PUBLIC_FINANCIAL_BOOKING_DATA
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -81,8 +82,10 @@ export const getReservedBookingEntryData = async (
 export const getBeWithFinancialDetails = async () => {
   try {
     const response = await axios.get(
-      `${VITE_PUBLIC_BOOKING_ENTRY_DATA}.get_booking_entries_with_financial_details`
+      // "http://127.0.0.1:8001/api/method/rental_management.web_api.be_with_financial_details.get_booking_entries_with_financial_details"
+      `${VITE_PUBLIC_FINANCIAL_BOOKING_DATA}.get_booking_entries_with_financial_details`
     );
+    console.log("data", response.data)
     return response.data.message;
   } catch (error) {
     console.error("Error fetching Financial Details:", error);

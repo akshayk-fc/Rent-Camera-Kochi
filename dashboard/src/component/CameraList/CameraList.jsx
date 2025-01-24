@@ -10,19 +10,16 @@ import Pagination from "../Pagination/Pagination.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 
 import {
-  getCameraList,
+  
   getPriceLists,
   getProductBundleList,
   getPriceListQty,
   gettQtyReturn,
-  getItemAvailability,
   getReservedBookingEntryData,
 } from "../../services/api.jsx";
 import CancelBookingModal from "../ConfirmationModal/CancelBookingModal.jsx";
 
 const CameraList = ({
-  selectedCategory,
-  selectedBrands,
   setMainCartItems,
   mainCartItems,
   onContinueToCheckout,
@@ -40,21 +37,20 @@ const CameraList = ({
   isCartOpen,
   addToast,
   currentPage,
-  pageSize,
-  setTotalPages,
   totalPages,
   pageNumbers,
   onPageChange,
   setCurrentPage,
   formatDate,
-  rentalItems
+  fetchData,
+  selectedPriceList,
+  setSelectedPriceList,
+  loading,
+  error,
+  cameras
 }) => {
-  const [cameras, setCameras] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("grid");
   const [priceLists, setPriceLists] = useState([]);
-  const [selectedPriceList, setSelectedPriceList] = useState(null);
   const [showRentOptions, setShowRentOptions] = useState(false);
   const [isSortActive, setIsSortActive] = useState(false);
   const [selectedCamera, setSelectedCamera] = useState(null);
@@ -87,82 +83,6 @@ const CameraList = ({
 
     fetchPriceLists();
   }, []);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const filters = {};
-      if (selectedCategory) filters.category_id = selectedCategory;
-      if (selectedBrands) filters.brand_id = selectedBrands;
-      if (selectedPriceList) filters.price_list_id = selectedPriceList;
-  
-      const formattedPickupDate = formatDate(pickupDate);
-      const formattedReturnDate = formatDate(actual_returnDate);
-
-      console.log(formattedPickupDate, formattedReturnDate)
-  
-      const cameraListData = await getCameraList({
-        ...filters,
-        page: currentPage,
-        page_size: pageSize,
-      });
-
-      const filteredItems = rentalItems.length
-      ? cameraListData.items.filter((item) =>
-          rentalItems.some((rentalItem) => rentalItem.rental_item_id === item.item_id)
-        )
-      : cameraListData.items;
-  
-      let availabilityMap = {};
-  
-      if (pickupDate && actual_returnDate) {
-        const availabilityData = await getItemAvailability(
-          formattedPickupDate,
-          formattedReturnDate
-        );
-        availabilityMap = availabilityData.reduce((acc, item) => {
-          acc[item.item_id] = item.status;
-          return acc;
-        }, {});
-      }
-  
-      const formattedData = filteredItems.map((item) => ({
-        id: item.item_id,
-        brand: item.brand_name,
-        name: item.item_name,
-        status:
-          pickupDate && actual_returnDate
-            ? availabilityMap[item.item_name] || "Available"
-            : "Available",
-        price: item.price || 0,
-        price_list: item.price_list_name,
-        image: item.item_image,
-        description: item.item_description,
-      }));
-  
-      setCameras(formattedData);
-      
-      setTotalPages(
-        cameraListData.pagination ? cameraListData.pagination.total_pages : 0
-      );
-    } catch (err) {
-      setError(err.message || "Failed to fetch data");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, [
-    rentalItems,
-    selectedCategory,
-    selectedBrands,
-    selectedPriceList,
-    currentPage,
-    pickupDate,
-    actual_returnDate,
-  ]);
   
   
 

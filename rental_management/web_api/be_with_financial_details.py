@@ -86,7 +86,7 @@ def get_booking_entries_with_financial_details():
                'customer': row['customer'],
                'rental_from_date': rental_from_date,
                'rental_to_date': row['rental_to_date'],
-               'actual_to_date': actual_to_date,
+               'actual_to_date': row['actual_to_date'],
                'booking_status': row['booking_status'],
                'date_status': date_status, 
                'sales_invoices': [],
