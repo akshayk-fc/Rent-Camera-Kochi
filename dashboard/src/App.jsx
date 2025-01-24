@@ -11,6 +11,8 @@ import dayjs from "dayjs";
 import {
   getCustomerDraftQuotations,
   createQuotation,
+  getCameraList,
+  getItemAvailability,
 } from "./services/api.jsx";
 
 function App() {
@@ -36,6 +38,13 @@ function App() {
   const [pageNumbers, setPageNumbers] = useState({});
   const [activeTab, setActiveTab] = useState("rental");
   const [rentalItemsForCameraList, setRentalItemsForCameraList] = useState([]);
+  const [isDateFieldDisabled, setDateFieldDisabled] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedPriceList, setSelectedPriceList] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [cameras, setCameras] = useState([]);
+  const [error, setError] = useState(null);
+  const [forceAvailable, setForceAvailable] = useState(false);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -52,7 +61,7 @@ function App() {
 
   const formatDate = (date) => {
     if (!date) return null;
-    const nativeDate = dayjs.isDayjs(date) ? date.toDate() : date;
+    const nativeDate = dayjs.isDayjs(date) ? date.toDate() : new Date(date);
 
     const year = nativeDate.getFullYear();
     const month = String(nativeDate.getMonth() + 1).padStart(2, "0");
@@ -176,26 +185,104 @@ function App() {
     setActiveTab("rental");
     setRentalItemsForCameraList(rentalItems);
 
-    const validatedActualToDate = dayjs(actualToDate).isValid()
-      ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
-      : null;
-    const validatedToDate = dayjs(toDate).isValid()
-      ? dayjs(toDate).format("MM/DD/YYYY hh:mm A")
-      : null;
+    const validatedActualToDate =
+      actualToDate && dayjs(actualToDate)
+        ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
+        : null;
+    const validatedToDate =
+      toDate && dayjs(toDate)
+        ? dayjs(toDate).format("MM/DD/YYYY hh:mm A")
+        : null;
 
     setPickupDate(validatedActualToDate);
     setReturnDate(validatedToDate);
+    setActual_ReturnDate(validatedToDate);
     setSelectedCustomer(customerData);
+    setDateFieldDisabled(true);
+    setForceAvailable(true);
   };
 
-  console.log(
-    "setPickupDate",
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const filters = {};
+      if (selectedCategory) filters.category_id = selectedCategory;
+      if (selectedBrands) filters.brand_id = selectedBrands;
+      if (selectedPriceList) filters.price_list_id = selectedPriceList;
+
+      const formattedPickupDate = formatDate(pickupDate);
+      const formattedReturnDate = formatDate(actual_returnDate);
+
+      console.log(formattedPickupDate, formattedReturnDate);
+
+      const cameraListData = await getCameraList({
+        ...filters,
+        page: currentPage,
+        page_size: pageSize,
+      });
+
+      const filteredItems = rentalItemsForCameraList.length
+        ? cameraListData.items.filter((item) =>
+            rentalItemsForCameraList.some(
+              (rentalItem) => rentalItem.rental_item_id === item.item_id
+            )
+          )
+        : cameraListData.items;
+
+      let availabilityMap = {};
+
+      if (!forceAvailable && formattedPickupDate && formattedReturnDate) {
+        const availabilityData = await getItemAvailability(
+          formattedPickupDate,
+          formattedReturnDate
+        );
+        availabilityMap = availabilityData.reduce((acc, item) => {
+          acc[item.item_id] = item.status;
+          return acc;
+        }, {});
+      }
+
+      const formattedData = filteredItems.map((item) => ({
+        id: item.item_id,
+        brand: item.brand_name,
+        name: item.item_name,
+        status:
+          formattedPickupDate && formattedReturnDate
+            ? availabilityMap[item.item_name] || "Available"
+            : "Available",
+        price: item.price || 0,
+        price_list: item.price_list_name,
+        image: item.item_image,
+        description: item.item_description,
+      }));
+
+      setCameras(formattedData);
+
+      setTotalPages(
+        forceAvailable
+          ? 0
+          : cameraListData.pagination
+          ? cameraListData.pagination.total_pages
+          : 0
+      );
+    } catch (err) {
+      setError(err.message || "Failed to fetch data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [
+    rentalItemsForCameraList,
+    selectedCategory,
+    selectedBrands,
+    selectedPriceList,
+    currentPage,
     pickupDate,
-    "returnDate",
-    returnDate,
-    "selectedCustomer",
-    selectedCustomer
-  );
+    actual_returnDate,
+  ]);
 
   const closeModal = () => {
     setIsCartOpen(false);
@@ -306,6 +393,10 @@ function App() {
                   onClearFilter={handleClearFilter}
                   activeTab={activeTab}
                   setActiveTab={setActiveTab}
+                  isDateFieldDisabled={isDateFieldDisabled}
+                  isDropdownOpen={isDropdownOpen}
+                  setIsDropdownOpen={setIsDropdownOpen}
+                  forceAvailable={forceAvailable}
                 />
               )}
             </div>
@@ -319,8 +410,6 @@ function App() {
             >
               {activeComponent === "cameraList" ? (
                 <CameraList
-                  selectedCategory={selectedCategory}
-                  selectedBrands={selectedBrands}
                   setMainCartItems={setMainCartItems}
                   mainCartItems={mainCartItems}
                   onContinueToCheckout={handleContinueToCheckout}
@@ -335,19 +424,19 @@ function App() {
                   createQuotationHandler={createQuotationHandler}
                   setIsCartOpen={setIsCartOpen}
                   isCartOpen={isCartOpen}
-                  toasts={toasts}
                   addToast={addToast}
-                  removeToast={removeToast}
                   currentPage={currentPage}
                   setCurrentPage={setCurrentPage}
-                  pageSize={pageSize}
                   totalPages={totalPages}
-                  setTotalPages={setTotalPages}
                   onPageChange={handlePageChange}
                   pageNumbers={pageNumbers}
                   formatDate={formatDate}
-                  getCSRFToken={getCSRFToken}
-                  rentalItems={rentalItemsForCameraList}
+                  fetchData={fetchData}
+                  selectedPriceList={selectedPriceList}
+                  setSelectedPriceList={setSelectedPriceList}
+                  loading={loading}
+                  error={error}
+                  cameras={cameras}
                 />
               ) : (
                 <CardList

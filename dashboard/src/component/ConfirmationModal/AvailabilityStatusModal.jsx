@@ -15,6 +15,8 @@ const AvailabilityStatusModal = ({
   toDate,
   setToDate,
 }) => {
+
+  
   const getCSRFToken = () => {
     return window.csrf_token;
   };
@@ -63,7 +65,7 @@ const AvailabilityStatusModal = ({
             <label className="block text-sm font-medium">From Date</label>
             <input
               type="text"
-              value={new Date(actualToDate).toLocaleString()}
+              value={actualToDate}
               disabled
               className="w-full px-2 py-2 text-gray-600 bg-gray-200 rounded-lg border border-gray-300"
             />
