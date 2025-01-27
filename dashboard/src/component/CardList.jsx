@@ -3,9 +3,7 @@ import { format } from 'date-fns';
 import Card from "./Card";
 import { getBeWithFinancialDetails } from "../services/api";
 
-const CardList = ({ addToast, onRedirectToCameraList}) => {
-
-  const [financialData, setFinancialData] = useState([]);
+const CardList = ({ addToast, onRedirectToCameraList, financialData, setFinancialData}) => {
   const [toDate, setToDate] = useState(null);
 
   useEffect(() => {
@@ -56,6 +54,7 @@ const CardList = ({ addToast, onRedirectToCameraList}) => {
             setToDate={setToDate}
             onRedirectToCameraList={() =>
               onRedirectToCameraList(
+                data.id,
                 data.rentalItems,
                 data.customer_data,
                 data.date,

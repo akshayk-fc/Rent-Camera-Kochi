@@ -16,6 +16,7 @@ import {
   getSalesPerson,
   generateOtp,
   validateOtp,
+  extendBooking
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
@@ -29,6 +30,10 @@ function RentalCart({
   addToast,
   totalAmountCart,
   settotalAmountCart,
+  forceAvailable,
+  financialData,
+  exbookingEntryName,
+  salesAvailable
 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -36,6 +41,7 @@ function RentalCart({
   const [isClearCartModalOpen, setClearCartModalOpen] = useState(false);
   const [isCheckoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [isConfirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
+  const [isExtendBookingOpen, setExtendBookingOpen] = useState(false);
   const [showSalesDropdown, setShowSalesDropdown] = useState(false);
   const [salesPersons, setSalesPersons] = useState([]);
   const [selectedSalesPerson, setSelectedSalesPerson] = useState("");
@@ -250,51 +256,97 @@ function RentalCart({
     }
   };
 
+
   const confirmCheckout = async () => {
     try {
-      setConfirmCheckoutOpen(false);
-
       const csrfToken = getCSRFToken();
       const quotationName = quotationNames[0];
       if (!quotationName) {
         addToast("Quotation name not found.", "error");
         return;
       }
+  
+      if (salesAvailable) {
+        // Extend booking flow
+        const bookingEntryName = exbookingEntryName;
+        if (!bookingEntryName) {
+          addToast("Missing required data for extending the booking.", "error");
+          return;
+        }
+  
+        try {
+          setConfirmCheckoutOpen(false);
+          
+          const extendResponse = await extendBooking(
+            quotationName,
+            bookingEntryName,
+            csrfToken
+          );
+  
+          if (extendResponse) {
+            addToast("Booking extended successfully", "success");
+          }
+          setMainCartItems([]);
 
-      if (!selectedSalesPerson) {
-        addToast("Please select a delivery boy.", "error");
-        return;
-      }
+          const salesOrderName = extendResponse.message.sales_order_name;
+          if (salesOrderName) {
+            const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
+            window.location.href = redirectUrl;
+          } else {
+            addToast("Sales order name not found in the response.", "error");
+          }
 
-      const submitResponse = await CreateSaleOrder(
-        quotationName,
-        selectedSalesPerson,
-        csrfToken
-      );
-      if (submitResponse.message?.message) {
-        addToast(
-          "Sales Order and Booking Entry created successfully",
-          "success"
-        );
-        setMainCartItems([]);
-
-        const salesOrderName = submitResponse.message.sales_order_name;
-        if (salesOrderName) {
-          const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
-          window.location.href = redirectUrl;
-        } else {
-          addToast("Sales order name not found in the response.", "error");
+        } catch (error) {
+          addToast(
+            error.message || "An error occurred while extending the booking.",
+            "error"
+          );
         }
       } else {
-        addToast("Please submit the Quotation first", "error");
+        // Create sales order flow
+        if (!selectedSalesPerson) {
+          addToast("Please select a delivery boy.", "error");
+          return;
+        }
+  
+        try {
+          setConfirmCheckoutOpen(false);
+  
+          const submitResponse = await CreateSaleOrder(
+            quotationName,
+            selectedSalesPerson,
+            csrfToken
+          );
+  
+          if (submitResponse.message?.message) {
+            addToast(
+              "Sales Order and Booking Entry created successfully",
+              "success"
+            );
+            setMainCartItems([]);
+  
+            const salesOrderName = submitResponse.message.sales_order_name;
+            if (salesOrderName) {
+              const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
+              window.location.href = redirectUrl;
+            } else {
+              addToast("Sales order name not found in the response.", "error");
+            }
+          } else {
+            addToast("Please submit the Quotation first", "error");
+          }
+        } catch (error) {
+          addToast(
+            error.message || "An error occurred while processing the checkout.",
+            "error"
+          );
+        }
       }
     } catch (error) {
-      addToast(
-        error.message || "An error occurred while processing the checkout.",
-        "error"
-      );
+      addToast("An unexpected error occurred.", "error");
     }
   };
+  
 
   const [hoveredItemId, setHoveredItemId] = useState({});
 
@@ -306,7 +358,6 @@ function RentalCart({
     setHoveredItemId(null);
   };
 
-  console.log(totalAmountCart);
 
   return (
     <div className="max-w-full mx-auto relative w-full px-4 sm:px-0">
@@ -339,7 +390,10 @@ function RentalCart({
         ) : (
           <ul className="space-y-2 p-2">
             {mainCartItems.map((item, index) => (
-              <li key={index} className="flex flex-col items-center w-full border-b pb-2 last:border-none">
+              <li
+                key={index}
+                className="flex flex-col items-center w-full border-b pb-2 last:border-none"
+              >
                 <div className="flex items-center p-0 border border-[#F5C725] rounded-md mb-1 w-full h-[70px] shadow-md">
                   <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
                     <img src={item.image} className="w-auto max-h-[60px]" />
