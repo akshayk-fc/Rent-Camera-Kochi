@@ -244,7 +244,7 @@ def process_quotation(quotation_name, booking_entry_id):
         sales_order.custom_rental_from_date = quotation.custom_rental_from_date
         sales_order.custom_rental_to_date = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
-        sales_order.custom_is_extension = 1
+        sales_order.custom_is_extension = 1        
 
         # Add items from Quotation to Sales Order
         for item in quotation.custom_rental_items:
@@ -267,6 +267,7 @@ def process_quotation(quotation_name, booking_entry_id):
             })
 
         sales_order.insert(ignore_permissions=True)
+        sales_order.submit() 
         frappe.db.commit()
 
         # --- Create Sales Invoice ---
