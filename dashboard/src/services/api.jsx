@@ -303,6 +303,39 @@ export const createQuotation = async (
   }
 };
 
+
+export const extendBooking = async (
+  quotationName,
+  bookingEntryName,
+  csrfToken
+) => {
+  try {
+    const payload = {
+      quotation_name: quotationName,
+      booking_entry_id: bookingEntryName,
+    };
+
+    const response = await axios.post(
+      `${VITE_PUBLIC_EXTEND_BOOKING}.process_quotation`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Error extend booking:",
+      error.response?.data?.message || "Failed to extend booking"
+    );
+    throw error;
+  }
+};
+
 export const cancelBookingEntries = async (selectedRows, csrfToken) => {
   try {
     const response = await axios.post(

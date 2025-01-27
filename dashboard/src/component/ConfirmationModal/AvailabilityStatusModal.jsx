@@ -4,6 +4,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
 import { renderTimeViewClock } from "@mui/x-date-pickers/timeViewRenderers";
+import dayjs from "dayjs";
 
 const AvailabilityStatusModal = ({
   isOpen,
@@ -54,6 +55,10 @@ const AvailabilityStatusModal = ({
     }
   };
 
+  const formattedDate = actualToDate
+  ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
+  : "";
+
   if (!isOpen) return null;
 
   return (
@@ -65,7 +70,7 @@ const AvailabilityStatusModal = ({
             <label className="block text-sm font-medium">From Date</label>
             <input
               type="text"
-              value={actualToDate}
+              value={formattedDate}
               disabled
               className="w-full px-2 py-2 text-gray-600 bg-gray-200 rounded-lg border border-gray-300"
             />

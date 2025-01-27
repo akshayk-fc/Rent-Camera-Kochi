@@ -45,6 +45,11 @@ function App() {
   const [cameras, setCameras] = useState([]);
   const [error, setError] = useState(null);
   const [forceAvailable, setForceAvailable] = useState(false);
+  const [financialData, setFinancialData] = useState([]);
+  const [bookingEntryName, setBookingEntryName] = useState([]);
+  const [salesAvailable, setSalesAvailable] = useState(false)
+
+  console.log("financialData", bookingEntryName)
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -167,6 +172,8 @@ function App() {
     }
   };
 
+  console.log("salesAvailable", salesAvailable)
+
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
   };
@@ -176,6 +183,7 @@ function App() {
   };
 
   const handleRedirectToCameraList = (
+    bookingEntryId,
     rentalItems,
     customerData,
     actualToDate,
@@ -194,12 +202,14 @@ function App() {
         ? dayjs(toDate).format("MM/DD/YYYY hh:mm A")
         : null;
 
+    setBookingEntryName(bookingEntryId)
     setPickupDate(validatedActualToDate);
     setReturnDate(validatedToDate);
     setActual_ReturnDate(validatedToDate);
     setSelectedCustomer(customerData);
     setDateFieldDisabled(true);
     setForceAvailable(true);
+    setSalesAvailable(true);
   };
 
   const fetchData = async () => {
@@ -444,6 +454,8 @@ function App() {
                 <CardList
                   addToast={addToast}
                   onRedirectToCameraList={handleRedirectToCameraList}
+                  financialData={financialData}
+                  setFinancialData={setFinancialData}
                 />
               )}
             </div>
@@ -461,6 +473,9 @@ function App() {
                   removeToast={removeToast}
                   totalAmountCart={totalAmountCart}
                   settotalAmountCart={settotalAmountCart}
+                  financialData={financialData}
+                  exbookingEntryName={bookingEntryName}
+                  salesAvailable={salesAvailable}
                 />
               </div>
             )}

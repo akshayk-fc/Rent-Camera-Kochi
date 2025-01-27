@@ -227,6 +227,118 @@ def extend_bookings_availability(booking_id, new_to_date):
         frappe.msgprint("All items are available for the selected period.", alert=True)
 
      
- 
+@frappe.whitelist(allow_guest=True)
+def process_quotation(quotation_name, booking_entry_id):
+    try:
+        # Fetch the Quotation document
+        quotation = frappe.get_doc("Quotation", quotation_name)
+
+        # Ensure the Quotation is submitted
+        # if quotation.docstatus == 0:
+        #     quotation.submit()
+
+        # --- Create Sales Order ---
+        sales_order = frappe.new_doc("Sales Order")
+        sales_order.customer = quotation.party_name
+        sales_order.delivery_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
+        sales_order.custom_rental_from_date = quotation.custom_rental_from_date
+        sales_order.custom_rental_to_date = quotation.custom_rental_to_date
+        sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
+        sales_order.custom_is_extension = 1
+
+        # Add items from Quotation to Sales Order
+        for item in quotation.custom_rental_items:
+            sales_order.append("custom_rental_items", {
+                "rental_item_id": item.rental_item_id,
+                "item_name": item.item_name,
+                "quantity": item.quantity,
+                "pricelist_name": item.pricelist_name,
+                "price": item.price,
+                "amount": item.amount
+            })
+
+        for item in quotation.items:
+            sales_order.append("items", {
+                "item_code": item.item_code,
+                "qty": item.qty,
+                "rate": item.rate,
+                "amount": item.amount,
+                "delivery_date": quotation.custom_rental_to_date
+            })
+
+        sales_order.insert(ignore_permissions=True)
+        frappe.db.commit()
+
+        # --- Create Sales Invoice ---
+        sales_invoice = frappe.new_doc("Sales Invoice")
+        sales_invoice.customer = quotation.party_name
+        sales_invoice.due_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
+        sales_invoice.custom_rental_from_date = quotation.custom_rental_from_date
+        sales_invoice.custom_rental_to_date = quotation.custom_rental_to_date
+        sales_invoice.custom_actual_to_date_ = quotation.custom_actual_to_date
+
+        # Add items from Quotation to Sales Invoice
+        for item in quotation.custom_rental_items:
+            sales_invoice.append("custom_rental_items", {
+                "rental_item_id": item.rental_item_id,
+                "item_name": item.item_name,
+                "quantity": item.quantity,
+                "pricelist_name": item.pricelist_name,
+                "price": item.price,
+                "amount": item.amount
+            })
+
+        for item in quotation.items:
+            sales_invoice.append("items", {
+                "item_code": item.item_code,
+                "qty": item.qty,
+                "rate": item.rate,
+                "amount": item.amount
+            })
+
+        sales_invoice.insert(ignore_permissions=True)
+
+        # --- Update Booking Entry ---
+        booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+        quotation_details = frappe.get_all(
+            "Booking Details",
+            filters={"parent": quotation_name},
+            fields=["rental_item_id", "quantity", "price", "amount"]
+        )
+
+        for booking_detail in booking_entry.rental_items:
+            matching_items = [
+                q for q in quotation_details if q["rental_item_id"] == booking_detail.rental_item_id
+            ]
+            for item in matching_items:
+                frappe.db.set_value(
+                    "Booking details Table",
+                    booking_detail.name,
+                    "quantity",
+                    booking_detail.quantity + item["quantity"]
+                )
+                frappe.db.set_value(
+                    "Booking details Table",
+                    booking_detail.name,
+                    "price",
+                    booking_detail.price + item["price"]
+                )
+                frappe.db.set_value(
+                    "Booking details Table",
+                    booking_detail.name,
+                    "amount",
+                    booking_detail.amount + item["amount"]
+                )
+
+        frappe.db.commit()
+
+        frappe.msgprint(f"Sales Order {sales_order.name} and Sales Invoice {sales_invoice.name} created successfully.")
+        return {
+            "sales_order_name": sales_order.name,
+            "sales_invoice_name": sales_invoice.name
+        }
+
+    except Exception as e:
+        frappe.throw(f"Failed to process quotation: {str(e)}")
     
     
