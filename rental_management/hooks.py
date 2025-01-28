@@ -168,8 +168,8 @@ doc_events = {
         },
     
     "Sales Invoice":{
-        "on_submit":["rental_management.Updatestatus.update_booking_entry_status",
-                    "rental_management.Updatestatus.create_stock_entry_on_sales_invoice_submit"]
+        "on_submit":["rental_management.web_api.Updatestatus.update_booking_entry_status",
+                    "rental_management.web_api.Updatestatus.create_stock_entry_on_sales_invoice_submit"]
         },
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
@@ -314,6 +314,11 @@ fixtures = [{
             'OTP Verification-custom_sms_type',
             'Booking Entry-custom_mobile_number',
             'Payment Entry-custom_booking_entry',
+            'Customer-custom_remarks',
+            'Customer-custom_yellow_list',
+            'Customer-custom_black_list',
+            'Sales Invoice-custom_is_extended',
+            'Warehouse-custom_is_customer_warehouse'
 
            
         ]]
