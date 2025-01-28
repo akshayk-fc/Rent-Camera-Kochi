@@ -100,6 +100,11 @@ const CameraList = ({
       return;
     }
 
+    if (camera.status.toLowerCase() === "rented") {
+      addToast("This item is already rented by another customer.", "error");
+      return;
+    }
+
     const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
     const { quantity, totalRate } = cameraData;
 

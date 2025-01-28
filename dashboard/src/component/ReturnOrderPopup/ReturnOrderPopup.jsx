@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FaCalendarMinus } from "react-icons/fa";
 import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
 import InventoryItem from "./InventoryItem";
 import AvailabilityStatusModal from "../ConfirmationModal/AvailabilityStatusModal";
+import { getWarehouseList } from "../../services/api";
 
 function ReturnOrderPopup({
   show,
@@ -14,15 +15,38 @@ function ReturnOrderPopup({
   addToast,
   onRedirectToCameraList,
   toDate,
-  setToDate
+  setToDate,
 }) {
   const [activeTab, setActiveTab] = useState("return");
   const [startDate, setStartDate] = useState(null);
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
+  const [warehouses, setWarehouses] = useState([]);
+  const [selectedWarehouse, setSelectedWarehouse] = useState(null);
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
-
   const handleCloseExtendModal = () => setExtendModalOpen(false);
+
+  useEffect(() => {
+    const fetchWarehouses = async () => {
+      try {
+        const data = await getWarehouseList();
+        setWarehouses(data);
+
+        const defaultWarehouse = data.find(
+          (wh) => wh.warehouse_name === "Stores"
+        );
+        if (defaultWarehouse) {
+          setSelectedWarehouse(
+            `Warehouse - ${defaultWarehouse.warehouse_name}`
+          );
+        }
+      } catch (error) {
+        console.error("Error fetching warehouses:", error);
+      }
+    };
+
+    fetchWarehouses();
+  }, []);
 
   if (!show) return null;
 
@@ -91,9 +115,26 @@ function ReturnOrderPopup({
                     <button className="bg-white text-left hover:bg-yellow-400 text-sm text-gray-700 px-5 py-1 rounded-lg border border-black hover:border-yellow-400">
                       Service
                     </button>
-                    <button className="bg-white hover:bg-yellow-400 text-gray-400 px-5 py-1 text-sm rounded-lg border border-black hover:border-yellow-400">
-                      Warehouse
-                    </button>
+                    <div className="flex flex-col space-y-2">
+                      <select
+                        id="warehouse"
+                        className="bg-white text-gray-700 text-sm px-2 py-1 rounded-lg border border-black focus:outline-none"
+                        value={selectedWarehouse || ""}
+                        onChange={(e) => setSelectedWarehouse(e.target.value)}
+                      >
+                        <option value="" disabled>
+                          Select a Warehouse
+                        </option>
+                        {warehouses.map((warehouse, index) => (
+                          <option
+                            key={index}
+                            value={`Warehouse - ${warehouse.warehouse_name}`}
+                          >
+                            {`Warehouse - ${warehouse.warehouse_name}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>

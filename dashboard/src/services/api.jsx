@@ -9,7 +9,8 @@ import {
   VITE_PUBLIC_BOOKING_ENTRY_DATA,
   VITE_PUBLIC_CANCEL_BOOKING,
   VITE_PUBLIC_EXTEND_BOOKING,
-  VITE_PUBLIC_FINANCIAL_BOOKING_DATA
+  VITE_PUBLIC_FINANCIAL_BOOKING_DATA,
+  VITE_PUBLIC_RETURN_BOOKING,
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -28,6 +29,20 @@ export const getCameraList = async (params) => {
     throw error;
   }
 };
+
+export const getWarehouseList = async () => {
+  try {
+    const response = await axios.get(`${VITE_PUBLIC_RETURN_BOOKING}.get_filtered_warehouses`);
+
+    if (response.data && response.data.message) {
+      return response.data.message;
+    }
+    throw new Error("Invalid API response");
+  } catch (error) {
+    console.error("Error fetching warehouse data:", error);
+    throw error;
+  };
+}
 
 export const getItemAvailability = async (startDatetime, endDatetime) => {
   try {
@@ -85,7 +100,6 @@ export const getBeWithFinancialDetails = async () => {
       // "http://127.0.0.1:8001/api/method/rental_management.web_api.be_with_financial_details.get_booking_entries_with_financial_details"
       `${VITE_PUBLIC_FINANCIAL_BOOKING_DATA}.get_booking_entries_with_financial_details`
     );
-    console.log("data", response.data)
     return response.data.message;
   } catch (error) {
     console.error("Error fetching Financial Details:", error);

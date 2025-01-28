@@ -1,4 +1,4 @@
-// const VITE_PUBLIC_PORT=3000
+// const VITE_PUBLIC_PORT = 3000;
 // const CURRENT_PORT = window.location.port || 80;
 // export const VITE_PUBLIC_ITEM_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.items`;
 // export const VITE_PUBLIC_PRICE_LIST_QTY_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
@@ -6,11 +6,13 @@
 // export const VITE_PUBLIC_CUSTOMER_BASE_API = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.customer`;
 // export const VITE_PUBLIC_CART_URL = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.cart`;
 // export const VITE_PUBLIC_AVAIL_ITEM = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.available_item`;
-// export const VITE_PUBLIC_REDIRECT_URL = `http://${window.location.hostname}:${CURRENT_PORT}/app/sales-order`
+// export const VITE_PUBLIC_REDIRECT_URL = `http://${window.location.hostname}:${CURRENT_PORT}/app/sales-order`;
+// export const VITE_PUBLIC_ADD_CUSTOMER_URL = `http://${window.location.hostname}:${CURRENT_PORT}/app/customer/new-customer-`;
 // export const VITE_PUBLIC_BOOKING_ENTRY_DATA = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.booking_entry`;
 // export const VITE_PUBLIC_FINANCIAL_BOOKING_DATA = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.be_with_financial_details`;
 // export const VITE_PUBLIC_CANCEL_BOOKING = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.cancel_booking`;
 // export const VITE_PUBLIC_EXTEND_BOOKING = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.extend_booking`;
+// export const VITE_PUBLIC_RETURN_BOOKING = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.return_booking`;
 
 const VITE_PUBLIC_PORT=3000
 export const VITE_PUBLIC_ITEM_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`
@@ -20,7 +22,9 @@ export const VITE_PUBLIC_CUSTOMER_BASE_API = `https://erp.rentcamerakochi.com/ap
 export const VITE_PUBLIC_CART_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.cart`
 export const VITE_PUBLIC_AVAIL_ITEM = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.available_item`;
 export const VITE_PUBLIC_REDIRECT_URL = `https://erp.rentcamerakochi.com/app/sales-order`
+export const VITE_PUBLIC_ADD_CUSTOMER_URL = `https://erp.rentcamerakochi.com/app/customer/new-customer-`
 export const VITE_PUBLIC_BOOKING_ENTRY_DATA = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.booking_entry`;
 export const VITE_PUBLIC_FINANCIAL_BOOKING_DATA = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.be_with_financial_details`;
 export const VITE_PUBLIC_CANCEL_BOOKING = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.cancel_booking`;
 export const VITE_PUBLIC_EXTEND_BOOKING = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.extend_booking`;
+export const VITE_PUBLIC_RETURN_BOOKING = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.return_booking`;

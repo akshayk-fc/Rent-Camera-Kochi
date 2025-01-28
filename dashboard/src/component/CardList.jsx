@@ -10,7 +10,6 @@ const CardList = ({ addToast, onRedirectToCameraList, financialData, setFinancia
     const fetchBookingData = async () => {
       try {
         const BookingData = await getBeWithFinancialDetails()
-        console.log("BookingData", BookingData)
         const formattedBookingData = (BookingData || []).map((booking_detail) => ({
 
           id: booking_detail.booking_entry,

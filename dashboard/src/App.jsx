@@ -49,8 +49,6 @@ function App() {
   const [bookingEntryName, setBookingEntryName] = useState([]);
   const [salesAvailable, setSalesAvailable] = useState(false)
 
-  console.log("financialData", bookingEntryName)
-
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
     setTimeout(() => removeToast(0), 3000);
@@ -137,7 +135,7 @@ function App() {
         settotalAmountCart((prevItems) => [
           ...prevItems,
           { total: quotationResponse.total },
-          { tax: quotationResponse.tax },
+          // { tax: quotationResponse.tax },
         ]);
       }
     } catch (error) {
@@ -172,7 +170,6 @@ function App() {
     }
   };
 
-  console.log("salesAvailable", salesAvailable)
 
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
@@ -222,9 +219,6 @@ function App() {
 
       const formattedPickupDate = formatDate(pickupDate);
       const formattedReturnDate = formatDate(actual_returnDate);
-
-      console.log(formattedPickupDate, formattedReturnDate);
-
       const cameraListData = await getCameraList({
         ...filters,
         page: currentPage,
