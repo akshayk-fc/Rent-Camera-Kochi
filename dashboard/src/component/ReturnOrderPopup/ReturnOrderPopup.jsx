@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FaCalendarMinus } from "react-icons/fa";
 import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
 import InventoryItem from "./InventoryItem";
 import AvailabilityStatusModal from "../ConfirmationModal/AvailabilityStatusModal";
+import { getWarehouseList } from "../../services/api";
+import { IoMdClose } from "react-icons/io";
 
 function ReturnOrderPopup({
   show,
@@ -14,28 +16,62 @@ function ReturnOrderPopup({
   addToast,
   onRedirectToCameraList,
   toDate,
-  setToDate
+  setToDate,
 }) {
   const [activeTab, setActiveTab] = useState("return");
   const [startDate, setStartDate] = useState(null);
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
+  const [warehouses, setWarehouses] = useState([]);
+  const [selectedWarehouse, setSelectedWarehouse] = useState(null);
+  const [activeElement, setActiveElement] = useState("dropdown");
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
-
   const handleCloseExtendModal = () => setExtendModalOpen(false);
+
+  const handleServiceClick = () => {
+    setActiveElement("service");
+  };
+
+  const handleDropdownChange = (e) => {
+    setSelectedWarehouse(e.target.value);
+    setActiveElement('dropdown');
+  };
+
+  useEffect(() => {
+    const fetchWarehouses = async () => {
+      try {
+        const data = await getWarehouseList();
+        setWarehouses(data);
+
+        const defaultWarehouse = data.find(
+          (wh) => wh.warehouse_name === "Stores"
+        );
+        if (defaultWarehouse) {
+          setSelectedWarehouse(
+            `Warehouse - ${defaultWarehouse.warehouse_name}`
+          );
+          setActiveElement("dropdown");
+        }
+      } catch (error) {
+        console.error("Error fetching warehouses:", error);
+      }
+    };
+
+    fetchWarehouses();
+  }, []);
 
   if (!show) return null;
 
   return (
     <div className="fixed inset-0 bg-gray-800 bg-opacity-50 z-40 flex justify-center items-center px-4">
-      <button
-        className="absolute top-2 right-2 text-gray-600 hover:text-black p-1 rounded-full"
-        onClick={onClose}
-      >
-        ✖
-      </button>
       <div className="bg-white p-4 rounded-lg shadow-lg w-full max-w-4xl max-h-full overflow-auto relative">
-        <div className="border border-yellow-400 p-4 rounded-lg">
+        <button
+          className="absolute top-4 right-4 bg-transparent border-none text-md cursor-pointer p-1 rounded-full flex items-center justify-center hover:bg-gray-200"
+          onClick={onClose}
+        >
+          <IoMdClose />
+        </button>
+        <div className="border border-yellow-400 p-6 rounded-lg">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
             <h1 className="text-lg sm:text-xl font-bold mb-4 sm:mb-0">
               Process {activeTab === "return" ? "Return" : "Extend"} for Order{" "}
@@ -88,12 +124,38 @@ function ReturnOrderPopup({
                     </button>
                   </div>
                   <div className="flex flex-col space-y-2">
-                    <button className="bg-white text-left hover:bg-yellow-400 text-sm text-gray-700 px-5 py-1 rounded-lg border border-black hover:border-yellow-400">
+                    <button
+                      className={`bg-white text-left text-sm text-gray-700 px-5 py-1 rounded-lg border ${
+                        activeElement === "service"
+                          ? "border-yellow-400 bg-yellow-400"
+                          : "border-black"
+                      } hover:bg-yellow-400 hover:border-yellow-400`}
+                      onClick={handleServiceClick}
+                    >
                       Service
                     </button>
-                    <button className="bg-white hover:bg-yellow-400 text-gray-400 px-5 py-1 text-sm rounded-lg border border-black hover:border-yellow-400">
-                      Warehouse
-                    </button>
+                    <div className="flex flex-col space-y-2">
+                      <select
+                        id="warehouse"
+                        className={`bg-white text-gray-700 text-sm px-2 py-1 rounded-lg border ${
+                          activeElement === 'dropdown' ? 'border-yellow-400 bg-yellow-400' : 'border-black'
+                        } focus:outline-none cursor-pointer`}
+                        value={selectedWarehouse || ''}
+                        onChange={handleDropdownChange}
+                      >
+                        <option value="" disabled>
+                          Select a Warehouse
+                        </option>
+                        {warehouses.map((warehouse, index) => (
+                          <option
+                            key={index}
+                            value={`Warehouse - ${warehouse.warehouse_name}`}
+                          >
+                            {`Warehouse - ${warehouse.warehouse_name}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -126,13 +188,13 @@ function ReturnOrderPopup({
               ></textarea>
 
               <div className="flex justify-between mt-4">
-                <button className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm">
+                <button className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm cursor-pointer">
                   + Add Additional Charges
                 </button>
               </div>
               <div className="flex justify-end mt-4">
                 <button
-                  className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold"
+                  className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold cursor-pointer"
                   onClick={onClose}
                 >
                   Return Booking

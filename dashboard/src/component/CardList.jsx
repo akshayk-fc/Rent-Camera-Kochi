@@ -10,7 +10,6 @@ const CardList = ({ addToast, onRedirectToCameraList, financialData, setFinancia
     const fetchBookingData = async () => {
       try {
         const BookingData = await getBeWithFinancialDetails()
-        console.log("BookingData", BookingData)
         const formattedBookingData = (BookingData || []).map((booking_detail) => ({
 
           id: booking_detail.booking_entry,
@@ -36,7 +35,7 @@ const CardList = ({ addToast, onRedirectToCameraList, financialData, setFinancia
   
 
   return (
-    <div className="grid  grid-cols-1 md:grid-cols-3 lg:grid-cols-4  gap-4 p-4">
+    <div className="grid  grid-cols-1 md:grid-cols-3 lg:grid-cols-4  gap-4 p-4 scroll-smooth">
       {financialData.map((data, index) => (
         <div key={index} className="flex-none">
           <Card

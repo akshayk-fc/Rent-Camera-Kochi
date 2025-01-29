@@ -16,7 +16,7 @@ import {
   getSalesPerson,
   generateOtp,
   validateOtp,
-  extendBooking
+  extendBooking,
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
@@ -33,7 +33,7 @@ function RentalCart({
   forceAvailable,
   financialData,
   exbookingEntryName,
-  salesAvailable
+  salesAvailable,
 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -41,114 +41,17 @@ function RentalCart({
   const [isClearCartModalOpen, setClearCartModalOpen] = useState(false);
   const [isCheckoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [isConfirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
-  const [isExtendBookingOpen, setExtendBookingOpen] = useState(false);
-  const [showSalesDropdown, setShowSalesDropdown] = useState(false);
   const [salesPersons, setSalesPersons] = useState([]);
   const [selectedSalesPerson, setSelectedSalesPerson] = useState("");
   const [enteredOtp, setEnteredOtp] = useState("");
   const [isOtpVerified, setOtpVerified] = useState(false);
   const [isOtpSent, setOtpSent] = useState(false);
+  const [hoveredItemId, setHoveredItemId] = useState({});
 
-  const handleOtpChange = (e) => {
-    setEnteredOtp(e.target.value);
-  };
-
-  const verifyOtp = async () => {
-    if (!selectedCustomer) {
-      addToast("Please select a customer before verifying OTP.", "error");
-      return;
-    }
-    if (!enteredOtp.trim()) {
-      addToast("Please enter the OTP.", "error");
-      return;
-    }
-
-    try {
-      const csrfToken = getCSRFToken();
-      const response = await validateOtp(
-        selectedCustomer,
-        enteredOtp,
-        csrfToken
-      );
-      if (response) {
-        addToast(response.message || "OTP verified successfully.", "success");
-        setOtpVerified(true);
-      }
-    } catch {
-      addToast("Invalid OTP.", "error");
-      setOtpVerified(false);
-    }
-  };
-
-  useEffect(() => {
-    const fetchSalesPersons = async () => {
-      try {
-        const data = await getSalesPerson();
-        setSalesPersons(data.sales_persons || []);
-        setLoading(false);
-      } catch (err) {
-        console.error("Error fetching sales persons:", err);
-        setError("Failed to load sales persons.");
-        setLoading(false);
-      }
-    };
-
-    fetchSalesPersons();
-  }, []);
-
-  const handleSalesPersonSelect = (name) => {
-    setSelectedSalesPerson(name);
-  };
+  // API Functionalities.
 
   const getCSRFToken = () => {
     return window.csrf_token;
-  };
-
-  const clearCart = async () => {
-    if (!selectedCustomer) {
-      addToast("Please select a customer before clearing the cart.", "error");
-      return;
-    }
-
-    setClearCartModalOpen(true);
-  };
-
-  const confirmClearCart = async () => {
-    try {
-      setClearCartModalOpen(false);
-
-      const csrfToken = getCSRFToken();
-      if (!csrfToken) {
-        addToast("CSRF token not found", "error");
-        return;
-      }
-
-      const quotationName = quotationNames[0];
-      if (!quotationName) {
-        addToast("Quotation name not found.", "error");
-        return;
-      }
-
-      const submitResponse = await submitQuotationWithoutBooking(
-        quotationName,
-        csrfToken
-      );
-      if (submitResponse.message?.message) {
-        addToast("Quotation saved successfully", "success");
-        setMainCartItems([]);
-        settotalAmountCart([]);
-      } else {
-        addToast(
-          submitResponse.message?.error || "Failed to submit quotation.",
-          "error"
-        );
-      }
-    } catch (error) {
-      addToast(
-        error.message || "An error occurred while clearing the cart.",
-        "error"
-      );
-    }
   };
 
   const deleteClearCart = async () => {
@@ -173,41 +76,6 @@ function RentalCart({
         "error"
       );
     }
-  };
-
-  const continueToCheckout = async () => {
-    if (!selectedCustomer) {
-      addToast(
-        "Please select a customer before confirming the checkout.",
-        "error"
-      );
-      return;
-    }
-
-    try {
-      const csrfToken = getCSRFToken();
-      const response = await generateOtp(selectedCustomer, csrfToken);
-      if (response.message) {
-        addToast("OTP sent successfully", "success");
-        setOtpSent(true);
-      }
-    } catch (error) {
-      addToast(
-        error.message || "An error occurred while generating OTP.",
-        "error"
-      );
-    }
-  };
-
-  const confirmToCheckout = async () => {
-    if (!selectedCustomer) {
-      addToast(
-        "Please select a customer before confirming the checkout.",
-        "error"
-      );
-      return;
-    }
-    setConfirmCheckoutOpen(true);
   };
 
   const proceedCheckout = async () => {
@@ -256,6 +124,52 @@ function RentalCart({
     }
   };
 
+  const confirmClearCart = async () => {
+    try {
+      setClearCartModalOpen(false);
+
+      const csrfToken = getCSRFToken();
+      if (!csrfToken) {
+        addToast("CSRF token not found", "error");
+        return;
+      }
+
+      const quotationName = quotationNames[0];
+      if (!quotationName) {
+        addToast("Quotation name not found.", "error");
+        return;
+      }
+
+      const submitResponse = await submitQuotationWithoutBooking(
+        quotationName,
+        csrfToken
+      );
+      if (submitResponse.message?.message) {
+        addToast("Quotation saved successfully", "success");
+        setMainCartItems([]);
+        settotalAmountCart([]);
+      } else {
+        addToast(
+          submitResponse.message?.error || "Failed to submit quotation.",
+          "error"
+        );
+      }
+    } catch (error) {
+      addToast(
+        error.message || "An error occurred while clearing the cart.",
+        "error"
+      );
+    }
+  };
+
+  const clearCart = async () => {
+    if (!selectedCustomer) {
+      addToast("Please select a customer before clearing the cart.", "error");
+      return;
+    }
+
+    setClearCartModalOpen(true);
+  };
 
   const confirmCheckout = async () => {
     try {
@@ -265,24 +179,23 @@ function RentalCart({
         addToast("Quotation name not found.", "error");
         return;
       }
-  
+
       if (salesAvailable) {
-        // Extend booking flow
         const bookingEntryName = exbookingEntryName;
         if (!bookingEntryName) {
           addToast("Missing required data for extending the booking.", "error");
           return;
         }
-  
+
         try {
           setConfirmCheckoutOpen(false);
-          
+
           const extendResponse = await extendBooking(
             quotationName,
             bookingEntryName,
             csrfToken
           );
-  
+
           if (extendResponse) {
             addToast("Booking extended successfully", "success");
           }
@@ -295,7 +208,6 @@ function RentalCart({
           } else {
             addToast("Sales order name not found in the response.", "error");
           }
-
         } catch (error) {
           addToast(
             error.message || "An error occurred while extending the booking.",
@@ -303,28 +215,27 @@ function RentalCart({
           );
         }
       } else {
-        // Create sales order flow
         if (!selectedSalesPerson) {
           addToast("Please select a delivery boy.", "error");
           return;
         }
-  
+
         try {
           setConfirmCheckoutOpen(false);
-  
+
           const submitResponse = await CreateSaleOrder(
             quotationName,
             selectedSalesPerson,
             csrfToken
           );
-  
+
           if (submitResponse.message?.message) {
             addToast(
               "Sales Order and Booking Entry created successfully",
               "success"
             );
             setMainCartItems([]);
-  
+
             const salesOrderName = submitResponse.message.sales_order_name;
             if (salesOrderName) {
               const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
@@ -346,9 +257,90 @@ function RentalCart({
       addToast("An unexpected error occurred.", "error");
     }
   };
-  
 
-  const [hoveredItemId, setHoveredItemId] = useState({});
+  const confirmToCheckout = async () => {
+    if (!selectedCustomer) {
+      addToast(
+        "Please select a customer before confirming the checkout.",
+        "error"
+      );
+      return;
+    }
+    setConfirmCheckoutOpen(true);
+  };
+
+  useEffect(() => {
+    const fetchSalesPersons = async () => {
+      try {
+        const data = await getSalesPerson();
+        setSalesPersons(data.sales_persons || []);
+        setLoading(false);
+      } catch (err) {
+        console.error("Error fetching sales persons:", err);
+        setError("Failed to load sales persons.");
+        setLoading(false);
+      }
+    };
+
+    fetchSalesPersons();
+  }, []);
+
+  const continueToCheckout = async () => {
+    if (!selectedCustomer) {
+      addToast(
+        "Please select a customer before confirming the checkout.",
+        "error"
+      );
+      return;
+    }
+
+    try {
+      const csrfToken = getCSRFToken();
+      const response = await generateOtp(selectedCustomer, csrfToken);
+      if (response.message) {
+        addToast("OTP sent successfully", "success");
+        setOtpSent(true);
+      }
+    } catch (error) {
+      addToast(
+        error.message || "An error occurred while generating OTP.",
+        "error"
+      );
+    }
+  };
+
+  const verifyOtp = async () => {
+    if (!selectedCustomer) {
+      addToast("Please select a customer before verifying OTP.", "error");
+      return;
+    }
+    if (!enteredOtp.trim()) {
+      addToast("Please enter the OTP.", "error");
+      return;
+    }
+
+    try {
+      const csrfToken = getCSRFToken();
+      const response = await validateOtp(
+        selectedCustomer,
+        enteredOtp,
+        csrfToken
+      );
+      if (response) {
+        addToast(response.message || "OTP verified successfully.", "success");
+        setOtpVerified(true);
+      }
+    } catch {
+      addToast("Invalid OTP.", "error");
+      setOtpVerified(false);
+    }
+  };
+
+  const handleOtpChange = (e) => {
+    setEnteredOtp(e.target.value);
+  };
+
+  // Other functionalities.
 
   const handleMouseEnter = (itemId) => {
     setHoveredItemId(itemId);
@@ -357,7 +349,6 @@ function RentalCart({
   const handleMouseLeave = () => {
     setHoveredItemId(null);
   };
-
 
   return (
     <div className="max-w-full mx-auto relative w-full px-4 sm:px-0">
@@ -568,13 +559,13 @@ function RentalCart({
             type="text"
             className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white text-sm"
             placeholder="Tax"
-            value={`Tax: ${
-              totalAmountCart?.length
-                ? totalAmountCart.reduce((acc, item) => item.tax || 0, 0)
-                : 0
-              // ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
-              // : 0
-            }`}
+            // value={`Tax: ${
+            //   totalAmountCart?.length
+            //     ? totalAmountCart.reduce((acc, item) => item.tax || 0, 0)
+            //     : 0
+            //   // ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
+            //   // : 0
+            // }`}
           />
         </div>
 

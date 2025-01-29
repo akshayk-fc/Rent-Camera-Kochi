@@ -11,7 +11,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
 import { renderTimeViewClock } from "@mui/x-date-pickers/timeViewRenderers";
 import dayjs from "dayjs";
-// import "@mui/x-date-pickers/themes/material-ui.css";
+import { VITE_PUBLIC_ADD_CUSTOMER_URL } from "../../../../constants.js";
 
 const SideNav = ({
   onTabChange,
@@ -97,7 +97,7 @@ const SideNav = ({
   }, []);
 
   const filteredCustomers = customers.filter((customer) =>
-    customer.customer_name.toLowerCase().includes(searchTerm.toLowerCase())
+    customer.customer_id.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleSelectCustomer = (customerName) => {
@@ -123,7 +123,11 @@ const SideNav = ({
     setIsCategoryDropdownOpen(false);
   };
 
-  console.log("returnDate value is", returnDate);
+
+  const addCustomer = () => {
+    const redirectUrl = `${VITE_PUBLIC_ADD_CUSTOMER_URL}`;
+    window.location.href = redirectUrl;
+  };
 
   return (
     <div>
@@ -187,10 +191,10 @@ const SideNav = ({
                             key={customer.customer_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
-                              handleSelectCustomer(customer.customer_name)
+                              handleSelectCustomer(customer.customer_id)
                             }
                           >
-                            {customer.customer_name}
+                            {customer.customer_id}
                           </li>
                         ))}
                         {filteredCustomers.length === 0 && (
@@ -202,7 +206,10 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
-                <button className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] rounded-md">
+                <button 
+                className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] rounded-md"
+                onClick={addCustomer}
+                >
                   + Add New Customer
                 </button>
               </div>
