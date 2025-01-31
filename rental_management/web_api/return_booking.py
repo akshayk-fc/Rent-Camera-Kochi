@@ -3,48 +3,10 @@ from frappe import _
 from frappe.utils import nowdate
 from frappe.model.mapper import get_mapped_doc
 
+
+#function to create sales invoice only if additional charges applied
 @frappe.whitelist(allow_guest=True)
-def update_customer_status(customer_name, black_list=None, yellow_list=None, remarks=None):
-    if black_list and yellow_list:
-        frappe.throw(_("A customer cannot be both blacklisted and yellow-listed. Choose one."))
-
-    customer = frappe.get_doc("Customer", customer_name)
-
-    customer.custom_black_list = 1 if black_list else 0
-    customer.custom_yellow_list = 1 if yellow_list else 0
-    customer.custom_remarks = remarks if remarks else ""
-    customer.save(ignore_permissions=True)
-
-    return {
-        "status": "success",
-        "message": f"Customer {customer_name} updated successfully.",
-        "data": {
-            "black_list": customer.custom_black_list,
-            "yellow_list": customer.custom_yellow_list,
-            "remarks": customer.custom_remarks,
-        }
-    }
-
-# @frappe.whitelist()
-# def get_items_by_group():
-#     items = frappe.get_all('Item', filters={'item_group': 'Services'}, fields=['item_name'])
-#     return items
-
-@frappe.whitelist()
-def get_items_by_group():
-    items = frappe.get_all(
-        'Item', 
-        filters={
-            'item_group': 'Services',
-            'item_name': ['!=', 'Rental Services']
-        }, 
-        fields=['item_name']
-    )
-    return items
-
-
-@frappe.whitelist(allow_guest=True)
-def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None, item_warehouses = None):
+def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None, item_warehouses = None, black_list=None, yellow_list=None, remarks=None):
     try:
         if not frappe.db.exists("Booking Entry", booking_entry_id):
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
@@ -53,10 +15,12 @@ def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None,
         if not booking_entry.sales_order:
             return {"error": f"No linked Sales Order found for Booking Entry '{booking_entry_id}'."}
 
+        customer = update_customer_status(booking_entry_id, black_list, yellow_list, remarks)
+
         stock_response = create_stock_entry_on_return(booking_entry_id, item_warehouses=None)
         
         if not additional_charges:
-            return stock_response
+            return stock_response, customer
 
         sales_order = frappe.get_doc("Sales Order", booking_entry.sales_order)
         sales_invoice = get_mapped_doc("Sales Order", sales_order.name, {
@@ -109,7 +73,7 @@ def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None,
         # sales_invoice.submit()
 
         return {
-            "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'..\n{stock_response['message']}",
+            "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'.\n{stock_response['message']}.\n {customer['message']}",
             "sales_invoice_name": sales_invoice.name,
             "total_amount": total_amount
         }
@@ -119,6 +83,7 @@ def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None,
         return {"error": f"An error occurred: {str(e)}"}
 
 
+#function to update stock movement
 def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
     if not booking_entry_id or not frappe.db.exists('Booking Entry',booking_entry_id):  
         frappe.throw("Booking Entry not Found")
@@ -175,7 +140,7 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         }
 
 
-
+#function to filter warehouses
 @frappe.whitelist(allow_guest=True)
 def get_filtered_warehouses():
     warehouses = frappe.get_all(
@@ -184,3 +149,45 @@ def get_filtered_warehouses():
         fields=["warehouse_name"]
     )
     return warehouses
+
+#function to update customer blacklist or yellowlist
+def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, remarks=None):
+    if black_list and yellow_list:
+        frappe.throw(_("A customer cannot be both blacklisted and yellow-listed. Choose one."))
+    if not frappe.db.exists("Booking Entry", booking_entry_id):
+        return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
+
+    customer_name = frappe.db.get_value("Booking Entry", booking_entry_id, "customer")
+
+    if not customer_name:
+        return {"error": f"Booking Entry '{booking_entry_id}' does not have a linked customer."}
+    frappe.db.set_value("Customer", customer_name, {
+        "custom_black_list": 1 if black_list else 0,
+        "custom_yellow_list": 1 if yellow_list else 0,
+        "custom_remarks": remarks or ""
+    })
+    frappe.db.commit() 
+
+    return {
+        "status": "success",
+        "message": f"Customer '{customer_name}' updated successfully.",
+        "data": {
+            "black_list": black_list if black_list else 0,
+            "yellow_list": yellow_list if yellow_list else 0,
+            "remarks": remarks or "",
+        }
+    }
+
+
+#function to show additional charges
+@frappe.whitelist()
+def get_items_by_group():
+    items = frappe.get_all(
+        'Item', 
+        filters={
+            'item_group': 'Services',
+            'item_name': ['!=', 'Rental Services']
+        }, 
+        fields=['item_name']
+    )
+    return items
