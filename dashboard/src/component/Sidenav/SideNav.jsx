@@ -416,7 +416,7 @@ const SideNav = ({
                 </div>
               )}
 
-              <div className="mb-2">
+              {/* <div className="mb-2">
                 <label htmlFor="discountAmount" className="block text-gray-700">
                   DISCOUNT AMOUNT
                 </label>
@@ -441,7 +441,7 @@ const SideNav = ({
                   placeholder="0"
                   className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
                 />
-              </div>
+              </div> */}
 
               <div className="mb-2">
                 <input
@@ -452,9 +452,9 @@ const SideNav = ({
                 />
               </div>
 
-              <button className="mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500">
+              {/* <button className="mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500">
                 Apply Discount
-              </button>
+              </button> */}
             </div>
           )}
 

@@ -17,10 +17,13 @@ import {
   generateOtp,
   validateOtp,
   extendBooking,
+  updateAdditionalDiscount,
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
 import { VITE_PUBLIC_REDIRECT_URL } from "../../../../constants.js";
+
+
 
 function RentalCart({
   mainCartItems,
@@ -47,7 +50,12 @@ function RentalCart({
   const [isOtpVerified, setOtpVerified] = useState(false);
   const [isOtpSent, setOtpSent] = useState(false);
   const [hoveredItemId, setHoveredItemId] = useState({});
-
+  const [additionaDiscountPercentage,setadditionaDiscountPercentage]= useState("")
+  const [additionalDiscountAmount,setadditionalDiscountAmount]=useState("")
+  const [grandTotal, setGrandTotal] = useState(null);
+  const [displayDiscount, setDisplayDiscount] = useState(0);
+  const [isDisabled, setIsDisabled] = useState(false);
+  
   // API Functionalities.
 
   const getCSRFToken = () => {
@@ -57,7 +65,6 @@ function RentalCart({
   const deleteClearCart = async () => {
     try {
       setClearCartModalOpen(false);
-
       const csrfToken = getCSRFToken();
       const deleteResponse = await deleteQuotation(selectedCustomer, csrfToken);
       if (deleteResponse.message?.success) {
@@ -167,8 +174,10 @@ function RentalCart({
       addToast("Please select a customer before clearing the cart.", "error");
       return;
     }
-
+    setIsDisabled(false)
     setClearCartModalOpen(true);
+    setadditionalDiscountAmount("") 
+    setadditionaDiscountPercentage("");
   };
 
   const confirmCheckout = async () => {
@@ -349,7 +358,70 @@ function RentalCart({
   const handleMouseLeave = () => {
     setHoveredItemId(null);
   };
+  
 
+  // const initialTotal = totalAmountCart?.length
+  // ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
+  // : mainCartItems?.length
+  // ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
+  // : 0;
+
+  useEffect(() => {
+    const initialTotal = totalAmountCart?.length
+      ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
+      : mainCartItems?.length
+      ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
+      : 0;
+
+      setDisplayDiscount(initialTotal); // Set the initial total value
+  }, [totalAmountCart, mainCartItems]);
+
+  
+    
+const handleApplyDiscount = async() =>{
+  if(!quotationNames.length){
+    setGrandTotal(response.message.grand_total)
+    addToast("Quotation Name is required to apply discount")
+    return
+  }
+
+  const quotationName = quotationNames[0]
+  const csrfToken = getCSRFToken ();
+  setIsDisabled(true);
+
+try{
+const response = await updateAdditionalDiscount(
+  quotationName,
+  additionaDiscountPercentage,
+  additionalDiscountAmount,
+  csrfToken
+);
+console.log("Discount response:", response);
+const message = response?.message || {};
+      const grandTotal = message?.grand_total;
+
+      if (grandTotal === undefined) {
+        addToast("Grand total not received from the response.", "error");
+        return;
+      }
+
+      console.log("Extracted grand_total:", grandTotal);
+      if (isNaN(grandTotal)) {
+        addToast("Invalid grand total value.", "error");
+      } else {
+        setGrandTotal(grandTotal); 
+        setDisplayDiscount(` ${grandTotal}`)
+        addToast(message?.message || "Discount applied successfully.", "success");
+      }
+
+    } catch (error) {
+      addToast(error.message || "An error occurred while applying discount.", "error");
+    } 
+  
+  };
+  
+
+  
   return (
     <div className="max-w-full mx-auto relative w-full px-4 sm:px-0">
       <div className="flex items-center justify-center mb-2">
@@ -383,7 +455,9 @@ function RentalCart({
             {mainCartItems.map((item, index) => (
               <li
                 key={index}
-                className="flex flex-col items-center w-full border-b pb-2 last:border-none"
+                className="flex flex-col items-center w-full border-b p // ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
+            //   // : 0
+            // }`}b-2 last:border-none"
               >
                 <div className="flex items-center p-0 border border-[#F5C725] rounded-md mb-1 w-full h-[70px] shadow-md">
                   <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
@@ -487,20 +561,40 @@ function RentalCart({
           </ul>
         )}
       </div>
-
       <div className="mt-4 border border-yellow-500 p-4 rounded-xl">
         <div className="grid grid-cols-1 gap-2">
+        <h5 className="text-black text-sm md:text-base">Discount Amount</h5>
+        <input
+            type="text"
+            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
+              isDisabled ? "opacity-50 cursor-not-allowed" : ""
+            }`}
+            placeholder="0.00"
+            value={additionalDiscountAmount}
+            onChange={(e)=>setadditionalDiscountAmount(e.target.value)}
+          />
+         <h5 className="text-black text-sm md:text-base">Discount Percentage</h5>
+        <input
+            type="text"
+            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
+              isDisabled ? "opacity-50 cursor-not-allowed" : ""
+            }`}
+            placeholder="0.00"
+            value={additionaDiscountPercentage}
+            onChange={(e)=>setadditionaDiscountPercentage(e.target.value)}
+          />
+
+           <button  onClick={handleApplyDiscount} className={`mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500 ${
+            isDisabled ? "opacity-50 cursor-not-allowed" : ""
+          }`}
+          disabled={isDisabled}>
+                Apply Discount
+              </button>
           <input
             type="text"
             className="bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm"
             placeholder="Total"
-            value={`Total: Rs ${
-              totalAmountCart?.length
-                ? totalAmountCart.reduce((acc, item) => item.total || 0, 0)
-                : mainCartItems?.length
-                ? mainCartItems.reduce((acc, item) => item.total || 0, 0)
-                : 0
-            }`}
+            value={`Total: Rs ${displayDiscount}`}
             readOnly
           />
 

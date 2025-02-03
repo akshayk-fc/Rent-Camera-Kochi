@@ -11,6 +11,7 @@ import {
   VITE_PUBLIC_EXTEND_BOOKING,
   VITE_PUBLIC_FINANCIAL_BOOKING_DATA,
   VITE_PUBLIC_RETURN_BOOKING,
+  VITE_PUBLIC_ADDITONAL_DISCOUNT,
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -554,5 +555,36 @@ export const validateOtp = async (customer, enteredOtp, csrfToken) => {
   } catch (error) {
     console.error("Error validating OTP:", error);
     throw new Error(error.response?.data?.message || "Failed to validate OTP");
+  }
+};
+
+
+export const updateAdditionalDiscount = async (quotationName, additionalDiscountPercentage, additionalDiscountAmount, csrfToken) => {
+  const data = {
+    quotation_name: quotationName,
+    additional_discount_percentage: additionalDiscountPercentage,
+    additional_discount_amount: additionalDiscountAmount,
+  };
+
+  try {
+    const response = await axios.post(
+      VITE_PUBLIC_ADDITONAL_DISCOUNT, // Use the imported endpoint here
+      data,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken, // Pass CSRF token if required
+        },
+      }
+    );
+
+    if (response.status === 200) {
+      return response.data; // Return the API response data (e.g., updated grand total)
+    } else {
+      throw new Error(response.data.message || "Error applying discount.");
+    }
+  } catch (error) {
+    console.error("Error applying discount:", error);
+    throw error;
   }
 };
