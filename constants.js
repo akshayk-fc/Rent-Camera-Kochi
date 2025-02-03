@@ -13,6 +13,8 @@
 // export const VITE_PUBLIC_CANCEL_BOOKING = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.cancel_booking`;
 // export const VITE_PUBLIC_EXTEND_BOOKING = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.extend_booking`;
 // export const VITE_PUBLIC_RETURN_BOOKING = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.return_booking`;
+// export const VITE_PUBLIC_ADDITONAL_DISCOUNT = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.ad_discount.update_additional_discount`;
+
 
 const VITE_PUBLIC_PORT=3000
 export const VITE_PUBLIC_ITEM_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`
@@ -28,3 +30,4 @@ export const VITE_PUBLIC_FINANCIAL_BOOKING_DATA = `https://erp.rentcamerakochi.c
 export const VITE_PUBLIC_CANCEL_BOOKING = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.cancel_booking`;
 export const VITE_PUBLIC_EXTEND_BOOKING = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.extend_booking`;
 export const VITE_PUBLIC_RETURN_BOOKING = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.return_booking`;
+export const VITE_PUBLIC_ADDITONAL_DISCOUNT = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.ad_discount.update_additional_discount`;
