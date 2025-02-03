@@ -55,6 +55,8 @@ function RentalCart({
   const [grandTotal, setGrandTotal] = useState(null);
   const [displayDiscount, setDisplayDiscount] = useState(0);
   const [isDisabled, setIsDisabled] = useState(false);
+  const [isAddDiscount,setAddDiscount]=useState(false);
+  const [isAddPercentage,setAddPercentage]=useState(false);
   
   // API Functionalities.
 
@@ -174,7 +176,7 @@ function RentalCart({
       addToast("Please select a customer before clearing the cart.", "error");
       return;
     }
-    setIsDisabled(false)
+    setIsDisabled(true)
     setClearCartModalOpen(true);
     setadditionalDiscountAmount("") 
     setadditionaDiscountPercentage("");
@@ -564,25 +566,61 @@ const message = response?.message || {};
       <div className="mt-4 border border-yellow-500 p-4 rounded-xl">
         <div className="grid grid-cols-1 gap-2">
         <h5 className="text-black text-sm md:text-base">Discount Amount</h5>
-        <input
+        {/* <input
             type="text"
             className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-              isDisabled ? "opacity-50 cursor-not-allowed" : ""
+              isDisabled.isAddDiscount ? "opacity-50 cursor-not-allowed" : ""
             }`}
             placeholder="0.00"
             value={additionalDiscountAmount}
+            disabled = {isAddDiscount}
+            onFocus={()=>setAddPercentage(true)}
+            onBlur={()=>setAddPercentage(false)}
             onChange={(e)=>setadditionalDiscountAmount(e.target.value)}
           />
          <h5 className="text-black text-sm md:text-base">Discount Percentage</h5>
         <input
             type="text"
             className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-              isDisabled ? "opacity-50 cursor-not-allowed" : ""
+              isDisabled,isAddPercentage ? "opacity-50 cursor-not-allowed" : ""
             }`}
             placeholder="0.00"
             value={additionaDiscountPercentage}
+            disabled = {isAddPercentage}
+            onFocus={()=>setAddDiscount(true)}
+            onBlur={()=>setAddDiscount(false)}
             onChange={(e)=>setadditionaDiscountPercentage(e.target.value)}
-          />
+          /> */}
+
+
+          <input
+          type="text"
+          className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
+            isDisabled || isAddDiscount ? "opacity-50 cursor-not-allowed" : ""
+          }`}
+          placeholder="0.00"
+          value={additionalDiscountAmount}
+          disabled={isAddDiscount || isDisabled}
+          onFocus={() => setAddPercentage(true)}
+          onBlur={() => setAddPercentage(false)}
+          onChange={(e) => setadditionalDiscountAmount(e.target.value)}
+        />
+
+      <h5 className="text-black text-sm md:text-base">Discount Percentage</h5>
+
+      <input
+        type="text"
+        className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
+          isDisabled||isAddPercentage ? "opacity-50 cursor-not-allowed" : ""
+        }`}
+        placeholder="0.00"
+        value={additionaDiscountPercentage}
+        disabled={isAddPercentage || isDisabled}
+        onFocus={() => setAddDiscount(true)}
+        onBlur={() => setAddDiscount(false)}
+        onChange={(e) => setadditionaDiscountPercentage(e.target.value)}
+      />
+
 
            <button  onClick={handleApplyDiscount} className={`mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500 ${
             isDisabled ? "opacity-50 cursor-not-allowed" : ""
