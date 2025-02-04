@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   getBrands,
   getCustomerLists,
@@ -45,6 +45,7 @@ const SideNav = ({
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [brandSearchTerm, setBrandSearchTerm] = useState("");
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
+  const dropdownRef = useRef(null);
 
   const handleDateChange = (type, date) => {
     onDateChange(type, date);
@@ -68,8 +69,10 @@ const SideNav = ({
       try {
         const response = await getCustomerLists();
         const formattedData = response.map((customer_data) => ({
+          unique_index: customer_data.index_number,
           customer_id: customer_data.name,
           customer_name: customer_data.customer_name,
+          customer_phone: customer_data.mobile_no,
         }));
         setCustomers(formattedData);
       } catch (error) {
@@ -96,8 +99,13 @@ const SideNav = ({
     fetchCategories();
   }, []);
 
-  const filteredCustomers = customers.filter((customer) =>
-    customer.customer_id.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredCustomers = customers.filter(
+    (customer) =>
+      customer.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.customer_phone
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      customer.unique_index.includes(searchTerm)
   );
 
   const handleSelectCustomer = (customerName) => {
@@ -123,17 +131,36 @@ const SideNav = ({
     setIsCategoryDropdownOpen(false);
   };
 
-
   const addCustomer = () => {
     const redirectUrl = `${VITE_PUBLIC_ADD_CUSTOMER_URL}`;
     window.location.href = redirectUrl;
   };
 
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+        setIsBrandDropdownOpen(false);
+        setIsCategoryDropdownOpen(false)
+      }
+    };
+
+    if (isDropdownOpen || isBrandDropdownOpen || isCategoryDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isDropdownOpen, isBrandDropdownOpen, isCategoryDropdownOpen]);
+
   return (
     <div>
       <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <div className="px-5 py-1 max-full  border-r border-gray-300 text-sm">
-          {/* Tab buttons */}
+        <div
+          className="px-5 py-1 max-full  border-r border-gray-300 text-sm"
+          ref={dropdownRef}
+        >
           <div className="flex flex-wrap mb-4 gap-1">
             <button
               className={`flex-1 px-1 py-1 cursor-pointer border border-black rounded-lg text-center transition-colors duration-300 ${
@@ -188,13 +215,16 @@ const SideNav = ({
                       <ul className="max-h-40 overflow-y-auto">
                         {filteredCustomers.map((customer) => (
                           <li
-                            key={customer.customer_id}
+                            key={customer.customer_name}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
-                              handleSelectCustomer(customer.customer_id)
+                              handleSelectCustomer(
+                                `${customer.unique_index} - ${customer.customer_id}`
+                              )
                             }
                           >
-                            {customer.customer_id}
+                            {customer.unique_index} - {customer.customer_name} (
+                            {customer.customer_phone || "Not available"})
                           </li>
                         ))}
                         {filteredCustomers.length === 0 && (
@@ -206,9 +236,9 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
-                <button 
-                className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] rounded-md"
-                onClick={addCustomer}
+                <button
+                  className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] hover:border-[#F5C725] rounded-md"
+                  onClick={addCustomer}
                 >
                   + Add New Customer
                 </button>
@@ -443,14 +473,14 @@ const SideNav = ({
                 />
               </div> */}
 
-              <div className="mb-2">
+              {/* <div className="mb-2">
                 <input
                   type="text"
                   id="specialdiscounts"
                   placeholder="Special Discounts"
                   className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
                 />
-              </div>
+              </div> */}
 
               {/* <button className="mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500">
                 Apply Discount
