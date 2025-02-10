@@ -79,7 +79,11 @@ def get_booking_entries_with_financial_details():
                filters={"parent": booking_entry},
                fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity", "amount"]
            )
-
+           
+           for item in rental_items:
+                item_doc = frappe.get_doc("Item", item["item_name"])
+                item["brand"] = item_doc.brand if hasattr(item_doc, "brand") else "No Brand"
+            
 
            booking_data[booking_entry] = {
                'booking_entry': booking_entry,
