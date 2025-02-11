@@ -22,6 +22,7 @@ def update_booking_entry_status(doc, method):
 
 
 def create_stock_entry_on_sales_invoice_submit(doc, method):
+
     if not doc.custom_rental_items or doc.custom_is_extended:  
         return
     if not frappe.db.exists('Warehouse',{'custom_is_customer_warehouse':1}):
@@ -35,6 +36,8 @@ def create_stock_entry_on_sales_invoice_submit(doc, method):
 
     rental_item_wrh = frappe.db.get_all('Sales Invoice Item',
                     {'parent':doc.name,'item_code':'Rental Services'},['warehouse'],pluck='warehouse')
+    
+    
     if rental_item_wrh :
         item_warehouse = rental_item_wrh[0]
         stock_entry = frappe.new_doc('Stock Entry')
@@ -44,21 +47,21 @@ def create_stock_entry_on_sales_invoice_submit(doc, method):
         stock_entry.to_warehouse = customer_warehouse
         
         for rental_item in doc.custom_rental_items:
-            stock_entry.append('items', {
-                'item_code': rental_item.get("rental_item_id"),  
-                'qty': rental_item.get("quantity"), 
-                'uom': 'Nos',  
-                'basic_rate': rental_item.get("price"),  
-                'amount': rental_item.get("amount") ,
-                's_warehouse': item_warehouse,
-                't_warehouse': customer_warehouse,
-                'allow_zero_valuation_rate': 1
-            })
+            item=frappe.get_doc('Item',{'name':rental_item.get("rental_item_id")})
+            if item.is_stock_item:
+                stock_entry.append('items', {
+                    'item_code': rental_item.get("rental_item_id"),  
+                    'qty': rental_item.get("quantity"), 
+                    'uom': 'Nos',  
+                    'basic_rate': rental_item.get("price"),  
+                    'amount': rental_item.get("amount") ,
+                    's_warehouse': item_warehouse,
+                    't_warehouse': customer_warehouse,
+                    'allow_zero_valuation_rate': 1,
+                })
 
         stock_entry.insert()
         stock_entry.submit()
         frappe.db.commit()
 
 
-
- 
