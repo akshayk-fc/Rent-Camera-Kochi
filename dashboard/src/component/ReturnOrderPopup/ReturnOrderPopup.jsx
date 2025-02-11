@@ -21,38 +21,21 @@ function ReturnOrderPopup({
   const [activeTab, setActiveTab] = useState("return");
   const [showAdditionalCharge, setShowAdditionalCharge] = useState(false);
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
-  const [warehouses, setWarehouses] = useState([]);
-  const [selectedWarehouse, setSelectedWarehouse] = useState(null);
-  const [activeElement, setActiveElement] = useState("dropdown");
   const [serviceItem, setServiceItem] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
+  const [acceptedItems, setAcceptedItems] = useState({});
+  const [selectedWarehouses, setSelectedWarehouses] = useState({});
+
+  console.log("selectedWarehouses", selectedWarehouses);
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
   const handleCloseExtendModal = () => setExtendModalOpen(false);
-
-  const handleServiceClick = () => {
-    setActiveElement("service");
-  };
-
-  const handleDropdownChange = (e) => {
-    setSelectedWarehouse(e.target.value);
-    setActiveElement("dropdown");
-  };
 
   useEffect(() => {
     const fetchWarehouses = async () => {
       try {
         const data = await getWarehouseList();
         setWarehouses(data);
-
-        const defaultWarehouse = data.find(
-          (wh) => wh.warehouse_name === "Stores"
-        );
-        if (defaultWarehouse) {
-          setSelectedWarehouse(
-            `Warehouse - ${defaultWarehouse.warehouse_name}`
-          );
-          setActiveElement("dropdown");
-        }
       } catch (error) {
         console.error("Error fetching warehouses:", error);
       }
@@ -62,7 +45,6 @@ function ReturnOrderPopup({
       try {
         const data = await getServiceItem();
         setServiceItem(data);
-        
       } catch (error) {
         console.error("Error fetching service:", error);
       }
@@ -72,6 +54,33 @@ function ReturnOrderPopup({
     fetchServiceItem();
   }, []);
 
+  const handleAccept = (index) => {
+    setAcceptedItems((prev) => {
+      const updatedItems = { ...prev };
+      if (updatedItems[index]) {
+        delete updatedItems[index]; // Undo accept
+        setSelectedWarehouses((prev) => {
+          const updatedWarehouses = { ...prev };
+          delete updatedWarehouses[index];
+          return updatedWarehouses;
+        });
+      } else {
+        updatedItems[index] = true; // Mark as accepted
+        setSelectedWarehouses((prev) => ({
+          ...prev,
+          [index]: "Stores",
+        }));
+      }
+      return updatedItems;
+    });
+  };
+
+  const handleWarehouseChange = (index, value) => {
+    setSelectedWarehouses((prev) => ({
+      ...prev,
+      [index]: value,
+    }));
+  };
 
   if (!show) return null;
 
@@ -119,60 +128,53 @@ function ReturnOrderPopup({
               <div className="bg-yellow-400 text-black px-4 py-2 rounded-t-md mb-4 mt-5 w-full">
                 Items
               </div>
+              <div className="flex flex-col sm:space-y-2">
+                {rentalItems.map((item, index) => (
+                  <div
+                    key={index}
+                    className="flex flex-col sm:flex-row sm:space-x-4 items-center"
+                  >
+                    <div className="flex-1">
+                      <InventoryItem name={item.item_name} />
+                    </div>
 
-              <div className="flex flex-col sm:flex-row sm:space-x-4">
-                <div className="flex-1">
-                  {rentalItems.map((item, index) => (
-                    <InventoryItem key={index} name={item.item_name} />
-                  ))}
-                </div>
+                    <div className="flex space-x-4 mt-2 sm:mt-0">
+                      <button
+                        className={`px-3 py-1 text-sm rounded-lg border ${
+                          acceptedItems[index]
+                            ? "bg-green-500 text-white"
+                            : "border-black text-gray-700"
+                        }`}
+                        onClick={() => handleAccept(index)}
+                      >
+                        {acceptedItems[index] ? "Accepted" : "Accept"}
+                      </button>
 
-                <div className="flex space-x-4 mt-4 sm:mt-0">
-                  {/* <div className="flex flex-col space-y-2">
-                    <button className="text-gray-700 px-3 py-1 text-sm rounded-lg border border-black text-left">
-                      Accept
-                    </button>
-                    <button className="text-gray-700 px-3 py-1 text-sm rounded-lg border border-black text-left">
-                      Accept
-                    </button>
-                  </div> */}
-                  <div className="flex flex-col space-y-2">
-                    <button
-                      className={`bg-white text-left text-sm text-gray-700 px-5 py-1 rounded-lg border ${
-                        activeElement === "service"
-                          ? "border-yellow-400 bg-yellow-400"
-                          : "border-black"
-                      } hover:bg-yellow-400 hover:border-yellow-400`}
-                      onClick={handleServiceClick}
-                    >
-                      Service
-                    </button>
-                    <div className="flex flex-col space-y-2">
                       <select
-                        id="warehouse"
-                        className={`bg-white text-gray-700 text-sm px-2 py-1 rounded-lg border ${
-                          activeElement === "dropdown"
-                            ? "border-yellow-400 bg-yellow-400"
-                            : "border-black"
+                        id={`warehouse-${index}`}
+                        className={`text-gray-700 text-sm px-2 py-1 rounded-lg border ${
+                          acceptedItems[index]
+                            ? "bg-yellow-300"
+                            : "bg-white border-black"
                         } focus:outline-none cursor-pointer`}
-                        value={selectedWarehouse || ""}
-                        onChange={handleDropdownChange}
+                        value={selectedWarehouses[index] || ""}
+                        onChange={(e) =>
+                          handleWarehouseChange(index, e.target.value)
+                        }
+                        disabled={!acceptedItems[index]}
                       >
                         <option value="" disabled>
                           Select a Warehouse
                         </option>
-                        {warehouses.map((warehouse, index) => (
-                          <option
-                            key={index}
-                            value={`Warehouse - ${warehouse.warehouse_name}`}
-                          >
+                        {warehouses.map((warehouse, wIndex) => (
+                          <option key={wIndex} value={warehouse.warehouse_name}>
                             {`Warehouse - ${warehouse.warehouse_name}`}
                           </option>
                         ))}
                       </select>
                     </div>
                   </div>
-                </div>
+                ))}
               </div>
 
               <div className="flex flex-col space-y-4 mt-4">

@@ -1,17 +1,26 @@
 import frappe
 
 @frappe.whitelist(allow_guest=True)
-def search(name):
-   
-
-    item=frappe.db.sql(
+def search(name, price_list=None):
+    items = frappe.db.sql(
         """
-        SELECT item_name,brand
-        FROM `tabItem`
-        WHERE item_name LIKE %s OR item_code LIKE %s
+        SELECT 
+            i.name AS item_id,
+            i.item_name,
+            i.description AS item_description,
+            i.image AS item_image,
+            i.brand AS brand_name,
+            b.barcode,
+            p.price_list_rate AS price,
+            p.price_list AS price_list_name
+        FROM tabItem i
+        LEFT JOIN `tabItem Barcode` b ON b.parent = i.name
+        LEFT JOIN `tabItem Price` p ON p.item_code = i.item_code AND p.price_list = %s
+        WHERE i.item_name LIKE %s OR i.brand LIKE %s OR b.barcode LIKE %s
         """,
-        (f"{name}%", f"{name}%"),
+        (price_list, f"{name}%", f"{name}%", f"{name}%"),
         as_dict=True
     )
-    frappe.local.response['the items are']=item
+
+    return items
 

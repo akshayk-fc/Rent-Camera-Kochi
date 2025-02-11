@@ -12,6 +12,9 @@ import {
   VITE_PUBLIC_FINANCIAL_BOOKING_DATA,
   VITE_PUBLIC_RETURN_BOOKING,
   VITE_PUBLIC_ADDITONAL_DISCOUNT,
+  VITE_PUBLIC_SINGLE_CART,
+  VITE_PUBLIC_SEARCH_ITEM
+  // VITE_PUBLIC_CUSTOMER_FILTER_IN_BE,
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -33,23 +36,26 @@ export const getCameraList = async (params) => {
 
 export const getServiceItem = async () => {
   try {
-    const response = await axios.get(`${VITE_PUBLIC_RETURN_BOOKING}.get_items_by_group`)
+    const response = await axios.get(
+      `${VITE_PUBLIC_RETURN_BOOKING}.get_items_by_group`
+    );
 
     if (response.data && response.data.message) {
       return response.data.message;
     }
-    
+
     throw new Error("Invalid API response");
   } catch (error) {
     console.error("Error fetching service items:", error);
     throw error;
   }
-}
-
+};
 
 export const getWarehouseList = async () => {
   try {
-    const response = await axios.get(`${VITE_PUBLIC_RETURN_BOOKING}.get_filtered_warehouses`);
+    const response = await axios.get(
+      `${VITE_PUBLIC_RETURN_BOOKING}.get_filtered_warehouses`
+    );
 
     if (response.data && response.data.message) {
       return response.data.message;
@@ -58,8 +64,25 @@ export const getWarehouseList = async () => {
   } catch (error) {
     console.error("Error fetching warehouse data:", error);
     throw error;
-  };
-}
+  }
+};
+
+export const searchItems = async (query, priceList) => {
+  try {
+    const response = await axios.get(`${VITE_PUBLIC_SEARCH_ITEM}.search`, {
+      params: { name: query, price_list: priceList },
+    });
+
+    if (response.data && response.data.message) {
+      return response.data.message;
+    }
+    throw new Error("Invalid API response");
+  } catch (error) {
+    console.error("Error fetching search results:", error);
+    throw error;
+  }
+};
+
 
 export const getItemAvailability = async (startDatetime, endDatetime) => {
   try {
@@ -114,7 +137,6 @@ export const getReservedBookingEntryData = async (
 export const getBeWithFinancialDetails = async () => {
   try {
     const response = await axios.get(
-      // "http://127.0.0.1:8001/api/method/rental_management.web_api.be_with_financial_details.get_booking_entries_with_financial_details"
       `${VITE_PUBLIC_FINANCIAL_BOOKING_DATA}.get_booking_entries_with_financial_details`
     );
     return response.data.message;
@@ -123,6 +145,19 @@ export const getBeWithFinancialDetails = async () => {
     throw error;
   }
 };
+
+// export const getFilteredBeByCustomer = async (customerName) => {
+//   try {
+//     const response = await axios.get(
+//       `${VITE_PUBLIC_CUSTOMER_FILTER_IN_BE}.get_booking_entries_with_financial_details`,
+//       { customer: customerName }
+//     );
+//     return response.data.message;
+//   } catch (error) {
+//     console.error("Error fetching Financial Details:", error);
+//     throw error;
+//   }
+// };
 
 // API for fetching Categories.
 export const getCategories = async () => {
@@ -334,7 +369,6 @@ export const createQuotation = async (
   }
 };
 
-
 export const extendBooking = async (
   quotationName,
   bookingEntryName,
@@ -396,7 +430,11 @@ export const cancelBookingEntries = async (selectedRows, csrfToken) => {
   }
 };
 
-export const extendBookingAvailability = async (bookingId, newToDate, csrfToken) => {
+export const extendBookingAvailability = async (
+  bookingId,
+  newToDate,
+  csrfToken
+) => {
   try {
     const response = await axios.post(
       `${VITE_PUBLIC_EXTEND_BOOKING}.extend_bookings_availability`,
@@ -415,7 +453,6 @@ export const extendBookingAvailability = async (bookingId, newToDate, csrfToken)
     throw error;
   }
 };
-
 
 export const getCustomerDraftQuotations = async (customerName) => {
   const response = await fetch(
@@ -574,8 +611,12 @@ export const validateOtp = async (customer, enteredOtp, csrfToken) => {
   }
 };
 
-
-export const updateAdditionalDiscount = async (quotationName, additionalDiscountPercentage, additionalDiscountAmount, csrfToken) => {
+export const updateAdditionalDiscount = async (
+  quotationName,
+  additionalDiscountPercentage,
+  additionalDiscountAmount,
+  csrfToken
+) => {
   const data = {
     quotation_name: quotationName,
     additional_discount_percentage: additionalDiscountPercentage,
@@ -602,5 +643,40 @@ export const updateAdditionalDiscount = async (quotationName, additionalDiscount
   } catch (error) {
     console.error("Error applying discount:", error);
     throw error;
+  }
+};
+
+export const removeCartItem = async (
+  quotationName,
+  rentalItemId,
+  csrfToken
+) => {
+  try {
+    const response = await axios.get(
+      `${VITE_PUBLIC_SINGLE_CART}?quotation_name=${encodeURIComponent(
+        quotationName
+      )}&rental_item_id=${encodeURIComponent(rentalItemId)}`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+
+    console.log("Response:", response);
+    if (response.data?.message?.status === "success") {
+      return response.data?.message;
+    } else {
+      throw new Error(response.data?.message || "Failed to remove item.");
+    }
+  } catch (error) {
+    console.error("Error removing cart item:", error);
+
+    if (error.response) {
+      throw new Error(error.response.data || "Request failed.");
+    } else {
+      throw new Error(error.message || "Request failed.");
+    }
   }
 };

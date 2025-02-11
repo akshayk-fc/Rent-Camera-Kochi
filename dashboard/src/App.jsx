@@ -13,6 +13,7 @@ import {
   createQuotation,
   getCameraList,
   getItemAvailability,
+  searchItems,
 } from "./services/api.jsx";
 
 function App() {
@@ -48,6 +49,9 @@ function App() {
   const [financialData, setFinancialData] = useState([]);
   const [bookingEntryName, setBookingEntryName] = useState([]);
   const [salesAvailable, setSalesAvailable] = useState(false);
+  const [filterCustomer, setFilterCustomer] = useState("");
+  const [allBookingData, setAllBookingData] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -208,7 +212,7 @@ function App() {
     setSalesAvailable(true);
   };
 
-  const fetchData = async () => {
+  const fetchData = async (searchQuery = "") => {
     setLoading(true);
     try {
       const filters = {};
@@ -216,13 +220,18 @@ function App() {
       if (selectedBrands) filters.brand_id = selectedBrands;
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
 
-      const formattedPickupDate = formatDate(pickupDate);
-      const formattedReturnDate = formatDate(actual_returnDate);
-      const cameraListData = await getCameraList({
-        ...filters,
-        page: currentPage,
-        page_size: pageSize,
-      });
+      let cameraListData = { items: [] };
+
+      if (searchQuery) {
+        const response = await searchItems(searchQuery, selectedPriceList);
+        cameraListData.items = response
+      } else {
+        cameraListData = await getCameraList({
+          ...filters,
+          page: currentPage,
+          page_size: pageSize,
+        });
+      }
 
       const filteredItems = rentalItemsForCameraList.length
         ? cameraListData.items.filter((item) =>
@@ -234,7 +243,9 @@ function App() {
 
       let availabilityMap = {};
 
-      if (!forceAvailable && formattedPickupDate && formattedReturnDate) {
+      if (!forceAvailable && pickupDate && actual_returnDate) {
+        const formattedPickupDate = formatDate(pickupDate);
+        const formattedReturnDate = formatDate(actual_returnDate);
         const availabilityData = await getItemAvailability(
           formattedPickupDate,
           formattedReturnDate
@@ -246,17 +257,17 @@ function App() {
       }
 
       const formattedData = filteredItems.map((item) => ({
-        id: item.item_id,
-        brand: item.brand_name,
-        name: item.item_name,
+        id: item.item_id || item.name,
+        brand: item.brand_name || item.brand,
+        name: item.item_name || item.name,
         status:
-          formattedPickupDate && formattedReturnDate
+          pickupDate && actual_returnDate
             ? availabilityMap[item.item_name] || "Available"
             : "Available",
         price: item.price || 0,
-        price_list: item.price_list_name,
-        image: item.item_image,
-        description: item.item_description,
+        price_list: item.price_list_name || "N/A",
+        image: item.item_image || "", 
+        description: item.item_description || "No description available",
       }));
 
       setCameras(formattedData);
@@ -286,6 +297,17 @@ function App() {
     pickupDate,
     actual_returnDate,
   ]);
+
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter") {
+      fetchData(searchQuery);
+    }
+  };
+  
+  // Handle search when button is clicked
+  const handleSearchClick = () => {
+    fetchData(searchQuery);
+  };
 
   const closeModal = () => {
     setIsCartOpen(false);
@@ -364,6 +386,9 @@ function App() {
     setSelectedCategory("");
     setSelectedBrands("");
     setQuantities(0);
+    setFilterCustomer(null);
+    setFilterCustomer("");
+    setFinancialData(allBookingData);
   };
 
   return (
@@ -371,7 +396,13 @@ function App() {
       <FrappeProvider>
         <div className="App grid gap-2 grid-rows-[auto,1fr] min-h-screen font-barlow">
           <div className="w-full mb-2">
-            <Header onButtonClick={toggleComponentSidenav} />
+            <Header 
+            onButtonClick={toggleComponentSidenav}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery} 
+            handleKeyDown={handleKeyDown}
+            handleSearchClick={handleSearchClick}
+             />
           </div>
 
           <div className="grid w-full relative grid-cols-12 gap-2">
@@ -400,6 +431,10 @@ function App() {
                   isDropdownOpen={isDropdownOpen}
                   setIsDropdownOpen={setIsDropdownOpen}
                   forceAvailable={forceAvailable}
+                  filterCustomer={filterCustomer}
+                  setFilterCustomer={setFilterCustomer}
+                  allBookingData={allBookingData}
+                  setFinancialData={setFinancialData}
                 />
               )}
             </div>
@@ -449,6 +484,10 @@ function App() {
                   onRedirectToCameraList={handleRedirectToCameraList}
                   financialData={financialData}
                   setFinancialData={setFinancialData}
+                  setAllBookingData={setAllBookingData}
+                  allBookingData={allBookingData}
+                  setFilterCustomer={setFilterCustomer}
+                  setIsDropdownOpen={setIsDropdownOpen}
                 />
               )}
             </div>

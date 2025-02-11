@@ -33,6 +33,11 @@ const SideNav = ({
   isDropdownOpen,
   setIsDropdownOpen,
   forceAvailable,
+  filterCustomer,
+  setFilterCustomer,
+  allBookingData,
+  setFinancialData,
+  
 }) => {
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
@@ -113,6 +118,20 @@ const SideNav = ({
     setIsDropdownOpen(false);
   };
 
+  const handleFilterCustomer = (customerName) => {
+    setFilterCustomer(customerName);
+    setIsDropdownOpen(false);
+  
+    if (customerName) {
+      const filteredData = allBookingData.filter(
+        (entry) => entry.customer_data === customerName
+      );
+      setFinancialData(filteredData);
+    } else {
+      setFinancialData(allBookingData);
+    }
+  };
+
   const filteredBrands = brands.filter((brand) =>
     brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
   );
@@ -154,11 +173,13 @@ const SideNav = ({
     };
   }, [isDropdownOpen, isBrandDropdownOpen, isCategoryDropdownOpen]);
 
+
   return (
     <div>
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <div
-          className="px-5 py-1 max-full  border-r border-gray-300 text-sm"
+          className="pl-5 pr-3 py-1 max-full text-sm"
+          // pl-5 pr-3 py-1 max-full  border-r border-gray-300 text-sm
           ref={dropdownRef}
         >
           <div className="flex flex-wrap mb-4 gap-1">
@@ -215,11 +236,11 @@ const SideNav = ({
                       <ul className="max-h-40 overflow-y-auto">
                         {filteredCustomers.map((customer) => (
                           <li
-                            key={customer.customer_name}
+                            key={customer.customer_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
                               handleSelectCustomer(
-                                `${customer.unique_index} - ${customer.customer_id}`
+                                customer.customer_name
                               )
                             }
                           >
@@ -244,7 +265,6 @@ const SideNav = ({
                 </button>
               </div>
               <button
-                onClick={onClearFilter}
                 className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
               >
                 Clear Filters
@@ -258,7 +278,7 @@ const SideNav = ({
                   PICKUP
                 </label>
                 <DateTimePicker
-                  value={dayjs(pickupDate)}
+                  value={pickupDate ? dayjs(pickupDate): null}
                   onChange={(date) => handleDateChange("pickup", date)}
                   readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
@@ -292,7 +312,7 @@ const SideNav = ({
                   RETURN
                 </label>
                 <DateTimePicker
-                  value={dayjs(returnDate)}
+                  value={returnDate ? dayjs(returnDate): null}
                   onChange={(date) => handleDateChange("return", date)}
                   readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
@@ -326,7 +346,7 @@ const SideNav = ({
                   ACTUAL RETURN
                 </label>
                 <DateTimePicker
-                  value={dayjs(actualReturnDate)}
+                  value={actualReturnDate ? dayjs(actualReturnDate): null}
                   onChange={(date) => handleDateChange("actual_return", date)}
                   readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
@@ -494,16 +514,56 @@ const SideNav = ({
                 <label htmlFor="customer" className="block text-gray-700 mt-4">
                   RENTAL RETURN PROCESS
                 </label>
-                <button className="bg-[#4B5150] p-2 h-8 rounded-md w-full flex items-center justify-between">
-                  <span className="text-white">Filter by Customer</span>
-                  <PiCaretUpDownLight fill="bg-[#F5C725]" />
-                </button>
+                <div className="relative">
+                  <div
+                    className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between"
+                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  >
+                    {filterCustomer || "Filter by Customer"}
+                    <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                  </div>
+                  {isDropdownOpen && !forceAvailable && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search for a customer..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredCustomers.map((customer) => (
+                          <li
+                            key={customer.customer_id}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() =>
+                              handleFilterCustomer(
+                                customer.customer_name
+                              )
+                            }
+                          >
+                            {customer.unique_index} - {customer.customer_name} (
+                            {customer.customer_phone || "Not available"})
+                          </li>
+                        ))}
+                        {filteredCustomers.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No customers found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
                 <button className="bg-[#4B5150] p-2 h-8 mt-2 rounded-md w-full flex items-center justify-between">
-                  <span className="text-white">Filter by Model</span>
+                  <span className="text-white">Filter by Brand</span>
                   <PiCaretUpDownLight fill="bg-[#F5C725]" />
                 </button>
               </div>
-              <button className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500">
+              <button 
+              onClick={onClearFilter}
+              className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
+              >
                 Clear Filters
               </button>
               <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">

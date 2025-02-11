@@ -235,9 +235,8 @@ const CameraList = ({
       };
     });
 
-    const filteredItems = validatedItems.filter(Boolean); // Remove invalid items
+    const filteredItems = validatedItems.filter(Boolean);
 
-    // Add all items to the cart
     setMainCartItems((prevItems) => {
       const updatedCart = [...prevItems];
 
@@ -248,11 +247,9 @@ const CameraList = ({
         );
 
         if (existingItem) {
-          // Update existing item
           existingItem.quantity += item.quantity;
           existingItem.amount += item.amount;
         } else {
-          // Add new item
           updatedCart.push(item);
         }
       });
@@ -260,7 +257,6 @@ const CameraList = ({
       return updatedCart;
     });
 
-    // Create quotation for all items
     createQuotationHandler(filteredItems);
     setHideAddToCartButton(true);
 
@@ -472,11 +468,10 @@ const CameraList = ({
                 </button>
               </div>
             )}
-            
           </div>
 
           <div className="flex items-center justify-end w-full sm:w-auto gap-2 list-view-container mb-4">
-          {forceAvailable && !hideAddToCartButton && (
+            {forceAvailable && !hideAddToCartButton && (
               <button
                 className="px-4 py-1 bg-[#F5C725] text-black text-sm font-bold rounded shadow-md hover:bg-yellow-600 transition-colors"
                 onClick={() => createQuotationForAllCameras(cameras)}
@@ -515,7 +510,7 @@ const CameraList = ({
                   return (
                     <div
                       key={index}
-                      className="w-full max-w-[400px] h-[215px] min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
+                      className="w-full max-w-[400px] min-h-[215px] h-auto min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
                       onClick={() => {
                         if (!forceAvailable) {
                           openModal(camera);
@@ -535,7 +530,7 @@ const CameraList = ({
                       </div>
                       <div className="flex flex-col items-start px-3 mt-[-10px]">
                         <div className="flex items-baseline gap-1.5 mt-[3px] text-[13px] font-[350]">
-                          <div className="h-[23px]">
+                          <div className="h-auto">
                             <strong className="font-bold text-[15px]">
                               {camera.brand}
                             </strong>{" "}
@@ -562,7 +557,7 @@ const CameraList = ({
                       <div className="flex items-center justify-end h-[40px] mt-[-35px]">
                         <div className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2">
                           <span className="text-sm">
-                            Quantity:
+                            {camera.price_list}:
                             <strong className="font-bold text-[15px]">
                               {cameraData.quantity}
                             </strong>
