@@ -170,12 +170,16 @@ doc_events = {
     
     "Sales Invoice":{
         "on_submit":["rental_management.web_api.Updatestatus.update_booking_entry_status",
-                    "rental_management.web_api.Updatestatus.create_stock_entry_on_sales_invoice_submit"]
+                    "rental_management.web_api.Updatestatus.create_stock_entry_on_sales_invoice_submit"],
+        "before_save": "rental_management.rental_management.custom_sales_invoice.fetch_booking_details"
         },
+    "Warehouse": {
+        "validate": "rental_management.web_api.validate.warehouse_validate"
+    }
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
 #     }
- }
+}
 
 # Scheduled Tasks
 # ---------------
@@ -319,7 +323,8 @@ fixtures = [{
             'Customer-custom_yellow_list',
             'Customer-custom_black_list',
             'Sales Invoice-custom_is_extended',
-            'Warehouse-custom_is_customer_warehouse'
+            'Warehouse-custom_is_customer_warehouse',
+            'Warehouse-custom_ecommerce_warehouse'
 
            
         ]]

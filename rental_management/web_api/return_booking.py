@@ -6,7 +6,7 @@ from frappe.model.mapper import get_mapped_doc
 
 #function to create sales invoice only if additional charges applied
 @frappe.whitelist(allow_guest=True)
-def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None, item_warehouses = None, black_list=None, yellow_list=None, remarks=None):
+def rental_return_booking(booking_entry_id, additional_charges=None, item_warehouses= None, black_list=None, yellow_list=None, remarks=None, item_remarks=None):
     try:
         if not frappe.db.exists("Booking Entry", booking_entry_id):
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
@@ -17,10 +17,21 @@ def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None,
 
         customer = update_customer_status(booking_entry_id, black_list, yellow_list, remarks)
 
-        stock_response = create_stock_entry_on_return(booking_entry_id, item_warehouses=None)
+        stock_response = create_stock_entry_on_return(booking_entry_id, item_warehouses)
+        
+        remark_responses = []
+        if item_remarks:
+            for item in item_remarks:
+                if "item_name" in item and "remark" in item:
+                    remark_responses.append(add_remark_to_item(item["item_name"], item["remark"]))
         
         if not additional_charges:
-            return stock_response, customer
+            return {
+                "stock_response": stock_response, 
+                "customer": customer,
+                "remark_responses": remark_responses
+            }
+
 
         sales_order = frappe.get_doc("Sales Order", booking_entry.sales_order)
         sales_invoice = get_mapped_doc("Sales Order", sales_order.name, {
@@ -75,80 +86,81 @@ def create_sales_invoice_from_booking(booking_entry_id, additional_charges=None,
         return {
             "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'.\n{stock_response['message']}.\n {customer['message']}",
             "sales_invoice_name": sales_invoice.name,
-            "total_amount": total_amount
+            "total_amount": total_amount,
+            "remark_responses": remark_responses
         }
 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Create Sales Invoice from Booking Entry Error")
         return {"error": f"An error occurred: {str(e)}"}
 
-
 #function to update stock movement
+@frappe.whitelist(allow_guest=True)
 def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
-    if not booking_entry_id or not frappe.db.exists('Booking Entry',booking_entry_id):  
+    if not booking_entry_id or not frappe.db.exists('Booking Entry', booking_entry_id):  
         frappe.throw("Booking Entry not Found")
         
-        
-    if not frappe.db.exists('Warehouse',{'custom_is_customer_warehouse':1}):
+    if not frappe.db.exists('Warehouse', {'custom_is_customer_warehouse': 1}):
         frappe.throw(
             _("Customer Warehouse must be set before proceeding."),
             title=_("Validation Error"),
             exc=frappe.ValidationError
         )
 
-    customer_warehouse = frappe.db.get_value('Warehouse',{'custom_is_customer_warehouse':1},['name'])
-    doc = frappe.get_doc('Booking Entry',booking_entry_id)
-    rental_item_wrh = frappe.db.get_all('Sales Order Item',
-                {'parent':doc.sales_order,'item_code':'Rental Services'},['warehouse'],pluck='warehouse')
+    customer_warehouse = frappe.db.get_value('Warehouse', {'custom_is_customer_warehouse': 1}, 'name')
+    doc = frappe.get_doc('Booking Entry', booking_entry_id)
 
-    if rental_item_wrh :
-        item_wrh = rental_item_wrh[0]
-        stock_entry = frappe.new_doc('Stock Entry')
-        stock_entry.stock_entry_type = 'Material Transfer'
-        stock_entry.posting_date = nowdate()
-        stock_entry.from_warehouse = customer_warehouse
-        stock_entry.to_warehouse =  item_wrh
-
-        for rental_item in doc.rental_items:
-            if item_warehouses:
-                item_warehouse = next((itwr['warehouse'] for itwr in item_warehouses if itwr['rental_item_id'] == rental_item.get("rental_item_id")),item_wrh)
-            else :
-                item_warehouse = item_wrh
-                
-            stock_entry.append('items', {
-                'item_code': rental_item.get("rental_item_id"),  
-                'qty': rental_item.get("quantity"), 
-                'uom': 'Nos',  
-                'basic_rate': rental_item.get("price"),  
-                'amount': rental_item.get("amount") ,
-                's_warehouse': customer_warehouse,
-                't_warehouse': item_warehouse,
-                'allow_zero_valuation_rate': 1
-            })
-
-        stock_entry.insert()
-        stock_entry.submit()
-        frappe.db.commit()
-
-        return {
-             "message": f"Stock Entry '{stock_entry.name}' created successfully.",
-            "stock_entry":stock_entry.name
-        }
-    else :
-        return {
-            "message": "Failed to create Stock Entry.",
-        }
-
-
-#function to filter warehouses
-@frappe.whitelist(allow_guest=True)
-def get_filtered_warehouses():
-    warehouses = frappe.get_all(
-        "Warehouse",
-        filters={"warehouse_name": ["not like", "Services%"]},
-        fields=["warehouse_name"]
+    # Fetch warehouse associated with Rental Services item in Sales Order
+    rental_item_wrh = frappe.db.get_all(
+        'Sales Order Item',
+        filters={'parent': doc.sales_order, 'item_code': 'Rental Services'},
+        fields=['warehouse'],
+        pluck='warehouse'
     )
-    return warehouses
+
+    if not rental_item_wrh:  # Check if the list is empty
+        return {
+            "message": "No rental item warehouse found. Stock Entry creation failed."
+        }
+
+    item_wrh = rental_item_wrh[0]  # Safe access after checking non-empty list
+
+    # Create Stock Entry
+    stock_entry = frappe.new_doc('Stock Entry')
+    stock_entry.stock_entry_type = 'Material Transfer'
+    stock_entry.posting_date = nowdate()
+    stock_entry.from_warehouse = customer_warehouse
+    stock_entry.to_warehouse = item_wrh
+
+    for rental_item in doc.rental_items:
+        if item_warehouses:
+            item_warehouse = next(
+                (itwr['warehouse'] for itwr in item_warehouses if itwr['rental_item_id'] == rental_item.get("rental_item_id")),
+                item_wrh
+            )
+        else:
+            item_warehouse = item_wrh
+
+        stock_entry.append('items', {
+            'item_code': rental_item.get("rental_item_id"),
+            'qty': rental_item.get("quantity"),
+            'uom': 'Nos',
+            'basic_rate': rental_item.get("price"),
+            'amount': rental_item.get("amount"),
+            's_warehouse': customer_warehouse,
+            't_warehouse': item_warehouse,
+            'allow_zero_valuation_rate': 1
+        })
+
+    stock_entry.insert()
+    stock_entry.submit()
+    frappe.db.commit()
+
+    return {
+        "message": f"Stock Entry '{stock_entry.name}' created successfully.",
+        "stock_entry": stock_entry.name
+    }
+
 
 #function to update customer blacklist or yellowlist
 def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, remarks=None):
@@ -178,7 +190,6 @@ def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, 
         }
     }
 
-
 #function to show additional charges
 @frappe.whitelist()
 def get_items_by_group():
@@ -191,3 +202,17 @@ def get_items_by_group():
         fields=['item_name']
     )
     return items
+
+#function to update item remarks
+def add_remark_to_item(item_name, remark):
+    if not item_name or not remark:
+        return {"success": False, "message": "Item name and remark cannot be empty."}
+    
+    try:
+        item_doc = frappe.get_doc("Item", item_name)
+        item_doc.add_comment("Comment", remark)
+        return {"success": True, "message": "Remark added to item comments successfully."}
+    except frappe.DoesNotExistError:
+        return {"success": False, "message": f"Item {item_name} does not exist."}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
