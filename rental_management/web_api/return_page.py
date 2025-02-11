@@ -12,18 +12,18 @@ from frappe import _
 #     customers = frappe.db.get_all("Customer", fields=["name", "customer_name", "mobile_no"])
 #     return customers
 
-@frappe.whitelist(allow_guest=True)
-def get_booking_entries(customer_name):
-    """Fetch Booking Entry details for the selected customer."""
-    if not frappe.db.exists("DocType", "Booking Entry"):
-        frappe.throw("Booking Entry Doctype does not exist", frappe.DoesNotExistError)
+# @frappe.whitelist(allow_guest=True)
+# def get_booking_entries(customer_name):
+#     """Fetch Booking Entry details for the selected customer."""
+#     if not frappe.db.exists("DocType", "Booking Entry"):
+#         frappe.throw("Booking Entry Doctype does not exist", frappe.DoesNotExistError)
 
-    bookings = frappe.db.get_all(
-        "Booking Entry",  
-        filters={"customer": customer_name},  
-        fields=["name", "total_agreement", "advance_amount", "balance_amount"]
-    )
-    return bookings
+#     bookings = frappe.db.get_all(
+#         "Booking Entry",  
+#         filters={"customer": customer_name},  
+#         fields=["name", "total_agreement", "advance_amount", "balance_amount"]
+#     )
+#     return bookings
 
 
 # @frappe.whitelist()

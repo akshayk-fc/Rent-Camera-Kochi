@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { GoImage } from "react-icons/go";
 import { IoIosArrowDown, IoIosArrowUp, IoMdPerson } from "react-icons/io";
-import { MdLocalPhone } from "react-icons/md";
+import { MdLocalPhone, MdDelete } from "react-icons/md";
+import { TiDelete } from "react-icons/ti";
 import {
   PiCaretUpDownLight,
   PiCaretDownBold,
@@ -18,12 +19,11 @@ import {
   validateOtp,
   extendBooking,
   updateAdditionalDiscount,
+  removeCartItem,
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
 import { VITE_PUBLIC_REDIRECT_URL } from "../../../../constants.js";
-
-
 
 function RentalCart({
   mainCartItems,
@@ -50,14 +50,15 @@ function RentalCart({
   const [isOtpVerified, setOtpVerified] = useState(false);
   const [isOtpSent, setOtpSent] = useState(false);
   const [hoveredItemId, setHoveredItemId] = useState({});
-  const [additionaDiscountPercentage,setadditionaDiscountPercentage]= useState("")
-  const [additionalDiscountAmount,setadditionalDiscountAmount]=useState("")
+  const [additionaDiscountPercentage, setadditionaDiscountPercentage] =
+    useState("");
+  const [additionalDiscountAmount, setadditionalDiscountAmount] = useState("");
   const [grandTotal, setGrandTotal] = useState(null);
   const [displayDiscount, setDisplayDiscount] = useState(0);
   const [isDisabled, setIsDisabled] = useState(false);
-  const [isAddDiscount,setAddDiscount]=useState(false);
-  const [isAddPercentage,setAddPercentage]=useState(false);
-  
+  const [isAddDiscount, setAddDiscount] = useState(false);
+  const [isAddPercentage, setAddPercentage] = useState(false);
+
   // API Functionalities.
 
   const getCSRFToken = () => {
@@ -176,9 +177,9 @@ function RentalCart({
       addToast("Please select a customer before clearing the cart.", "error");
       return;
     }
-    setIsDisabled(true)
+    setIsDisabled(true);
     setClearCartModalOpen(true);
-    setadditionalDiscountAmount("") 
+    setadditionalDiscountAmount("");
     setadditionaDiscountPercentage("");
   };
 
@@ -351,6 +352,50 @@ function RentalCart({
     setEnteredOtp(e.target.value);
   };
 
+  const handleDelete = async (item) => {
+    try {
+      const csrfToken = getCSRFToken();
+      if (!csrfToken) {
+        throw new Error("CSRF token is missing");
+      }
+
+      const rentalItemId = item.id;
+      const quotationName = quotationNames[0];
+
+      console.log(quotationName)
+
+
+      if (!quotationName || !rentalItemId) {
+        console.log("Missing required data.");
+        return;
+      }
+      console.log("Sending request:", { quotationName, rentalItemId });
+      const { data, status } = await removeCartItem(
+        quotationName,
+        rentalItemId,
+        csrfToken
+      );
+
+      if (status === "success" || 200) {
+        console.log(data?.message || "Item removed successfully.");
+        addToast("Item removed successfully.", "success");
+        setMainCartItems((prevItems) =>
+          prevItems.filter((cartItem) => cartItem.id !== rentalItemId)
+        );
+      } else {
+        console.warn(
+          "Failed to remove item:",
+          data?.message || "Unknown error"
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Error removing item:",
+        error?.response?.data || error.message
+      );
+    }
+  };
+
   // Other functionalities.
 
   const handleMouseEnter = (itemId) => {
@@ -360,7 +405,6 @@ function RentalCart({
   const handleMouseLeave = () => {
     setHoveredItemId(null);
   };
-  
 
   // const initialTotal = totalAmountCart?.length
   // ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
@@ -375,31 +419,29 @@ function RentalCart({
       ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
       : 0;
 
-      setDisplayDiscount(initialTotal); // Set the initial total value
+    setDisplayDiscount(initialTotal);
   }, [totalAmountCart, mainCartItems]);
 
-  
-    
-const handleApplyDiscount = async() =>{
-  if(!quotationNames.length){
-    setGrandTotal(response.message.grand_total)
-    addToast("Quotation Name is required to apply discount")
-    return
-  }
+  const handleApplyDiscount = async () => {
+    if (!quotationNames.length) {
+      setGrandTotal(response.message.grand_total);
+      addToast("Quotation Name is required to apply discount");
+      return;
+    }
 
-  const quotationName = quotationNames[0]
-  const csrfToken = getCSRFToken ();
-  setIsDisabled(true);
+    const quotationName = quotationNames[0];
+    const csrfToken = getCSRFToken();
+    setIsDisabled(true);
 
-try{
-const response = await updateAdditionalDiscount(
-  quotationName,
-  additionaDiscountPercentage,
-  additionalDiscountAmount,
-  csrfToken
-);
-console.log("Discount response:", response);
-const message = response?.message || {};
+    try {
+      const response = await updateAdditionalDiscount(
+        quotationName,
+        additionaDiscountPercentage,
+        additionalDiscountAmount,
+        csrfToken
+      );
+      console.log("Discount response:", response);
+      const message = response?.message || {};
       const grandTotal = message?.grand_total;
 
       if (grandTotal === undefined) {
@@ -411,41 +453,44 @@ const message = response?.message || {};
       if (isNaN(grandTotal)) {
         addToast("Invalid grand total value.", "error");
       } else {
-        setGrandTotal(grandTotal); 
-        setDisplayDiscount(` ${grandTotal}`)
-        addToast(message?.message || "Discount applied successfully.", "success");
+        setGrandTotal(grandTotal);
+        setDisplayDiscount(` ${grandTotal}`);
+        addToast(
+          message?.message || "Discount applied successfully.",
+          "success"
+        );
       }
-
     } catch (error) {
-      addToast(error.message || "An error occurred while applying discount.", "error");
-    } 
-  
+      addToast(
+        error.message || "An error occurred while applying discount.",
+        "error"
+      );
+    }
   };
-  
 
-  
   return (
-    <div className="max-w-full mx-auto relative w-full px-4 sm:px-0">
-      <div className="flex items-center justify-center mb-2">
-        <div className="flex items-center justify-center gap-2 w-full">
-          <div className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2">
-            <LuShoppingCart className="w-[20%] h-[5%] text-gray-700" />
-            <span>In Cart</span>
+    <div className="max-w-full mx-auto relative w-full px-2">
+      <div className="flex items-center justify-center mb-3 px-2">
+        <div className="flex items-center w-full gap-4">
+          <div className="flex items-center gap-2 w-full">
+            <LuShoppingCart className="text-gray-700 w-6 h-6" />
+            <span className="text-gray-900 font-bold text-xl">In Cart</span>
           </div>
+
           {mainCartItems.length > 0 && (
-            <div
+            <button
               onClick={clearCart}
-              className="border border-black rounded-xl w-full font-bold sm:w-[80%] md:w-[70%] lg:w-[40%] flex items-center justify-center gap-2 p-2 cursor-pointer"
+              className="bg-[#4B5150] text-white p-1.5 rounded-md shadow-md hover:bg-gray-800 transition-all duration-300"
             >
-              <div className="text-gray-700">Clear Cart</div>
-            </div>
+              <MdDelete className="w-6 h-6" />
+            </button>
           )}
         </div>
       </div>
 
       <div
         className={`flex-grow overflow-y-auto scrollbar-thin scrollbar-track-yellow-500 ${
-          mainCartItems.length === 0 ? "h-[150px]" : "h-[300px]"
+          mainCartItems.length === 0 ? "h-[150px]" : "h-[250px]"
         } border border-gray-300 rounded-md`}
       >
         {mainCartItems.length === 0 ? (
@@ -478,6 +523,16 @@ const message = response?.message || {};
                         <p>
                           Amount: <strong>Rs {item.amount}</strong>
                         </p>
+                        <button
+                          onClick={() => handleDelete(item)}
+                          className="absolute 
+                            -translate-y-5 
+                            right-7 md:right-4 lg:right-4 
+                            text-red-500 
+                            text-lg md:text-xl lg:text-2xl"
+                        >
+                          <TiDelete />
+                        </button>
                       </div>
                       {item.bundleItems &&
                         Array.isArray(item.bundleItems) &&
@@ -521,7 +576,7 @@ const message = response?.message || {};
                       {item.bundleItems.map((bundleItem, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full min-w-[370px]"
+                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full"
                         >
                           <div className="bg-[#F5C725] flex items-center justify-center w-[80px] h-[35px] rounded-sm mr-2.5">
                             <i>
@@ -544,7 +599,7 @@ const message = response?.message || {};
                       {item.subitems.map((bundleItem, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full min-w-[340px]"
+                          className="flex items-center justify-between border border-[#F5C725] rounded-md mb-0.5 h-auto w-full min-w-[300px]"
                         >
                           <div className="bg-[#F5C725] flex items-center justify-center w-[80px] h-[35px] rounded-sm mr-2.5">
                             <i>
@@ -563,10 +618,10 @@ const message = response?.message || {};
           </ul>
         )}
       </div>
-      <div className="mt-4 border border-yellow-500 p-4 rounded-xl">
+      <div className="mt-4 border border-yellow-500 p-4 rounded-md max-h-96 overflow-y-auto">
         <div className="grid grid-cols-1 gap-2">
-        <h5 className="text-black text-sm md:text-base">Discount Amount</h5>
-        {/* <input
+          <h5 className="text-black text-sm md:text-base">Discount Amount</h5>
+          {/* <input
             type="text"
             className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
               isDisabled.isAddDiscount ? "opacity-50 cursor-not-allowed" : ""
@@ -592,42 +647,47 @@ const message = response?.message || {};
             onChange={(e)=>setadditionaDiscountPercentage(e.target.value)}
           /> */}
 
+          <input
+            type="text"
+            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
+              isDisabled || isAddDiscount ? "opacity-50 cursor-not-allowed" : ""
+            }`}
+            placeholder="0.00"
+            value={additionalDiscountAmount}
+            disabled={isAddDiscount || isDisabled}
+            onFocus={() => setAddPercentage(true)}
+            onBlur={() => setAddPercentage(false)}
+            onChange={(e) => setadditionalDiscountAmount(e.target.value)}
+          />
+
+          <h5 className="text-black text-sm md:text-base">
+            Discount Percentage
+          </h5>
 
           <input
-          type="text"
-          className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-            isDisabled || isAddDiscount ? "opacity-50 cursor-not-allowed" : ""
-          }`}
-          placeholder="0.00"
-          value={additionalDiscountAmount}
-          disabled={isAddDiscount || isDisabled}
-          onFocus={() => setAddPercentage(true)}
-          onBlur={() => setAddPercentage(false)}
-          onChange={(e) => setadditionalDiscountAmount(e.target.value)}
-        />
+            type="text"
+            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
+              isDisabled || isAddPercentage
+                ? "opacity-50 cursor-not-allowed"
+                : ""
+            }`}
+            placeholder="0.00"
+            value={additionaDiscountPercentage}
+            disabled={isAddPercentage || isDisabled}
+            onFocus={() => setAddDiscount(true)}
+            onBlur={() => setAddDiscount(false)}
+            onChange={(e) => setadditionaDiscountPercentage(e.target.value)}
+          />
 
-      <h5 className="text-black text-sm md:text-base">Discount Percentage</h5>
-
-      <input
-        type="text"
-        className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-          isDisabled||isAddPercentage ? "opacity-50 cursor-not-allowed" : ""
-        }`}
-        placeholder="0.00"
-        value={additionaDiscountPercentage}
-        disabled={isAddPercentage || isDisabled}
-        onFocus={() => setAddDiscount(true)}
-        onBlur={() => setAddDiscount(false)}
-        onChange={(e) => setadditionaDiscountPercentage(e.target.value)}
-      />
-
-
-           <button  onClick={handleApplyDiscount} className={`mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500 ${
-            isDisabled ? "opacity-50 cursor-not-allowed" : ""
-          }`}
-          disabled={isDisabled}>
-                Apply Discount
-              </button>
+          <button
+            onClick={handleApplyDiscount}
+            className={`mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500 ${
+              isDisabled ? "opacity-50 cursor-not-allowed" : ""
+            }`}
+            disabled={isDisabled}
+          >
+            Apply Discount
+          </button>
           <input
             type="text"
             className="bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm"
@@ -641,8 +701,11 @@ const message = response?.message || {};
             <button
               onClick={() => setShowCustomDropdown(!showCustomDropdown)}
               className="bg-[#4B5150] p-1 h-8 rounded-md w-full flex items-center justify-between"
+              placeholder="Select a delivery boy"
             >
-              <span className="text-white text-sm">{selectedSalesPerson}</span>
+              <span className="text-white text-sm">
+                {selectedSalesPerson || "Select a delivery boy"}
+              </span>
               <PiCaretUpDownLight fill="yellow" />
             </button>
 
@@ -659,7 +722,7 @@ const message = response?.message || {};
                       className="flex items-center justify-between h-14 bg-[#4B5150] rounded-md shadow-lg p-2 cursor-pointer"
                       onClick={() => {
                         setSelectedSalesPerson(person.sales_person_name);
-                        setShowCustomDropdown(false); // Close dropdown after selection
+                        setShowCustomDropdown(false);
                       }}
                     >
                       <IoMdPerson className="bg-white border rounded-xl h-8 w-8" />

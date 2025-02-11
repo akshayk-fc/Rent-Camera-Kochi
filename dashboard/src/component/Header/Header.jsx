@@ -6,7 +6,7 @@ import headerprofile from "../../assets/images/header/header-profile-pic.png";
 import cameralogo from "../../assets/images/header/camera_logo.png";
 // import { HiViewList } from "react-icons/hi";
 
-function Header({ onButtonClick }) {
+function Header({ onButtonClick, searchQuery, setSearchQuery, handleKeyDown, handleSearchClick }) {
   const navItems = {
     // HOME:[],
     SHOP: ["Category 1", "Category 2", "Category 3"],
@@ -20,7 +20,12 @@ function Header({ onButtonClick }) {
   const toggleNavbar = () => setIsNavbarVisible(!isNavbarVisible);
 
   // Non-Dropdown Nav Items
-  const additionalNavItems = ["OUR COLLECTIONS", "SALE", "OUR SERVICES", "CONTACT US"];
+  const additionalNavItems = [
+    "OUR COLLECTIONS",
+    "SALE",
+    "OUR SERVICES",
+    "CONTACT US",
+  ];
 
   return (
     <header className="w-full">
@@ -28,11 +33,7 @@ function Header({ onButtonClick }) {
       <div className="bg-yellow-400 p-2 flex items-center justify-between w-full">
         {/* Logo */}
         <div className="flex items-center">
-          <img
-            src={cameralogo}
-            alt="Logo"
-            className="h-12 w-auto"
-          />
+          <img src={cameralogo} alt="Logo" className="h-12 w-auto" />
         </div>
 
         {/* Search Bar (Visible on medium and larger screens) */}
@@ -41,16 +42,22 @@ function Header({ onButtonClick }) {
             type="text"
             placeholder="Search..."
             className="w-full p-2 border rounded-l-lg text-gray-700"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
           />
-          <div className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full">
+          <div 
+          className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full"
+          onClick={handleSearchClick}
+          >
             <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />
           </div>
         </div>
 
         {/* FAQ and Profile (For larger screens) */}
-        <span className="hidden md:inline text-black font-semibold text-lg">
+        {/* <span className="hidden md:inline text-black font-semibold text-lg">
           FAQ?
-        </span>
+        </span> */}
         <img
           src={headerprofile}
           alt="Profile"
@@ -125,7 +132,6 @@ function Header({ onButtonClick }) {
         </ul>
       </div> */}
 
-      
       {/* {isNavbarVisible && (
         <div className="md:hidden bg-black text-white p-3">
           {Object.keys(navItems).map((item, index) => (
@@ -163,7 +169,6 @@ function Header({ onButtonClick }) {
           </div>
         </div>
       )} */}
-      
     </header>
   );
 }
