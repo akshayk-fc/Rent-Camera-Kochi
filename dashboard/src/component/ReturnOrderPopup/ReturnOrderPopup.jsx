@@ -4,7 +4,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
 import InventoryItem from "./InventoryItem";
 import AvailabilityStatusModal from "../ConfirmationModal/AvailabilityStatusModal";
-import { getWarehouseList } from "../../services/api";
+import { getWarehouseList, getServiceItem } from "../../services/api";
 import { IoMdClose } from "react-icons/io";
 
 function ReturnOrderPopup({
@@ -19,11 +19,12 @@ function ReturnOrderPopup({
   setToDate,
 }) {
   const [activeTab, setActiveTab] = useState("return");
-  const [startDate, setStartDate] = useState(null);
+  const [showAdditionalCharge, setShowAdditionalCharge] = useState(false);
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
   const [warehouses, setWarehouses] = useState([]);
   const [selectedWarehouse, setSelectedWarehouse] = useState(null);
   const [activeElement, setActiveElement] = useState("dropdown");
+  const [serviceItem, setServiceItem] = useState([]);
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
   const handleCloseExtendModal = () => setExtendModalOpen(false);
@@ -34,7 +35,7 @@ function ReturnOrderPopup({
 
   const handleDropdownChange = (e) => {
     setSelectedWarehouse(e.target.value);
-    setActiveElement('dropdown');
+    setActiveElement("dropdown");
   };
 
   useEffect(() => {
@@ -57,8 +58,20 @@ function ReturnOrderPopup({
       }
     };
 
+    const fetchServiceItem = async () => {
+      try {
+        const data = await getServiceItem();
+        setServiceItem(data);
+        
+      } catch (error) {
+        console.error("Error fetching service:", error);
+      }
+    };
+
     fetchWarehouses();
+    fetchServiceItem();
   }, []);
+
 
   if (!show) return null;
 
@@ -115,14 +128,14 @@ function ReturnOrderPopup({
                 </div>
 
                 <div className="flex space-x-4 mt-4 sm:mt-0">
-                  <div className="flex flex-col space-y-2">
+                  {/* <div className="flex flex-col space-y-2">
                     <button className="text-gray-700 px-3 py-1 text-sm rounded-lg border border-black text-left">
                       Accept
                     </button>
                     <button className="text-gray-700 px-3 py-1 text-sm rounded-lg border border-black text-left">
                       Accept
                     </button>
-                  </div>
+                  </div> */}
                   <div className="flex flex-col space-y-2">
                     <button
                       className={`bg-white text-left text-sm text-gray-700 px-5 py-1 rounded-lg border ${
@@ -138,9 +151,11 @@ function ReturnOrderPopup({
                       <select
                         id="warehouse"
                         className={`bg-white text-gray-700 text-sm px-2 py-1 rounded-lg border ${
-                          activeElement === 'dropdown' ? 'border-yellow-400 bg-yellow-400' : 'border-black'
+                          activeElement === "dropdown"
+                            ? "border-yellow-400 bg-yellow-400"
+                            : "border-black"
                         } focus:outline-none cursor-pointer`}
-                        value={selectedWarehouse || ''}
+                        value={selectedWarehouse || ""}
                         onChange={handleDropdownChange}
                       >
                         <option value="" disabled>
@@ -184,14 +199,37 @@ function ReturnOrderPopup({
 
               <textarea
                 placeholder="Add remarks (Optional)"
-                className="w-full border rounded-lg p-2 mt-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-gray-700 text-white"
+                className="w-full border rounded-lg p-2 mt-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#4B5150] text-white"
               ></textarea>
 
               <div className="flex justify-between mt-4">
-                <button className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm cursor-pointer">
+                <button
+                  className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm cursor-pointer"
+                  onClick={() => setShowAdditionalCharge(!showAdditionalCharge)}
+                >
                   + Add Additional Charges
                 </button>
               </div>
+              {showAdditionalCharge && (
+                <div className="mt-2">
+                  <div className="bg-yellow-400 px-3 py-1 text-black text-sm font-semibold rounded-sm flex justify-between">
+                    <span>Items</span>
+                    <span>Amount (INR)</span>
+                  </div>
+                  {serviceItem.map((data, index) => (
+                    <div
+                      key={index}
+                      className="mt-1 bg-[#4B5150] px-3 py-1 text-white text-sm font-semibold rounded-sm flex justify-between"
+                    >
+                      <span>{data.item_name}</span>
+                      {/* <span>Rs: 1500/-</span> */}
+                    </div>
+                  ))}
+                  <button className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500">
+                    + Add Items
+                  </button>
+                </div>
+              )}
               <div className="flex justify-end mt-4">
                 <button
                   className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold cursor-pointer"
@@ -216,7 +254,7 @@ function ReturnOrderPopup({
                   ))}
                 </div>
 
-                <div className="flex space-x-4 mt-4 sm:mt-0">
+                {/* <div className="flex space-x-4 mt-4 sm:mt-0">
                   <div className="flex flex-col space-y-2">
                     <button className="text-gray-700 px-3 py-1 text-sm rounded-lg border border-black text-left">
                       Accept
@@ -233,10 +271,10 @@ function ReturnOrderPopup({
                       Warehouse
                     </button>
                   </div>
-                </div>
+                </div> */}
               </div>
 
-              <div className="relative w-full sm:w-64 mt-10">
+              {/* <div className="relative w-full sm:w-64 mt-10">
                 <DatePicker
                   selected={startDate}
                   onChange={(date) => setStartDate(date)}
@@ -247,7 +285,7 @@ function ReturnOrderPopup({
                 <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                   <FaCalendarMinus className="text-yellow-500" />
                 </div>
-              </div>
+              </div> */}
 
               <div className="flex justify-end mt-4">
                 <button

@@ -19,7 +19,7 @@ const InventoryItem = ({ name }) => {
         {expanded && (
           <div className="mt-2">
             <textarea
-              className="w-full border p-1 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-gray-700 text-sm text-white"
+              className="w-full border p-1 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#4B5150] text-sm text-white"
               placeholder="Remarks (Optional)"
               onClick={handleTextAreaClick}
             />

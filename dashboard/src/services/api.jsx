@@ -31,6 +31,22 @@ export const getCameraList = async (params) => {
   }
 };
 
+export const getServiceItem = async () => {
+  try {
+    const response = await axios.get(`${VITE_PUBLIC_RETURN_BOOKING}.get_items_by_group`)
+
+    if (response.data && response.data.message) {
+      return response.data.message;
+    }
+    
+    throw new Error("Invalid API response");
+  } catch (error) {
+    console.error("Error fetching service items:", error);
+    throw error;
+  }
+}
+
+
 export const getWarehouseList = async () => {
   try {
     const response = await axios.get(`${VITE_PUBLIC_RETURN_BOOKING}.get_filtered_warehouses`);

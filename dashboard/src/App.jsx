@@ -47,7 +47,7 @@ function App() {
   const [forceAvailable, setForceAvailable] = useState(false);
   const [financialData, setFinancialData] = useState([]);
   const [bookingEntryName, setBookingEntryName] = useState([]);
-  const [salesAvailable, setSalesAvailable] = useState(false)
+  const [salesAvailable, setSalesAvailable] = useState(false);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -170,7 +170,6 @@ function App() {
     }
   };
 
-
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
   };
@@ -199,7 +198,7 @@ function App() {
         ? dayjs(toDate).format("MM/DD/YYYY hh:mm A")
         : null;
 
-    setBookingEntryName(bookingEntryId)
+    setBookingEntryName(bookingEntryId);
     setPickupDate(validatedActualToDate);
     setReturnDate(validatedToDate);
     setActual_ReturnDate(validatedToDate);
