@@ -45,7 +45,8 @@ api = [
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-doctype_list_js = {"Customer" : "public/js/customer_list.js"}
+doctype_list_js = {"Customer" : "public/js/customer_list.js",
+                    "Sales Invoice":"public/js/custom_sales_invoice.js"}
 doctype_js = {
     "Quotation": "public/js/quotation.js",
     "Sales Order": "public/js/sales_order.js",
