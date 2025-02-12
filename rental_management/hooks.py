@@ -214,7 +214,7 @@ doc_events = {
 # 	"frappe.desk.doctype.event.event.get_events": "rental_management.event.get_events"
 # }
 override_whitelisted_methods = {
-    "frappe.desk.reportview.delete_items": "rental_management.rental_management.otp.customer_otp.custom_delete_items",
+    "frappe.desk.reportview.delete_items": "rental_management.rental_management.customer_otp.custom_delete_items",
     
 }
 
@@ -324,9 +324,11 @@ fixtures = [{
             'Customer-custom_black_list',
             'Sales Invoice-custom_is_extended',
             'Warehouse-custom_is_customer_warehouse',
-            'Warehouse-custom_ecommerce_warehouse'
+            'Warehouse-custom_ecommerce_warehouse',
+            'Stock Entry-custom_is_return',
+            'Warehouse-custom_ecommerce_warehouse',
+            'Stock Entry-custom_is_return'
 
-           
         ]]
 	]
 },
