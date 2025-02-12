@@ -45,6 +45,7 @@ def create_stock_entry_on_sales_invoice_submit(doc, method):
         stock_entry.posting_date = nowdate()
         stock_entry.from_warehouse = item_warehouse
         stock_entry.to_warehouse = customer_warehouse
+        stock_entry.custom_booking_entry = doc.custom_booking_entry
         
         for rental_item in doc.custom_rental_items:
             item=frappe.get_doc('Item',{'name':rental_item.get("rental_item_id")})

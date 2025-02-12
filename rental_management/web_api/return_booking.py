@@ -131,6 +131,8 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
     stock_entry.posting_date = nowdate()
     stock_entry.from_warehouse = customer_warehouse
     stock_entry.to_warehouse = item_wrh
+    stock_entry.custom_booking_entry = booking_entry_id
+    stock_entry.custom_is_return = 1
 
     for rental_item in doc.rental_items:
         if item_warehouses:
@@ -155,12 +157,25 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
     stock_entry.insert()
     stock_entry.submit()
     frappe.db.commit()
+    
+    if stock_entry:
+        status = update_status(booking_entry_id=booking_entry_id)
 
     return {
         "message": f"Stock Entry '{stock_entry.name}' created successfully.",
-        "stock_entry": stock_entry.name
+        "stock_entry": stock_entry.name,
+        "booking_entry" : f"Booking Entry status updated to {status}.",
     }
 
+#function to filter warehouses
+@frappe.whitelist(allow_guest=True)
+def get_filtered_warehouses():
+    warehouses = frappe.get_all(
+        "Warehouse",
+        filters={"custom_ecommerce_warehouse": 1},
+        fields=["warehouse_name"]
+    )
+    return warehouses
 
 #function to update customer blacklist or yellowlist
 def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, remarks=None):
@@ -216,3 +231,54 @@ def add_remark_to_item(item_name, remark):
         return {"success": False, "message": f"Item {item_name} does not exist."}
     except Exception as e:
         return {"success": False, "message": str(e)}
+
+
+def update_status(booking_entry_id):
+    remaining_items = get_remaining_items(booking_entry_id)
+    if remaining_items:
+        booking_entry = frappe.get_doc('Booking Entry',booking_entry_id)
+        booking_entry.status = 'Partially Returned'
+        return 'Partially Returned'
+    else:
+        booking_entry.status = 'Returned'
+        return 'Returned'
+    
+    
+def get_remaining_items(booking_entry_id):
+    # Fetch issued quantities from Stock Entry where Booking Entry ID is linked
+    issued_items = frappe.db.sql("""
+        SELECT sei.item_code, SUM(sei.qty) AS issued_qty
+        FROM `tabStock Entry Detail` sei
+        JOIN `tabStock Entry` se ON sei.parent = se.name
+        WHERE se.custom_booking_entry = %s AND se.stock_entry_type = 'Material Transfer' AND se.docstatus = 1 AND se.custom_is_return = 0
+        GROUP BY sei.item_code
+    """, (booking_entry_id,), as_dict=True)
+
+    # Fetch returned quantities from return entries
+    returned_items = frappe.db.sql("""
+        SELECT sei.item_code, SUM(sei.qty) AS returned_qty
+        FROM `tabStock Entry Detail` sei
+        JOIN `tabStock Entry` se ON sei.parent = se.name
+        WHERE se.custom_booking_entry = %s AND se.stock_entry_type = 'Material Transfer' AND se.docstatus = 1 AND se.custom_is_return = 1
+        GROUP BY sei.item_code
+    """, (booking_entry_id,), as_dict=True)
+
+    # Convert to dict for easy lookup
+    issued_dict = {item["item_code"]: item["issued_qty"] for item in issued_items}
+    returned_dict = {item["item_code"]: item["returned_qty"] for item in returned_items}
+
+    # Calculate remaining quantity for each item
+    remaining_items = []
+    for item_code, issued_qty in issued_dict.items():
+        returned_qty = returned_dict.get(item_code, 0)
+        remaining_qty = issued_qty - returned_qty
+        print(issued_qty,remaining_qty,remaining_qty)
+        if returned_qty != issued_qty:
+            remaining_items.append({
+                "item_code": item_code,
+                "remaining_qty": remaining_qty
+            })
+    return remaining_items
+
+
+    
