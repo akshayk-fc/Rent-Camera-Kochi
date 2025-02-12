@@ -173,9 +173,10 @@ def get_filtered_warehouses():
     warehouses = frappe.get_all(
         "Warehouse",
         filters={"custom_ecommerce_warehouse": 1},
-        fields=["warehouse_name"]
+        fields=["name"],pluck='name'
     )
-    return warehouses
+    return {"status_code":200,
+            "warehouses":warehouses}
 
 #function to update customer blacklist or yellowlist
 def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, remarks=None):
