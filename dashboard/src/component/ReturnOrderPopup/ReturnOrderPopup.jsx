@@ -21,6 +21,7 @@ function ReturnOrderPopup({
   onRedirectToCameraList,
   toDate,
   setToDate,
+  closeReturnModal
 }) {
   const [activeTab, setActiveTab] = useState("return");
   const [showAdditionalCharge, setShowAdditionalCharge] = useState(false);
@@ -136,7 +137,7 @@ function ReturnOrderPopup({
 
       const itemRemarks = Object.entries(acceptedItems || {}).map(([index]) => ({
         item_name: rentalItems?.[index]?.item_name,
-        remark: "",
+        remark: remarks?.[rentalItems?.[index]?.item_name] || '',
       }));
       
 
@@ -145,7 +146,7 @@ function ReturnOrderPopup({
       const yellowList =
         document.querySelector("#yellowlist-checkbox")?.checked || false;
 
-      const remarks = document.querySelector("#remarks-textarea")?.value || "";
+      const addRemarks = document.querySelector("#remarks-textarea")?.value || "";
 
       console.log(
         "bookingEntryId",
@@ -171,11 +172,12 @@ function ReturnOrderPopup({
         itemWarehouses,
         blackList,
         yellowList,
-        remarks,
+        addRemarks,
         itemRemarks,
         csrfToken
       );
 
+      closeReturnModal()
       console.log("Return Booking Successful:", response);
       addToast("Return Booking Successful!", "success");
     } catch (error) {
@@ -363,7 +365,7 @@ function ReturnOrderPopup({
                         />
                         <span>{data.item_name}</span>
                       </label>
-                      <span>Rs: 1500/-</span>
+                      <span>Rs: {data.item_price}/-</span>
                     </div>
                   ))}
                   <button className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500">

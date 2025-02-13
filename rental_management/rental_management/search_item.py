@@ -15,7 +15,7 @@ def search(name, price_list=None):
             p.price_list AS price_list_name
         FROM tabItem i
         LEFT JOIN `tabItem Barcode` b ON b.parent = i.name
-        LEFT JOIN `tabItem Price` p ON p.item_code = i.item_code AND p.price_list = %s
+        INNER JOIN `tabItem Price` p ON p.item_code = i.item_code AND p.price_list = %s
         WHERE i.item_name LIKE %s OR i.brand LIKE %s OR b.barcode LIKE %s
         """,
         (price_list, f"{name}%", f"{name}%", f"{name}%"),
