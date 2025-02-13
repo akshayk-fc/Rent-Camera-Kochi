@@ -41,7 +41,7 @@ export const getServiceItem = async () => {
     );
 
     if (response.data && response.data.message) {
-      return response.data.message;
+      return response.data.message.data;
     }
 
     throw new Error("Invalid API response");

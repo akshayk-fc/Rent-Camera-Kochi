@@ -207,17 +207,32 @@ def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, 
     }
 
 #function to show additional charges
-@frappe.whitelist()
+#function to show additional charges
+@frappe.whitelist(allow_guest=True)
 def get_items_by_group():
-    items = frappe.get_all(
-        'Item', 
-        filters={
-            'item_group': 'Services',
-            'item_name': ['!=', 'Rental Services']
-        }, 
-        fields=['item_name']
-    )
-    return items
+    try:
+        items = frappe.get_all(
+            'Item', 
+            filters={
+                'item_group': 'Services',
+                'item_name': ['!=', 'Rental Services']
+            }, 
+            fields=['item_name']
+        )
+
+        for item in items:
+            item_price = frappe.db.get_value('Item Price', {'item_code': item['item_name']}, 'price_list_rate')
+            item['item_price'] = item_price
+
+        return {
+            "status": "success",
+            "data": items
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "message": str(e)
+        }
 
 #function to update item remarks
 def add_remark_to_item(item_name, remark):
@@ -282,12 +297,3 @@ def get_remaining_items(booking_entry_id):
     return remaining_items
 
 
-@frappe.whitelist(allow_guest=True)
-def get_filtered_warehouses():
-    warehouses = frappe.get_all(
-        "Warehouse",
-        filters={"custom_ecommerce_warehouse": 1},
-        fields=["name"],pluck='name'
-    )
-    return {"status_code":200,
-            "warehouses":warehouses}

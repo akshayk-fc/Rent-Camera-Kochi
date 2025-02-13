@@ -17,7 +17,11 @@ const Card = ({
   toDate,
   setToDate,
 }) => {
-  const [modalOpen, setModalOpen] = useState(false); 
+  const [modalOpen, setModalOpen] = useState(false);
+  
+  const closeReturnModal = () => {
+    setModalOpen(false);
+  }
 
   return (
     <div className="border border-gray-500 w-full min-h-[251px] max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
@@ -85,6 +89,7 @@ const Card = ({
           onRedirectToCameraList={onRedirectToCameraList}
           toDate={toDate}
           setToDate={setToDate}
+          closeReturnModal={closeReturnModal}
         />
       </div>
     </div>

@@ -266,6 +266,7 @@ const SideNav = ({
                 </button>
               </div>
               <button
+                onClick={onClearFilter}
                 className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
               >
                 Clear Filters
