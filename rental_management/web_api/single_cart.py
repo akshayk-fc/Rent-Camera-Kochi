@@ -1,110 +1,81 @@
-# import frappe
-# @frappe.whitelist(allow_guest=True)
-# def single_cart(quotation_name, rental_item_id):
-#     try:
-#         quotation = frappe.get_doc("Quotation", quotation_name)
-#         if quotation.docstatus != 0:
-#             frappe.throw("Cart clearing can only be done when the quotation is in draft status.")
-#         for item in quotation.get("custom_rental_items", []):
-#             if item.rental_item_id == rental_item_id:
-#                 quotation.remove(item)
-#         quotation.save(ignore_permissions=True)
-#         frappe.db.commit()
-#         return {
-#             "status": "success",
-#             "message": f"Item '{rental_item_id}' removed successfully from Quotation '{quotation_name}'."
-#         }
-#     except frappe.DoesNotExistError:
-#         frappe.throw("Quotation not found.")
-#     except Exception as e:
-#         frappe.throw(f"An error occurred: {str(e)}")
-
-# import frappe
-
-# @frappe.whitelist(allow_guest=True)
-# def single_cart(quotation_name, rental_item_id):
-#     try:
-#         # Debug: Log incoming parameters
-#         frappe.logger().info(f"Received Quotation Name: {quotation_name}, Rental Item ID: {rental_item_id}")
-        
-#         quotation = frappe.get_doc("Quotation", quotation_name)
-
-#         # Ensure doc is in draft
-#         if quotation.docstatus != 0:
-#             frappe.throw("Cart clearing can only be done when the quotation is in draft status.")
-        
-#         item_found = False
-
-#         # Attempt to remove the item
-#         for item in quotation.get("custom_rental_items", []):
-#             if item.rental_item_id == rental_item_id:
-#                 quotation.remove(item)
-#                 item_found = True
-
-#         if not item_found:
-#             frappe.throw(f"Item '{rental_item_id}' not found in Quotation '{quotation_name}'")
-
-#         quotation.save(ignore_permissions=True)
-#         frappe.db.commit()
-
-#         return {
-#             "status": "success",
-#             "message": f"Item '{rental_item_id}' removed successfully from Quotation '{quotation_name}'."
-#         }
-
-#     except frappe.DoesNotExistError:
-#         frappe.throw("Quotation not found.")
-#     except Exception as e:
-#         frappe.throw(f"An error occurred: {str(e)}")
 
 
 
 import frappe
 from frappe import _
 
-
 @frappe.whitelist(allow_guest=True)
-def single_cart(quotation_name=None, rental_item_id=None):
-    if not quotation_name or not rental_item_id:
+def single_cart(customer=None, rental_item_id=None):
+    if not customer or not rental_item_id:
         frappe.throw(_("Missing required arguments"))
+
     try:
-        # Debug: Log incoming parameters
-        frappe.logger().info(f"Received Quotation Name: {quotation_name}, Rental Item ID: {rental_item_id}")
-        
-        # Sanitize rental_item_id to remove any extra parts
+        frappe.logger().info(f"Received Customer: {customer}, Rental Item ID: {rental_item_id}")
+
         rental_item_id = rental_item_id.split('[')[0]
-        
-        quotation = frappe.get_doc("Quotation", quotation_name)
 
-        # Ensure doc is in draft
-        if quotation.docstatus != 0:
-            frappe.throw("Cart clearing can only be done when the quotation is in draft status.")
-        
-        item_found = False
+        # Fetch the latest draft quotation
+        quotation = frappe.get_all(
+            "Quotation",
+            filters={"party_name": customer, "docstatus": 0},
+            fields=["name"],
+            order_by="creation desc",
+            limit_page_length=1
+        )
 
-        # Attempt to remove the item
-        for item in quotation.get("custom_rental_items", []):
-            frappe.logger().info(f"Checking item: {item.rental_item_id}")
+        if not quotation:
+            frappe.throw(f"No draft quotation found for customer '{customer}'.")
+
+        quotation_name = quotation[0]["name"]
+        quotation_doc = frappe.get_doc("Quotation", quotation_name)
+
+        # Find the main item
+        items_to_remove = []
+        main_item_index = None
+
+        rental_items = quotation_doc.get("custom_rental_items", [])
+
+        for i, item in enumerate(rental_items):
             if item.rental_item_id == rental_item_id:
-                quotation.remove(item)
-                item_found = True
+                main_item_index = i
+                items_to_remove.append(item.rental_item_id)
                 break
 
-        if not item_found:
+        if main_item_index is not None:
+            # Remove bundled items (price = 0) following the main item
+            for j in range(main_item_index + 1, len(rental_items)):
+                if rental_items[j].price == 0:
+                    items_to_remove.append(rental_items[j].rental_item_id)
+                else:
+                    break  # Stop when another main item is found (price > 0)
+
+        if not items_to_remove:
             frappe.throw(f"Item '{rental_item_id}' not found in Quotation '{quotation_name}'")
 
-        quotation.save(ignore_permissions=True)
+        # Remove all related items
+        quotation_doc.custom_rental_items = [
+            item for item in rental_items if item.rental_item_id not in items_to_remove
+        ]
+
+        # If no items left, mark the quotation as Open
+        if not quotation_doc.get("custom_rental_items"):
+            quotation_doc.docstatus = 1  # Open status
+
+        quotation_doc.save(ignore_permissions=True)
         frappe.db.commit()
 
         return {
             "status": "success",
-            "message": f"Item '{rental_item_id}' removed successfully from Quotation '{quotation_name}'."
+            "message": f"Item '{rental_item_id}' and related bundle items removed successfully from Quotation '{quotation_name}'."
         }
 
     except frappe.DoesNotExistError:
         frappe.throw("Quotation not found.")
     except Exception as e:
         frappe.throw(f"An error occurred: {str(e)}")
+
+
+
 
 
 
