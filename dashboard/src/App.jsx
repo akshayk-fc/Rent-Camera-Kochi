@@ -402,6 +402,7 @@ function App() {
             setSearchQuery={setSearchQuery} 
             handleKeyDown={handleKeyDown}
             handleSearchClick={handleSearchClick}
+            
              />
           </div>
 

@@ -58,7 +58,7 @@ export const getWarehouseList = async () => {
     );
 
     if (response.data && response.data.message) {
-      return response.data.message;
+      return response.data.message.warehouses;
     }
     throw new Error("Invalid API response");
   } catch (error) {
@@ -680,3 +680,43 @@ export const removeCartItem = async (
     }
   }
 };
+
+export const rentalReturnBooking = async (
+  bookingEntryId,
+  additionalCharges = [],
+  itemWarehouses = [],
+  blackList = false,
+  yellowList = false,
+  remarks = "",
+  itemRemarks = [],
+  csrfToken
+) => {
+  try {
+    const payload = {
+      booking_entry_id: bookingEntryId,
+      additional_charges: additionalCharges,
+      item_warehouses: itemWarehouses,
+      black_list: blackList ? 1 : 0,
+      yellow_list: yellowList ? 1 : 0,
+      remarks: remarks,
+      item_remarks: itemRemarks,
+    };
+
+    const response = await axios.post(
+      `${VITE_PUBLIC_RETURN_BOOKING}.rental_return_booking`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error("Error processing rental return booking:", error.response?.data || error.message);
+    throw error;
+  }
+};
+

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-const InventoryItem = ({ name }) => {
+const InventoryItem = ({ name, remark, onRemarkChange }) => {
   const [expanded, setExpanded] = useState(false);
   const handleTextAreaClick = (e) => {
     e.stopPropagation();
@@ -21,6 +21,8 @@ const InventoryItem = ({ name }) => {
             <textarea
               className="w-full border p-1 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#4B5150] text-sm text-white"
               placeholder="Remarks (Optional)"
+              value={remark}
+              onChange={(e) => onRemarkChange(name, e.target.value)}
               onClick={handleTextAreaClick}
             />
           </div>

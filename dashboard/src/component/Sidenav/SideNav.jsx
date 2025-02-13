@@ -173,6 +173,7 @@ const SideNav = ({
     };
   }, [isDropdownOpen, isBrandDropdownOpen, isCategoryDropdownOpen]);
 
+  
 
   return (
     <div>

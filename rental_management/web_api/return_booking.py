@@ -282,4 +282,12 @@ def get_remaining_items(booking_entry_id):
     return remaining_items
 
 
-    
+@frappe.whitelist(allow_guest=True)
+def get_filtered_warehouses():
+    warehouses = frappe.get_all(
+        "Warehouse",
+        filters={"custom_ecommerce_warehouse": 1},
+        fields=["name"],pluck='name'
+    )
+    return {"status_code":200,
+            "warehouses":warehouses}
