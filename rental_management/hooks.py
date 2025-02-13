@@ -46,7 +46,8 @@ api = [
 
 # include js in doctype views
 doctype_list_js = {"Customer" : "public/js/customer_list.js",
-                    "Sales Invoice":"public/js/custom_sales_invoice.js"}
+                    "Sales Invoice":"public/js/custom_sales_invoice.js",
+                    "Contact":"public/js/phoneno_edit.js"}
 doctype_js = {
     "Quotation": "public/js/quotation.js",
     "Sales Order": "public/js/sales_order.js",
@@ -328,6 +329,8 @@ fixtures = [{
             'Stock Entry-custom_is_return',
             'Warehouse-custom_ecommerce_warehouse',
             'Stock Entry-custom_is_return'
+            
+            
 
         ]]
 	]
@@ -337,7 +340,8 @@ fixtures = [{
     "filters":[
         ["name", "in",[
             'Booking Entry-main-links_order',
-            'Sales Invoice-main-field_order'
+            'Sales Invoice-main-field_order',
+            'Customer-mobile_no-fetch_from'
         ]]
     ]
 
