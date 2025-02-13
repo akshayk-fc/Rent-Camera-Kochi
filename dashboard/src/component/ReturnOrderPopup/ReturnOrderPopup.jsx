@@ -4,7 +4,11 @@ import "react-datepicker/dist/react-datepicker.css";
 import DatePicker from "react-datepicker";
 import InventoryItem from "./InventoryItem";
 import AvailabilityStatusModal from "../ConfirmationModal/AvailabilityStatusModal";
-import { getWarehouseList, getServiceItem } from "../../services/api";
+import {
+  getWarehouseList,
+  getServiceItem,
+  rentalReturnBooking,
+} from "../../services/api";
 import { IoMdClose } from "react-icons/io";
 
 function ReturnOrderPopup({
@@ -25,8 +29,9 @@ function ReturnOrderPopup({
   const [warehouses, setWarehouses] = useState([]);
   const [acceptedItems, setAcceptedItems] = useState({});
   const [selectedWarehouses, setSelectedWarehouses] = useState({});
-
-  console.log("selectedWarehouses", selectedWarehouses);
+  const [selectedItems, setSelectedItems] = useState([]);
+  const [selectAll, setSelectAll] = useState(false);
+  const [remarks, setRemarks] = useState({});
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
   const handleCloseExtendModal = () => setExtendModalOpen(false);
@@ -54,21 +59,51 @@ function ReturnOrderPopup({
     fetchServiceItem();
   }, []);
 
+  const handleCheckboxChange = (itemName) => {
+    setSelectedItems((prevSelected) => {
+      const newSelected = prevSelected.includes(itemName)
+        ? prevSelected.filter((item) => item !== itemName)
+        : [...prevSelected, itemName];
+      setSelectAll(newSelected.length === serviceItem.length);
+      return newSelected;
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedItems([]);
+    } else {
+      setSelectedItems(serviceItem.map((item) => item.item_name));
+    }
+    setSelectAll(!selectAll);
+  };
+
+  const handleRemarkChange = (itemName, remark) => {
+    setRemarks((prevRemarks) => ({
+      ...prevRemarks,
+      [itemName]: remark,
+    }));
+  };
+
+  const getCSRFToken = () => {
+    return window.csrf_token;
+  };
+
   const handleAccept = (index) => {
     setAcceptedItems((prev) => {
       const updatedItems = { ...prev };
       if (updatedItems[index]) {
-        delete updatedItems[index]; // Undo accept
+        delete updatedItems[index];
         setSelectedWarehouses((prev) => {
           const updatedWarehouses = { ...prev };
           delete updatedWarehouses[index];
           return updatedWarehouses;
         });
       } else {
-        updatedItems[index] = true; // Mark as accepted
+        updatedItems[index] = true;
         setSelectedWarehouses((prev) => ({
           ...prev,
-          [index]: "Stores",
+          [index]: "Stores - RAC",
         }));
       }
       return updatedItems;
@@ -80,6 +115,73 @@ function ReturnOrderPopup({
       ...prev,
       [index]: value,
     }));
+  };
+
+  const itemRemarks = Object.entries(acceptedItems || {}).map(([index]) => ({
+    item_name: rentalItems?.[index]?.item_name,
+    remark: document.querySelector("#remarks-textarea")?.value?.[index] || "",
+  }));
+  console.log("itemRemarks", itemRemarks)
+
+  const handleReturnBooking = async () => {
+    try {
+      const bookingEntryId = id;
+      const additionalCharges = selectedItems;
+      const itemWarehouses = Object.entries(selectedWarehouses).map(
+        ([index, warehouse]) => ({
+          rental_item_id: rentalItems[index].item_name,
+          warehouse: warehouse,
+        })
+      );
+
+      const itemRemarks = Object.entries(acceptedItems || {}).map(([index]) => ({
+        item_name: rentalItems?.[index]?.item_name,
+        remark: "",
+      }));
+      
+
+      const blackList =
+        document.querySelector("#blacklist-checkbox")?.checked || false;
+      const yellowList =
+        document.querySelector("#yellowlist-checkbox")?.checked || false;
+
+      const remarks = document.querySelector("#remarks-textarea")?.value || "";
+
+      console.log(
+        "bookingEntryId",
+        bookingEntryId,
+        "additionalCharges",
+        additionalCharges,
+        "itemWarehouses",
+        itemWarehouses,
+        "itemRemarks",
+        itemRemarks,
+        "blackList",
+        blackList,
+        "yellowList",
+        yellowList,
+        "remarks",
+        remarks
+      );
+      const csrfToken = getCSRFToken();
+
+      const response = await rentalReturnBooking(
+        bookingEntryId,
+        additionalCharges,
+        itemWarehouses,
+        blackList,
+        yellowList,
+        remarks,
+        itemRemarks,
+        csrfToken
+      );
+
+      console.log("Return Booking Successful:", response);
+      addToast("Return Booking Successful!", "success");
+    } catch (error) {
+      console.error("Return Booking Failed:", error);
+      addToast("Return Booking Failed!", { appearance: "error" });
+    }
   };
 
   if (!show) return null;
@@ -135,7 +237,11 @@ function ReturnOrderPopup({
                     className="flex flex-col sm:flex-row sm:space-x-4 items-center"
                   >
                     <div className="flex-1">
-                      <InventoryItem name={item.item_name} />
+                      <InventoryItem
+                        name={item.item_name}
+                        remark={remarks[item.item_name] || ""}
+                        onRemarkChange={handleRemarkChange}
+                      />
                     </div>
 
                     <div className="flex space-x-4 mt-2 sm:mt-0">
@@ -148,6 +254,7 @@ function ReturnOrderPopup({
                         onClick={() => handleAccept(index)}
                       >
                         {acceptedItems[index] ? "Accepted" : "Accept"}
+                        {console.log("acceptedItems", acceptedItems[index])}
                       </button>
 
                       <select
@@ -168,7 +275,7 @@ function ReturnOrderPopup({
                         </option>
                         {warehouses.map((warehouse, wIndex) => (
                           <option key={wIndex} value={warehouse.warehouse_name}>
-                            {`Warehouse - ${warehouse.warehouse_name}`}
+                            {warehouse}
                           </option>
                         ))}
                       </select>
@@ -182,6 +289,14 @@ function ReturnOrderPopup({
                   <input
                     type="checkbox"
                     className="form-checkbox accent-[#F5C725]"
+                    id="blacklist-checkbox"
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        document.querySelector(
+                          "#yellowlist-checkbox"
+                        ).checked = false;
+                      }
+                    }}
                   />
                   <span className="ml-2 text-gray-700 text-sm">
                     Black List the Customer
@@ -191,7 +306,14 @@ function ReturnOrderPopup({
                   <input
                     type="checkbox"
                     className="form-checkbox accent-[#F5C725]"
-                    defaultChecked
+                    id="yellowlist-checkbox"
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        document.querySelector(
+                          "#blacklist-checkbox"
+                        ).checked = false;
+                      }
+                    }}
                   />
                   <span className="ml-2 text-gray-700 text-sm">
                     Yellow List the Customer
@@ -201,6 +323,7 @@ function ReturnOrderPopup({
 
               <textarea
                 placeholder="Add remarks (Optional)"
+                id="remarks-textarea"
                 className="w-full border rounded-lg p-2 mt-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#4B5150] text-white"
               ></textarea>
 
@@ -215,7 +338,15 @@ function ReturnOrderPopup({
               {showAdditionalCharge && (
                 <div className="mt-2">
                   <div className="bg-yellow-400 px-3 py-1 text-black text-sm font-semibold rounded-sm flex justify-between">
-                    <span>Items</span>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={selectAll}
+                        onChange={handleSelectAll}
+                        className="mr-2"
+                      />
+                      <span>Items</span>
+                    </label>
                     <span>Amount (INR)</span>
                   </div>
                   {serviceItem.map((data, index) => (
@@ -223,8 +354,16 @@ function ReturnOrderPopup({
                       key={index}
                       className="mt-1 bg-[#4B5150] px-3 py-1 text-white text-sm font-semibold rounded-sm flex justify-between"
                     >
-                      <span>{data.item_name}</span>
-                      {/* <span>Rs: 1500/-</span> */}
+                      <label className="flex items-center">
+                        <input
+                          type="checkbox"
+                          checked={selectedItems.includes(data.item_name)}
+                          onChange={() => handleCheckboxChange(data.item_name)}
+                          className="mr-2"
+                        />
+                        <span>{data.item_name}</span>
+                      </label>
+                      <span>Rs: 1500/-</span>
                     </div>
                   ))}
                   <button className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500">
@@ -235,7 +374,7 @@ function ReturnOrderPopup({
               <div className="flex justify-end mt-4">
                 <button
                   className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold cursor-pointer"
-                  onClick={onClose}
+                  onClick={handleReturnBooking}
                 >
                   Return Booking
                 </button>
@@ -316,3 +455,4 @@ function ReturnOrderPopup({
 }
 
 export default ReturnOrderPopup;
+

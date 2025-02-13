@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { format } from "date-fns";
 import Card from "./Card";
 import { getBeWithFinancialDetails } from "../services/api";
+import ReturnOrderPopup from "./ReturnOrderPopup/ReturnOrderPopup.jsx";
 
 const CardList = ({
   addToast,
@@ -9,6 +10,7 @@ const CardList = ({
   financialData,
   setFinancialData,
   setAllBookingData,
+  getCSRFToken,
   allBookingData,
   setIsDropdownOpen,
   setFilterCustomer,
@@ -79,6 +81,9 @@ const CardList = ({
           No booking entry found.
         </div>
       )}
+    <ReturnOrderPopup 
+      financialData={financialData}
+    />
     </div>
   );
 };

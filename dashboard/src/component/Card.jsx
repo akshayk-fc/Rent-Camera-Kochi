@@ -15,7 +15,7 @@ const Card = ({
   addToast,
   onRedirectToCameraList,
   toDate,
-  setToDate
+  setToDate,
 }) => {
   const [modalOpen, setModalOpen] = useState(false); 
 
@@ -44,7 +44,6 @@ const Card = ({
       </div>
       <div className="flex-grow p-2 font-barlow">
         <p className="font-semibold mt-1 mb-1">
-          {/* {itemName} */}
           <span className="text-gray-400"> {itemName}</span>
         </p>
         <div className="flex items-center">
