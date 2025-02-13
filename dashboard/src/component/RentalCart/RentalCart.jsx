@@ -3,6 +3,7 @@ import { GoImage } from "react-icons/go";
 import { IoIosArrowDown, IoIosArrowUp, IoMdPerson } from "react-icons/io";
 import { MdLocalPhone, MdDelete } from "react-icons/md";
 import { TiDelete } from "react-icons/ti";
+import axios from "axios";
 import {
   PiCaretUpDownLight,
   PiCaretDownBold,
@@ -23,7 +24,7 @@ import {
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
-import { VITE_PUBLIC_REDIRECT_URL } from "../../../../constants.js";
+import { VITE_PUBLIC_REDIRECT_URL,VITE_PUBLIC_SINGLE_CART } from "../../../../constants.js";
 
 function RentalCart({
   mainCartItems,
@@ -352,49 +353,57 @@ function RentalCart({
     setEnteredOtp(e.target.value);
   };
 
-  const handleDelete = async (item) => {
-    try {
-      const csrfToken = getCSRFToken();
-      if (!csrfToken) {
-        throw new Error("CSRF token is missing");
-      }
-
-      const rentalItemId = item.id;
-      const quotationName = quotationNames[0];
-
-      console.log(quotationName)
+  
 
 
-      if (!quotationName || !rentalItemId) {
-        console.log("Missing required data.");
-        return;
-      }
-      console.log("Sending request:", { quotationName, rentalItemId });
-      const { data, status } = await removeCartItem(
-        quotationName,
-        rentalItemId,
-        csrfToken
-      );
+const handleDelete = async (item) => {
+  try {
+    // Get correct identifier (prioritize rental_item_id)
+    const rentalItemId = item.rental_item_id || item.name || item.id;
+    const customer = selectedCustomer;
 
-      if (status === "success" || 200) {
-        console.log(data?.message || "Item removed successfully.");
-        addToast("Item removed successfully.", "success");
-        setMainCartItems((prevItems) =>
-          prevItems.filter((cartItem) => cartItem.id !== rentalItemId)
-        );
-      } else {
-        console.warn(
-          "Failed to remove item:",
-          data?.message || "Unknown error"
-        );
-      }
-    } catch (error) {
-      console.error(
-        "Error removing item:",
-        error?.response?.data || error.message
-      );
+    if (!customer || !rentalItemId) {
+      addToast("Missing required information for deletion", "error");
+      return;
     }
-  };
+
+    const csrfToken = getCSRFToken();
+    const response = await axios.post(
+      VITE_PUBLIC_SINGLE_CART,
+      { 
+        customer, 
+        rental_item_id: rentalItemId,
+        // quotation_name: quotationNames[0] // Include quotation name
+      },
+      { headers: { "X-Frappe-CSRF-Token": csrfToken } }
+    );
+
+    if (response.data.message?.status === "success") {
+      addToast("Item removed successfully", "success");
+      
+      // Update state using functional update
+      setMainCartItems(prevItems => {
+        // Remove main items
+        const filteredMain = prevItems.filter(
+          mainItem => mainItem.rental_item_id !== rentalItemId && mainItem.name !== rentalItemId
+        );
+        
+        // Remove subitems from remaining main items
+        return filteredMain.map(mainItem => ({
+          ...mainItem,
+          subitems: mainItem.subitems?.filter(
+            sub => sub.rental_item_id !== rentalItemId && sub.name !== rentalItemId
+          ) || []
+        }));
+      });
+    }
+  } catch (error) {
+    console.error("Delete error:", error);
+    addToast(error.response?.data?.message || "Failed to delete item", "error");
+  }
+};
+
+  
 
   // Other functionalities.
 
@@ -414,9 +423,9 @@ function RentalCart({
 
   useEffect(() => {
     const initialTotal = totalAmountCart?.length
-      ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
+      ? totalAmountCart.reduce((acc, item) => (item.total || 0), 0)
       : mainCartItems?.length
-      ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
+      ? mainCartItems.reduce((acc, item) => (item.total || 0), 0)
       : 0;
 
     setDisplayDiscount(initialTotal);
@@ -523,17 +532,8 @@ function RentalCart({
                         <p>
                           Amount: <strong>Rs {item.amount}</strong>
                         </p>
-                        <button
-                          onClick={() => handleDelete(item)}
-                          className="absolute 
-                            -translate-y-5 
-                            right-7 md:right-4 lg:right-4 
-                            text-red-500 
-                            text-lg md:text-xl lg:text-2xl"
-                        >
-                          <TiDelete />
-                        </button>
                       </div>
+
                       {item.bundleItems &&
                         Array.isArray(item.bundleItems) &&
                         item.bundleItems.length > 0 && (
@@ -566,7 +566,16 @@ function RentalCart({
                           </button>
                         )}
                     </div>
+                 
                   </div>
+                  <button
+                          onClick={() => handleDelete(item)}
+                          className="
+                            text-red-500 
+                            text-lg md:text-xl lg:text-2xl"
+                        >
+                          <TiDelete />
+                        </button>
                 </div>
                 {item.bundleItems &&
                   Array.isArray(item.bundleItems) &&
@@ -609,6 +618,7 @@ function RentalCart({
                           <span className="flex-grow text-[12px] text-[#333] pl-0 text-left font-semibold">
                             {bundleItem.item_name}
                           </span>
+                          
                         </div>
                       ))}
                     </div>
