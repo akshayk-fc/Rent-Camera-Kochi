@@ -355,6 +355,124 @@ function RentalCart({
   };
 
   
+
+
+// const handleDelete = async (item) => {
+//   try {
+//     // Get correct identifier (prioritize rental_item_id)
+//     const rentalItemId = item.rental_item_id || item.name || item.id;
+//     const customer = selectedCustomer;
+
+//     if (!customer || !rentalItemId) {
+//       addToast("Missing required information for deletion", "error");
+//       return;
+//     }
+
+//     const csrfToken = getCSRFToken();
+//     const response = await axios.post(
+//       VITE_PUBLIC_SINGLE_CART,
+//       { 
+//         customer, 
+//         rental_item_id: rentalItemId,
+//         // quotation_name: quotationNames[0] // Include quotation name
+//       },
+//       { headers: { "X-Frappe-CSRF-Token": csrfToken } }
+//     );
+//     console.log(response)
+
+//     if (response.data.message?.status === "success") {
+//       addToast("Item removed successfully", "success");
+
+      
+//       // Update state using functional update
+//       setMainCartItems(prevItems => {
+//         // Remove main items
+//         const filteredMain = prevItems.filter(
+//           mainItem => mainItem.rental_item_id !== rentalItemId && mainItem.name !== rentalItemId
+//         );
+        
+//         // Remove subitems from remaining main items
+//         return filteredMain.map(mainItem => ({
+//           ...mainItem,
+//           subitems: mainItem.subitems?.filter(
+//             sub => sub.rental_item_id !== rentalItemId && sub.name !== rentalItemId
+//           ) || []
+//         }));
+//       });
+//       // settotalAmountCart(response.data.grand_total || 0);
+//     }
+//   } catch (error) {
+//     console.error("Delete error:", error);
+//     addToast(error.response?.data?.message || "Failed to delete item", "error");
+//   }
+// };
+
+
+
+
+const handleDelete = async (item) => {
+  try {
+    // Extract the rental_item_id or fallback to item.name or item.id
+    const rentalItemId = item.rental_item_id || item.name || item.id;
+    const customer = selectedCustomer;
+
+    if (!customer || !rentalItemId) {
+      addToast("Missing required information for deletion", "error");
+      return;
+    }
+
+    const csrfToken = getCSRFToken();
+
+    // Call the API to delete the item
+    const response = await axios.post(
+      VITE_PUBLIC_SINGLE_CART,
+      { customer, rental_item_id: rentalItemId },
+      { headers: { "X-Frappe-CSRF-Token": csrfToken } }
+    );
+
+    console.log("API Response:", response.data);
+
+    if (response.data?.message?.status === "success") {
+      // Extract the removed item amount and updated grand total from the response
+      const removedItemAmount = response.data.removed_item_amount || 0;
+      const updatedGrandTotal = response.data.grand_total || 0;
+
+      // Update the state to reflect the changes
+      setMainCartItems((prevItems) =>
+        prevItems
+          .filter(
+            (mainItem) =>
+              mainItem.rental_item_id !== rentalItemId &&
+              mainItem.name !== rentalItemId
+          )
+          .map((mainItem) => ({
+            ...mainItem,
+            subitems: mainItem.subitems?.filter(
+              (sub) =>
+                sub.rental_item_id !== rentalItemId && sub.name !== rentalItemId
+            ) || [],
+          }))
+      );
+
+      // Update the displayed total amount
+      setDisplayDiscount((prevDisplay) => {
+        const newTotal = prevDisplay - removedItemAmount;
+        console.log("Previous total:", prevDisplay);
+        console.log("New total:", newTotal);
+        return newTotal;
+      });
+
+      // Show success message
+      addToast(`Item '${rentalItemId}' removed successfully`, "success");
+    } else {
+      addToast("Failed to delete item", "error");
+    }
+  } catch (error) {
+    console.error("Error:", error.response?.data || error);
+    addToast("Failed to delete item", "error");
+  }
+};
+
 useEffect(() => {
   const initialTotal = totalAmountCart?.length
     ? totalAmountCart.reduce((acc, item) => (item.total || item.price || 0), 0)
@@ -368,64 +486,13 @@ useEffect(() => {
 
 useEffect(() => {
   const initialTotal = mainCartItems?.length
-    ? mainCartItems.reduce((acc, item) => (item.amount || item.price || 0), 0)
+    ? mainCartItems.reduce((acc, item) => acc + (item.amount || item.price || 0), 0)
     : 0;
 
   console.log("Initial total:", initialTotal);
   setDisplayDiscount(initialTotal);
 }, [mainCartItems]);
 
-// Handle Delete Function
-const handleDelete = async (item) => {
-  try {
-    const rentalItemId = (item.rental_item_id || item.name || item.id || "").trim();
-    const customer = selectedCustomer?.trim();
-
-    if (!customer || !rentalItemId) {
-      addToast("Missing required information", "error");
-      return;
-    }
-
-    const csrfToken = getCSRFToken();
-    const response = await axios.post(
-      VITE_PUBLIC_SINGLE_CART,
-      { customer, rental_item_id: rentalItemId },
-      { headers: { "X-Frappe-CSRF-Token": csrfToken } }
-    );
-
-    console.log("API Response:", response.data);
-
-    if (response.data.message?.status === "success") {
-      addToast("Item removed successfully", "success");
-
-      // Update the displayed total with the new grand_total from the API
-      setDisplayDiscount(response.data.grand_total || 0);
-
-      // Update state by filtering out the deleted item
-      setMainCartItems(prevItems => {
-        const updatedCart = prevItems
-          .filter(mainItem =>
-            mainItem.rental_item_id !== rentalItemId &&
-            mainItem.name !== rentalItemId
-          )
-          .map(mainItem => ({
-            ...mainItem,
-            subitems: mainItem.subitems?.filter(
-              sub => sub.rental_item_id !== rentalItemId &&
-                     sub.name !== rentalItemId
-            ) || []
-          }));
-
-        return updatedCart;
-      });
-    } else {
-      addToast("Failed to delete item", "error");
-    }
-  } catch (error) {
-    console.error("Error:", error.response?.data || error);
-    addToast("Failed to delete item", "error");
-  }
-};
 
   // const initialTotal = totalAmountCart?.length
   // ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
@@ -434,7 +501,58 @@ const handleDelete = async (item) => {
   // : 0;
 
  
-  
+
+ 
+
+  // const handleApplyDiscount = async () => {
+  //   if (!quotationNames.length) {
+  //     setGrandTotal(response.message.grand_total);
+  //     addToast("Quotation Name is required to apply discount");
+  //     return;
+  //   }
+
+  //   const quotationName = quotationNames[0];
+  //   const csrfToken = getCSRFToken();
+  //   setIsDisabled(true);
+
+  //   try {
+  //     const response = await updateAdditionalDiscount(
+  //       quotationName,
+  //       additionaDiscountPercentage,
+  //       additionalDiscountAmount,
+  //       csrfToken
+  //     );
+  //     console.log("Discount response:", response);
+  //     const message = response?.message || {};
+  //     const grandTotal = message?.grand_total;
+
+  //     if (grandTotal === undefined) {
+  //       addToast("Grand total not received from the response.", "error");
+  //       return;
+  //     }
+
+  //     console.log("Extracted grand_total:", grandTotal);
+  //     if (isNaN(grandTotal)) {
+  //       addToast("Invalid grand total value.", "error");
+  //     } else {
+  //       setGrandTotal(grandTotal);
+  //       setDisplayDiscount(` ${grandTotal}`);
+  //       addToast(
+  //         message?.message || "Discount applied successfully.",
+  //         "success"
+  //       );
+  //     }
+  //   } catch (error) {
+  //     addToast(
+  //       error.message || "An error occurred while applying discount.",
+  //       "error"
+  //     );
+  //   }
+  // };
+
+
+
+
   const handleApplyDiscount = async () => {
     if (!quotationNames.length) {
       addToast("Quotation Name is required to apply discount", "error");
@@ -458,16 +576,6 @@ const handleDelete = async (item) => {
         csrfToken,
       });
   
-      // Calculate the new total based on the current displayDiscount
-      let newTotal = displayDiscount;
-  
-      if (additionalDiscountAmount) {
-        newTotal -= additionalDiscountAmount;
-      } else if (additionaDiscountPercentage) {
-        newTotal -= newTotal * (additionaDiscountPercentage / 100);
-      }
-  
-      // Call the API to update the discount
       const response = await updateAdditionalDiscount(
         quotationName,
         additionaDiscountPercentage,
@@ -478,19 +586,24 @@ const handleDelete = async (item) => {
       console.log("Discount response:", response);
   
       const message = response?.message || {};
+      const grandTotal = message?.grand_total;
   
-      if (message.grand_total === undefined) {
+      if (grandTotal === undefined) {
         addToast("Grand total not received from the response.", "error");
         return;
       }
   
-      // Update the state with the new total
-      setGrandTotal(newTotal);
-      setDisplayDiscount(newTotal); // Update the displayed total
-      addToast(
-        message?.message || "Discount applied successfully.",
-        "success"
-      );
+      console.log("Extracted grand_total:", grandTotal);
+      if (isNaN(grandTotal)) {
+        addToast("Invalid grand total value.", "error");
+      } else {
+        setGrandTotal(grandTotal);
+        setDisplayDiscount(grandTotal); // Update the displayed total
+        addToast(
+          message?.message || "Discount applied successfully.",
+          "success"
+        );
+      }
     } catch (error) {
       console.error("Error applying discount:", error);
       addToast(
