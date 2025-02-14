@@ -236,7 +236,7 @@ def get_product_bundle_list():
         WHERE 
             {where_clause}
         ORDER BY 
-            pb.new_item_code ASC
+            pb.new_item_code ASC 
     """
     raw_bundles = frappe.db.sql(query, as_dict=True)
     bundles = {}

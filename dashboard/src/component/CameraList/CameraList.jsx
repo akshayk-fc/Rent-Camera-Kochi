@@ -164,31 +164,30 @@ const CameraList = ({
         );
 
         if (itemExists) {
-          // Update the existing item and create a quotation
-          setMainCartItems((prevArray) =>
-            prevArray.map((item) =>
-              item.id === newItem.id && item.price_list === newItem.price_list
-                ? {
-                    ...item,
-                    quantity: item.quantity + newItem.quantity,
-                    amount: item.amount + newItem.amount,
-                  }
-                : item
-            )
-          );
-          const updatedItem = mainCartItems.find(
-            (item) =>
-              item.id === newItem.id && item.price_list === newItem.price_list
-          );
-          createQuotationHandler([
-            {
-              ...updatedItem,
-              quantity: updatedItem.quantity + newItem.quantity,
-              amount: updatedItem.amount + newItem.amount,
-            },
-          ]);
+          // setMainCartItems((prevArray) =>
+          //   prevArray.map((item) =>
+          //     item.id === newItem.id && item.price_list === newItem.price_list
+          //       ? {
+          //           ...item,
+          //           quantity: item.quantity + newItem.quantity,
+          //           amount: item.amount + newItem.amount,
+          //         }
+          //       : item
+          //   )
+          // );
+          // const updatedItem = mainCartItems.find(
+          //   (item) =>
+          //     item.id === newItem.id && item.price_list === newItem.price_list
+          // );
+          // createQuotationHandler([
+          //   {
+          //     ...updatedItem,
+          //     quantity: updatedItem.quantity + newItem.quantity,
+          //     amount: updatedItem.amount + newItem.amount,
+          //   },
+          // ]);
+          addToast("This item already exist in your cart", "error");
         } else {
-          // Add the new item and create a quotation
           setMainCartItems((prevArray) => [...prevArray, newItem]);
           createQuotationHandler([newItem]);
         }
@@ -218,7 +217,7 @@ const CameraList = ({
           `Please choose pickup and return dates for ${camera.name} before adding to the cart.`,
           "error"
         );
-        return null; // Skip invalid items
+        return null;
       }
 
       return {
