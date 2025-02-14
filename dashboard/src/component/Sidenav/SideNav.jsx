@@ -37,7 +37,8 @@ const SideNav = ({
   setFilterCustomer,
   allBookingData,
   setFinancialData,
-  
+  setfilterBrands,
+  filterBrands,
 }) => {
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
@@ -121,7 +122,7 @@ const SideNav = ({
   const handleFilterCustomer = (customerName) => {
     setFilterCustomer(customerName);
     setIsDropdownOpen(false);
-  
+
     if (customerName) {
       const filteredData = allBookingData.filter(
         (entry) => entry.customer_data === customerName
@@ -145,6 +146,11 @@ const SideNav = ({
     setIsBrandDropdownOpen(false);
   };
 
+  const handleFilterBrand = (brandName) => {
+    setfilterBrands(brandName);
+    setIsBrandDropdownOpen(false);
+  };
+
   const handleSelectCategory = (categoryName) => {
     setSelectedCategory(categoryName);
     setIsCategoryDropdownOpen(false);
@@ -160,7 +166,7 @@ const SideNav = ({
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsDropdownOpen(false);
         setIsBrandDropdownOpen(false);
-        setIsCategoryDropdownOpen(false)
+        setIsCategoryDropdownOpen(false);
       }
     };
 
@@ -172,8 +178,6 @@ const SideNav = ({
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isDropdownOpen, isBrandDropdownOpen, isCategoryDropdownOpen]);
-
-  
 
   return (
     <div>
@@ -240,9 +244,7 @@ const SideNav = ({
                             key={customer.customer_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
-                              handleSelectCustomer(
-                                customer.customer_name
-                              )
+                              handleSelectCustomer(customer.customer_name)
                             }
                           >
                             {customer.unique_index} - {customer.customer_name} (
@@ -280,7 +282,7 @@ const SideNav = ({
                   PICKUP
                 </label>
                 <DateTimePicker
-                  value={pickupDate ? dayjs(pickupDate): null}
+                  value={pickupDate ? dayjs(pickupDate) : null}
                   onChange={(date) => handleDateChange("pickup", date)}
                   readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
@@ -314,7 +316,7 @@ const SideNav = ({
                   RETURN
                 </label>
                 <DateTimePicker
-                  value={returnDate ? dayjs(returnDate): null}
+                  value={returnDate ? dayjs(returnDate) : null}
                   onChange={(date) => handleDateChange("return", date)}
                   readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
@@ -348,7 +350,7 @@ const SideNav = ({
                   ACTUAL RETURN
                 </label>
                 <DateTimePicker
-                  value={actualReturnDate ? dayjs(actualReturnDate): null}
+                  value={actualReturnDate ? dayjs(actualReturnDate) : null}
                   onChange={(date) => handleDateChange("actual_return", date)}
                   readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
@@ -539,9 +541,7 @@ const SideNav = ({
                             key={customer.customer_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
-                              handleFilterCustomer(
-                                customer.customer_name
-                              )
+                              handleFilterCustomer(customer.customer_name)
                             }
                           >
                             {customer.unique_index} - {customer.customer_name} (
@@ -557,14 +557,46 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
-                <button className="bg-[#4B5150] p-2 h-8 mt-2 rounded-md w-full flex items-center justify-between">
-                  <span className="text-white">Filter by Brand</span>
-                  <PiCaretUpDownLight fill="bg-[#F5C725]" />
-                </button>
+                <div className="relative mt-1">
+                  <div
+                    className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between"
+                    onClick={() => setIsBrandDropdownOpen(!isBrandDropdownOpen)}
+                  >
+                    {selectedBrands || "Filter by Brand"}
+                    <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                  </div>
+                  {isBrandDropdownOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search for a brand..."
+                        value={brandSearchTerm}
+                        onChange={(e) => setBrandSearchTerm(e.target.value)}
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredBrands.map((brand) => (
+                          <li
+                            key={brand.id}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() => handleFilterBrand(brand.name)}
+                          >
+                            {brand.name}
+                          </li>
+                        ))}
+                        {filteredBrands.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No brands found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </div>
-              <button 
-              onClick={onClearFilter}
-              className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
+              <button
+                onClick={onClearFilter}
+                className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
               >
                 Clear Filters
               </button>

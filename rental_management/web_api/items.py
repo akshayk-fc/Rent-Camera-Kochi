@@ -200,18 +200,18 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
 
 
 @frappe.whitelist(allow_guest=True)
-def get_product_bundle_list(page=1, page_size=40):
-    try:
-        page = int(page)
-    except ValueError:
-        page = 1 
-    try:
-        page_size = int(page_size)
-    except ValueError:
-        page_size = 40  
+def get_product_bundle_list():
+    # try:
+    #     page = int(page)
+    # except ValueError:
+    #     page = 1 
+    # try:
+    #     page_size = int(page_size)
+    # except ValueError:
+    #     page_size = 40  
 
-    start = (page - 1) * page_size
-    limit = page_size
+    # start = (page - 1) * page_size
+    # limit = page_size
     filters = []  
     where_clause = " AND ".join(filters) if filters else "1=1" 
     query = f"""
@@ -236,9 +236,7 @@ def get_product_bundle_list(page=1, page_size=40):
         WHERE 
             {where_clause}
         ORDER BY 
-            pb.new_item_code ASC
-        LIMIT 
-            {start}, {limit}
+            pb.new_item_code ASC 
     """
     raw_bundles = frappe.db.sql(query, as_dict=True)
     bundles = {}
