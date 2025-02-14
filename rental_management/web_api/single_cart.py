@@ -27,7 +27,12 @@ def single_cart(customer=None, rental_item_id=None):
             frappe.throw(f"No draft quotation found for customer '{customer}'.")
 
         quotation_name = quotation[0]["name"]
+        
         quotation_doc = frappe.get_doc("Quotation", quotation_name)
+
+        
+
+        
 
         # Find the main item
         items_to_remove = []
@@ -64,9 +69,13 @@ def single_cart(customer=None, rental_item_id=None):
         quotation_doc.save(ignore_permissions=True)
         frappe.db.commit()
 
+        quotation_total = frappe.db.get_value("Quotation", quotation_name, "grand_total")
+
         return {
             "status": "success",
-            "message": f"Item '{rental_item_id}' and related bundle items removed successfully from Quotation '{quotation_name}'."
+            "message": f"Item '{rental_item_id}' and related bundle items removed successfully from Quotation '{quotation_name}'.",
+            "grand_total": float(quotation_total)
+
         }
 
     except frappe.DoesNotExistError:
@@ -75,14 +84,4 @@ def single_cart(customer=None, rental_item_id=None):
         frappe.throw(f"An error occurred: {str(e)}")
 
 
-
-
-
-
-    
-        
-        
-
-
-    
 
