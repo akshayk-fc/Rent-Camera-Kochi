@@ -245,23 +245,14 @@ export const getPriceListQty = async (
       .split(";")
       .find((row) => row.trim().startsWith("csrftoken="));
     if (csrfToken) {
-      const token = csrfToken.split("=")[1];
-      console.log("CSRF token found:", token);
+      // const token = csrfToken.split("=")[1];
+      // console.log("CSRF token found:", token);
     } else {
       console.warn("CSRF token not found.");
     }
-    console.log("Sending request with data:", {
-      item_code,
-      price_list,
-      pickup_date,
-      return_date,
-      csrfToken,
-    });
-
     const response = await axios.get(
       `${VITE_PUBLIC_PRICE_LIST_QTY_URL}?${queryParams.toString()}`
     );
-    console.log({ response });
     return response.data;
   } catch (error) {
     console.error(
@@ -293,23 +284,15 @@ export const gettQtyReturn = async (
       .split(";")
       .find((row) => row.trim().startsWith("csrftoken="));
     if (csrfToken) {
-      const token = csrfToken.split("=")[1];
-      console.log("CSRF token found:", token);
+      // const token = csrfToken.split("=")[1];
+      // console.log("CSRF token found:", token);
     } else {
       console.warn("CSRF token not found.");
     }
-    console.log("Sending request with actaul_return   data:", {
-      item_code,
-      price_list,
-      pickup_date,
-      actual_return_date,
-      csrfToken,
-    });
 
     const response = await axios.get(
       `${VITE_PUBLIC_RETURN_QTY_URL}?${queryParams1.toString()}`
     );
-    console.log({ response });
     return response.data;
   } catch (error) {
     console.error(
@@ -664,7 +647,6 @@ export const removeCartItem = async (
       }
     );
 
-    console.log("Response:", response);
     if (response.data?.message?.status === "success") {
       return response.data?.message;
     } else {

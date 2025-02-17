@@ -598,7 +598,7 @@ useEffect(() => {
                           {item.item_name}
                         </div>
                         <p className="mt-[5px]">
-                          Quantity: <strong>{item.quantity}</strong>
+                          Quantity: <strong>{item.quantity} x {item.price}</strong>
                         </p>
                         <p>
                           Amount: <strong>Rs {item.amount}</strong>

@@ -18,6 +18,7 @@ import {
 
 function App() {
   const [selectedBrands, setSelectedBrands] = useState("");
+  const [filterBrands, setfilterBrands] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
   const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
@@ -135,6 +136,7 @@ function App() {
           ...prevQuotationNames,
           quotationResponse.quotation_name,
         ]);
+        addToast("Item added to cart successfully", "success")
 
         settotalAmountCart((prevItems) => [
           ...prevItems,
@@ -436,6 +438,8 @@ function App() {
                   setFilterCustomer={setFilterCustomer}
                   allBookingData={allBookingData}
                   setFinancialData={setFinancialData}
+                  setfilterBrands={setfilterBrands}
+                  filterBrands={filterBrands}
                 />
               )}
             </div>
