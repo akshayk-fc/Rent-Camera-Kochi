@@ -363,10 +363,10 @@ function ReturnOrderPopup({
                           onChange={() => handleCheckboxChange(data.item_name)}
                           className="mr-2"
                         />
-                        <span>{data.item_name}</span>
+                        <span>{data.item_code}</span>
                       </label>
-                      <span>Rs: {data.item_price}/-</span>
-                    </div>
+                      <span>Rs: {data.price}/-</span>
+                    </div>     
                   ))}
                   <button className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500">
                     + Add Items
