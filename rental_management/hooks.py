@@ -332,7 +332,8 @@ fixtures = [{
             'Warehouse-custom_ecommerce_warehouse',
             'Stock Entry-custom_is_return',
             'Warehouse-custom_ecommerce_warehouse',
-            'Stock Entry-custom_is_return'
+            'Stock Entry-custom_is_return',
+            'Stock Entry-custom_booking_entry'
             
             
 
