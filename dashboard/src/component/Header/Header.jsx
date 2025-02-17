@@ -4,9 +4,19 @@ import { CiSearch } from "react-icons/ci";
 import { PiCaretDownBold } from "react-icons/pi";
 import headerprofile from "../../assets/images/header/header-profile-pic.png";
 import cameralogo from "../../assets/images/header/camera_logo.png";
+import {
+  VITE_PUBLIC_DESK_LINK,
+  VITE_PUBLIC_DASHBOARD,
+} from "../../../../constants";
 // import { HiViewList } from "react-icons/hi";
 
-function Header({ onButtonClick, searchQuery, setSearchQuery, handleKeyDown, handleSearchClick }) {
+function Header({
+  onButtonClick,
+  searchQuery,
+  setSearchQuery,
+  handleKeyDown,
+  handleSearchClick,
+}) {
   const navItems = {
     // HOME:[],
     SHOP: ["Category 1", "Category 2", "Category 3"],
@@ -33,7 +43,9 @@ function Header({ onButtonClick, searchQuery, setSearchQuery, handleKeyDown, han
       <div className="bg-yellow-400 p-2 flex items-center justify-between w-full">
         {/* Logo */}
         <div className="flex items-center">
-          <img src={cameralogo} alt="Logo" className="h-12 w-auto" />
+          <a href={VITE_PUBLIC_DASHBOARD}>
+            <img src={cameralogo} alt="Logo" className="h-12 w-auto" />
+          </a>
         </div>
 
         {/* Search Bar (Visible on medium and larger screens) */}
@@ -46,18 +58,21 @@ function Header({ onButtonClick, searchQuery, setSearchQuery, handleKeyDown, han
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={handleKeyDown}
           />
-          <div 
-          className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full"
-          onClick={handleSearchClick}
+          <div
+            className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full"
+            onClick={handleSearchClick}
           >
             <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />
           </div>
         </div>
 
         {/* FAQ and Profile (For larger screens) */}
-        {/* <span className="hidden md:inline text-black font-semibold text-lg">
-          FAQ?
-        </span> */}
+        <a
+          href={VITE_PUBLIC_DESK_LINK}
+          className="hidden md:inline text-black font-semibold text-lg"
+        >
+          DESK
+        </a>
         <img
           src={headerprofile}
           alt="Profile"
@@ -75,7 +90,7 @@ function Header({ onButtonClick, searchQuery, setSearchQuery, handleKeyDown, han
           />
           <div className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full">
             <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />
-          </div>
+          </div> 
         </div>
       </div>
 

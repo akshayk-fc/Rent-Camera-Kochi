@@ -15,6 +15,7 @@ import {
   getPriceListQty,
   gettQtyReturn,
   getReservedBookingEntryData,
+  getCustomerDraftQuotations
 } from "../../services/api.jsx";
 import CancelBookingModal from "../ConfirmationModal/CancelBookingModal.jsx";
 
@@ -66,7 +67,7 @@ const CameraList = ({
   useEffect(() => {
     const fetchPriceLists = async () => {
       try {
-        const data = await getPriceLists();
+        const data = await getPriceLists(); 
         const enabledPriceLists = data.filter(
           (priceList) => priceList.enabled === 1
         );
@@ -163,7 +164,16 @@ const CameraList = ({
             item.id === newItem.id && item.price_list === newItem.price_list
         );
 
-        if (itemExists) {
+        const draftQuotationsResponse = await getCustomerDraftQuotations(selectedCustomer);
+            const existingQuotationItems = draftQuotationsResponse.message?.quotations?.flatMap(
+                (quotation) => quotation.custom_rental_items.map((item) => item.item_name)
+            ) || [];
+
+            const itemExistsInDraftQuotations = existingQuotationItems.includes(newItem.item_name);
+
+
+
+        if (itemExists || itemExistsInDraftQuotations) {
           // setMainCartItems((prevArray) =>
           //   prevArray.map((item) =>
           //     item.id === newItem.id && item.price_list === newItem.price_list
@@ -187,6 +197,8 @@ const CameraList = ({
           //   },
           // ]);
           addToast("This item already exist in your cart", "error");
+
+          
         } else {
           setMainCartItems((prevArray) => [...prevArray, newItem]);
           createQuotationHandler([newItem]);

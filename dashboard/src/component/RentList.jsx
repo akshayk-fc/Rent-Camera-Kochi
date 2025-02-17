@@ -37,8 +37,8 @@ const Rentlist = ({
               id={camera.id}
               status={camera.status || "Available"}
               price={camera.price}
-              brand={camera.brand || "N/A"}
-              name={camera.name || "N/A"}
+              brand={camera.brand}
+              name={camera.name}
               image={camera.image}
               price_list={camera.price_list}
               quantity={quantity}
@@ -63,7 +63,7 @@ const Rentlist = ({
           closeCart={closeCart}
           onContinueToCheckout={onContinueToCheckout}
           Quantity={quantities}
-        />
+        /> 
       )}
     </div>
   );
