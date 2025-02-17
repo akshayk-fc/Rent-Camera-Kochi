@@ -177,7 +177,10 @@ doc_events = {
         },
     "Warehouse": {
         "validate": "rental_management.web_api.validate.warehouse_validate"
-    }
+    },
+    # "Customer": {
+    #     "after_save": "rental_management.rental_management.customer_otp.create_alternate_contact",
+    # }
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
 #     }
