@@ -10,7 +10,7 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
     try:
         if not frappe.db.exists("Booking Entry", booking_entry_id):
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
-
+                                            
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
         if not booking_entry.sales_order:
             return {"error": f"No linked Sales Order found for Booking Entry '{booking_entry_id}'."}
@@ -63,7 +63,13 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
         sales_invoice.due_date = frappe.utils.nowdate()
 
         total_amount = sum(item.amount for item in sales_invoice.items)
+        
+        # check if the additional charges are valid items
 
+        for item in additional_charges:
+            if not frappe.db.exists('Item',item):
+                return {"error": f"Item '{item}' does not exist."}
+                
         additional_charge_items = frappe.get_all(
             'Item', 
             filters={'item_group': 'Services', 'item_name': ['in', additional_charges]}, 
@@ -78,10 +84,12 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
                 "rate": charge.standard_rate,
                 "amount": charge.standard_rate
             })
-            total_amount += charge.standard_rate  
+            total_amount += float(charge.booking_entry or 0) + float(charge.standard_rate or 0) 
+            
 
-        sales_invoice.insert(ignore_permissions=True)
-        # sales_invoice.submit()
+
+        sales_invoice.save(ignore_permissions=True)
+        sales_invoice.submit()
 
         return {
             "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'.\n{stock_response['message']}.\n {customer['message']}",
@@ -118,12 +126,11 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         pluck='warehouse'
     )
 
-    if not rental_item_wrh:  # Check if the list is empty
-        return {
-            "message": "No rental item warehouse found. Stock Entry creation failed."
-        }
+    if not rental_item_wrh:
+        frappe.throw(_("No rental item warehouse found. Stock Entry creation failed."))
 
-    item_wrh = rental_item_wrh[0]  # Safe access after checking non-empty list
+
+    item_wrh = rental_item_wrh[0] if rental_item_wrh else None # Safe access after checking non-empty list
 
     # Create Stock Entry
     stock_entry = frappe.new_doc('Stock Entry')
@@ -134,25 +141,44 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
     stock_entry.custom_booking_entry = booking_entry_id
     stock_entry.custom_is_return = 1
 
-    for rental_item in doc.rental_items:
-        if item_warehouses:
-            item_warehouse = next(
-                (itwr['warehouse'] for itwr in item_warehouses if itwr['rental_item_id'] == rental_item.get("rental_item_id")),
-                item_wrh
-            )
-        else:
-            item_warehouse = item_wrh
+    # for rental_item in item_warehouses:
+    #     stock_item = frappe.get_doc('Item',rental_item.get("rental_item_id"))
+    #     if stock_item.is_stock_item:
+    #         if rental_item.get("warehouse"):
+    #             item_warehouse = rental_item.get("warehouse")
+    #         else:
+    #             item_warehouse = item_wrh
 
-        stock_entry.append('items', {
-            'item_code': rental_item.get("rental_item_id"),
-            'qty': rental_item.get("quantity"),
-            'uom': 'Nos',
-            'basic_rate': rental_item.get("price"),
-            'amount': rental_item.get("amount"),
-            's_warehouse': customer_warehouse,
-            't_warehouse': item_warehouse,
-            'allow_zero_valuation_rate': 1
-        })
+    #         stock_entry.append('items', {
+    #             'item_code': rental_item.get("rental_item_id"),
+    #             'qty': rental_item.get("quantity"),
+    #             'uom': 'Nos',
+    #             's_warehouse': customer_warehouse,
+    #             't_warehouse': item_warehouse,
+    #             'allow_zero_valuation_rate': 1
+    #         })
+        
+    for rental_item in doc.rental_items:
+        stock_item = frappe.get_doc('Item',rental_item.get("rental_item_id"))
+        if stock_item.is_stock_item:
+            if item_warehouses:
+                item_warehouse = next(
+                    (itwr['warehouse'] for itwr in item_warehouses if itwr['rental_item_id'] == rental_item.get("rental_item_id")),
+                    item_wrh
+                )
+            else:
+                item_warehouse = item_wrh
+
+            stock_entry.append('items', {
+                'item_code': rental_item.get("rental_item_id"),
+                'qty': rental_item.get("quantity"),
+                'uom': 'Nos',
+                'basic_rate': rental_item.get("price"),
+                'amount': rental_item.get("amount"),
+                's_warehouse': customer_warehouse,
+                't_warehouse': item_warehouse,
+                'allow_zero_valuation_rate': 1
+            })
 
     stock_entry.insert()
     stock_entry.submit()
@@ -179,6 +205,7 @@ def get_filtered_warehouses():
             "warehouses":warehouses}
 
 #function to update customer blacklist or yellowlist
+@frappe.whitelist(allow_guest=True)
 def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, remarks=None):
     if black_list and yellow_list:
         frappe.throw(_("A customer cannot be both blacklisted and yellow-listed. Choose one."))
@@ -206,35 +233,35 @@ def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, 
         }
     }
 
-#function to show additional charges
-#function to show additional charges
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist()
 def get_items_by_group():
     try:
         items = frappe.get_all(
-            'Item', 
+            'Item',
             filters={
                 'item_group': 'Services',
                 'item_name': ['!=', 'Rental Services']
-            }, 
-            fields=['item_name']
+            },
+            fields=['item_code']
         )
 
         for item in items:
-            item_price = frappe.db.get_value('Item Price', {'item_code': item['item_name']}, 'price_list_rate')
-            item['item_price'] = item_price
+            item_price = frappe.db.get_value('Item Price', {'item_code': item['item_code']}, 'price_list_rate')
+            item['price'] = item_price if item_price else 0  # Default to 0 if no price is found
 
         return {
             "status": "success",
             "data": items
         }
     except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "Get Items by Group Error")
         return {
             "status": "error",
             "message": str(e)
         }
 
 #function to update item remarks
+@frappe.whitelist(allow_guest=True)
 def add_remark_to_item(item_name, remark):
     if not item_name or not remark:
         return {"success": False, "message": "Item name and remark cannot be empty."}
@@ -251,13 +278,20 @@ def add_remark_to_item(item_name, remark):
 
 def update_status(booking_entry_id):
     remaining_items = get_remaining_items(booking_entry_id)
+    sales_invoice = frappe.db.get_value('Sales Invoice',{'custom_booking_entry':booking_entry_id},'name')
+    documents = frappe.db.get_all('Rental Security Document Type',{'parent':sales_invoice},['status'])
+    all_closed = all(doc['status'] == 'Closed' for doc in documents)
+    
     if remaining_items:
         booking_entry = frappe.get_doc('Booking Entry',booking_entry_id)
         booking_entry.status = 'Partially Returned'
         return 'Partially Returned'
-    else:
+    elif all_closed==True and not remaining_items:
         booking_entry.status = 'Returned'
         return 'Returned'
+    elif all_closed == False and not remaining_items:
+        booking_entry.status = 'Document pending to return'
+        return 'Document pending to return'
     
     
 def get_remaining_items(booking_entry_id):
@@ -288,7 +322,7 @@ def get_remaining_items(booking_entry_id):
     for item_code, issued_qty in issued_dict.items():
         returned_qty = returned_dict.get(item_code, 0)
         remaining_qty = issued_qty - returned_qty
-        print(issued_qty,remaining_qty,remaining_qty)
+        
         if returned_qty != issued_qty:
             remaining_items.append({
                 "item_code": item_code,
@@ -297,3 +331,4 @@ def get_remaining_items(booking_entry_id):
     return remaining_items
 
 
+    
