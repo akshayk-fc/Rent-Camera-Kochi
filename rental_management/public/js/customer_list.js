@@ -1,134 +1,185 @@
 frappe.listview_settings['Customer'] = {
     onload: function(listview) {
         listview.page.add_inner_button(__('Customer Verification'), function() {
-            let otpTimerInterval; // Declare a variable to hold the timer interval
-            
-            function startOTPTimer(timerField) {
+            let otpTimerInterval, altOtpTimerInterval;
+
+            function startOTPTimer(timerField, callback) {
                 let secondsLeft = 60;
                 timerField.$wrapper.html(`<span style="color: black;">OTP expires in ${secondsLeft} seconds</span>`);
 
-                otpTimerInterval = setInterval(() => {
+                let interval = setInterval(() => {
                     if (secondsLeft <= 0) {
-                        clearInterval(otpTimerInterval);
+                        clearInterval(interval);
                         timerField.$wrapper.html('<span style="color: red;">OTP Expired</span>');
+                        if (callback) callback();
                     } else {
                         timerField.$wrapper.html(`<span style="color: black;">OTP expires in ${secondsLeft--} seconds</span>`);
                     }
                 }, 1000);
+                return interval;
             }
 
             let dialog = new frappe.ui.Dialog({
-                title: __('Send OTP to Customer'),
+                title: __('Customer Verification'),
                 fields: [
                     { label: __('Customer Name'), fieldname: 'customer_name', fieldtype: 'Data', reqd: 1 },
                     { label: __('Mobile Number'), fieldname: 'mobile_no', fieldtype: 'Data', reqd: 1 },
+                    { label: __('Send OTP'), fieldname: 'send_otp', fieldtype: 'Button', click: sendOTP },
                     { label: __('OTP'), fieldname: 'otp', fieldtype: 'Data', hidden: 1 },
-                    {
-                        label: __('OTP Expiry Timer'),
-                        fieldname: 'otp_timer',
-                        fieldtype: 'HTML',
-                        hidden: 1,
-                    },
-                    { label: __('Verify OTP'), fieldname: 'otp_verified', fieldtype: 'Check', hidden: 1 },
-                    { 
-                        label: __('Save'), 
-                        fieldname: 'save_details', 
-                        fieldtype: 'Button', 
-                        hidden: 1, 
-                        click: function() {
-                            dialog.set_df_property('save_details', 'hidden', 1);
-                            dialog.set_df_property('save_details', 'disabled', 1);
+                    { label: __('OTP Expiry Timer'), fieldname: 'otp_timer', fieldtype: 'HTML', hidden: 1 },
+                    { label: __('Verify OTP'), fieldname: 'verify_otp', fieldtype: 'Button', hidden: 1, click: verifyOTP },
 
-                            let data = dialog.get_values();
-                            if (!data.otp_verified) {
-                                frappe.msgprint(__('Please verify the OTP before saving.'));
-                                setTimeout(() => {
-                                    dialog.set_df_property('save_details', 'hidden', 0);
-                                    dialog.set_df_property('save_details', 'disabled', 0);
-                                }, 3000);
-                                return;
-                            }
+                    { label: __('Alternative Number'), fieldname: 'alt_mobile_no', fieldtype: 'Data', hidden: 1 },
+                    { label: __('Send Alternative OTP'), fieldname: 'send_alt_otp', fieldtype: 'Button', hidden: 1, click: sendAltOTP },
+                    { label: __('Alternative OTP'), fieldname: 'alt_otp', fieldtype: 'Data', hidden: 1 },
+                    { label: __('Alternative OTP Expiry Timer'), fieldname: 'alt_otp_timer', fieldtype: 'HTML', hidden: 1 },
+                    { label: __('Verify Alternative OTP'), fieldname: 'verify_alt_otp', fieldtype: 'Button', hidden: 1, click: verifyAltOTP },
 
-                            frappe.call({
-                                method: "rental_management.rental_management.otp.customer_otp.handle_otp_and_customer",
-                                args: {
-                                    mobile_no: data.mobile_no,
-                                    customer_name: data.customer_name, 
-                                    otp_value: data.otp,
-                                    action: "save_customer"
-                                },
-                                callback: function(r) {
-                                    if (r.message.success) {
-                                        frappe.msgprint(r.message.message);
-                                        dialog.hide();
-                                    } else {
-                                        frappe.msgprint(r.message.message);
-                                        setTimeout(() => {
-                                            dialog.set_df_property('save_details', 'hidden', 0);
-                                            dialog.set_df_property('save_details', 'disabled', 0);
-                                        }, 3000);
-                                    }
-                                }
-                            });
-                        }
-                    }
-                ],
-                primary_action_label: __('Send OTP'),
-                primary_action: function(data) {
-                    if (!data.customer_name || !data.mobile_no) {
-                        frappe.msgprint(__('Please enter both Customer Name and Mobile Number.'));
-                        return;
-                    }
-                    frappe.call({
-                        method: "rental_management.rental_management.otp.customer_otp.handle_otp_and_customer",
-                        args: { 
-                            mobile_no: data.mobile_no,
-                            customer_name: data.customer_name, 
-                            action: "send_otp" 
-                        },
-                        callback: function(r) {
-                            if (r.message.success) {
-                                frappe.msgprint(r.message.message);
-
-                                dialog.set_df_property('otp', 'hidden', 0);
-                                dialog.set_df_property('otp_timer', 'hidden', 0);
-                                dialog.set_df_property('otp_verified', 'hidden', 0);
-                                dialog.set_df_property('save_details', 'hidden', 0);
-                                dialog.set_df_property('save_details', 'disabled', 1);
-
-                                let timerField = dialog.get_field('otp_timer');
-                                clearInterval(otpTimerInterval); 
-                                startOTPTimer(timerField); 
-                                dialog.set_primary_action(__('Resend OTP'), function() {
-                                    frappe.call({
-                                        method: "rental_management.rental_management.otp.customer_otp.handle_otp_and_customer",
-                                        args: { 
-                                            mobile_no: data.mobile_no,
-                                            customer_name: data.customer_name,
-                                            action: "send_otp" 
-                                        },
-                                        callback: function(r) {
-                                            if (r.message.success) {
-                                                frappe.msgprint(__('Resent OTP successfully.'));
-                                                clearInterval(otpTimerInterval); 
-                                                startOTPTimer(timerField); 
-                                            } else {
-                                                frappe.msgprint(r.message.message);
-                                            }
-                                        }
-                                    });
-                                });
-
-                                dialog.refresh(); 
-                            } else {
-                                frappe.msgprint(r.message.message);
-                            }
-                        }
-                    });
-                }
+                    { label: __('Save Customer'), fieldname: 'save_details', fieldtype: 'Button', hidden: 1, click: saveCustomer }
+                ]
             });
 
             dialog.show();
+
+            function sendOTP() {
+                let data = dialog.get_values();
+                if (!data.mobile_no) {
+                    frappe.msgprint(__('Please enter Mobile Number.'));
+                    return;
+                }
+                frappe.call({
+                    method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
+                    args: { mobile_no: data.mobile_no, action: "send_otp" },
+                    callback: function(r) {
+                        if (r.message.success) {
+                            frappe.msgprint(r.message.message);
+                            dialog.set_df_property('otp', 'hidden', 0);
+                            dialog.set_df_property('otp_timer', 'hidden', 0);
+                            dialog.set_df_property('verify_otp', 'hidden', 0);
+                            dialog.set_df_property('send_otp', 'label', 'Resend OTP');
+
+                            let timerField = dialog.get_field('otp_timer');
+                            clearInterval(otpTimerInterval);
+                            otpTimerInterval = startOTPTimer(timerField);
+                        } else {
+                            frappe.msgprint(r.message.message);
+                        }
+                        dialog.refresh();
+                    }
+                });
+            }
+
+            function verifyOTP() {
+                let otp = dialog.get_value('otp');
+                let mobile_no = dialog.get_value('mobile_no');
+
+                if (!otp) {
+                    frappe.msgprint(__('OTP cannot be empty. Please enter the OTP.'));
+                    return;
+                }
+
+                frappe.call({
+                    method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
+                    args: { mobile_no: mobile_no, otp_value: otp, action: "verify_otp" },
+                    callback: function(r) {
+                        if (!r.message.success) {
+                            frappe.msgprint(r.message.message);
+                        } else {
+                            frappe.msgprint(__('OTP Verified Successfully!'));
+                            dialog.set_df_property('alt_mobile_no', 'hidden', 0);
+                            dialog.set_df_property('send_alt_otp', 'hidden', 0);
+                        }
+                        dialog.refresh();
+                    }
+                });
+            }
+
+            function sendAltOTP() {
+                let data = dialog.get_values();
+                if (!data.alt_mobile_no) {
+                    frappe.msgprint(__('Please enter Alternative Mobile Number.'));
+                    return;
+                }
+                frappe.call({
+                    method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
+                    args: { mobile_no: data.alt_mobile_no, action: "send_otp" },
+                    callback: function(r) {
+                        if (r.message.success) {
+                            frappe.msgprint(r.message.message);
+                            dialog.set_df_property('alt_otp', 'hidden', 0);
+                            dialog.set_df_property('alt_otp_timer', 'hidden', 0);
+                            dialog.set_df_property('verify_alt_otp', 'hidden', 0);
+                            dialog.set_df_property('send_alt_otp', 'label', 'Resend Alternative OTP'); 
+
+                            let timerField = dialog.get_field('alt_otp_timer');
+                            clearInterval(altOtpTimerInterval);
+                            altOtpTimerInterval = startOTPTimer(timerField);
+                        } else {
+                            frappe.msgprint(r.message.message);
+                        }
+                        dialog.refresh();
+                    }
+                });
+            }
+
+            function verifyAltOTP() {
+                let alt_otp = dialog.get_value('alt_otp');
+                let alt_mobile_no = dialog.get_value('alt_mobile_no');
+
+                if (!alt_otp) {
+                    frappe.msgprint(__('Alternative OTP cannot be empty. Please enter the OTP.'));
+                    return;
+                }
+
+                frappe.call({
+                    method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
+                    args: { mobile_no: alt_mobile_no, otp_value: alt_otp, action: "verify_otp" },
+                    callback: function(r) {
+                        if (!r.message.success) {
+                            frappe.msgprint(r.message.message);
+                        } else {
+                            frappe.msgprint(__('Alternative OTP Verified Successfully!'));
+                            dialog.set_df_property('save_details', 'hidden', 0);
+                        }
+                        dialog.refresh();
+                    }
+                });
+            }
+
+            function saveCustomer() {
+                let data = dialog.get_values();
+
+                if (!data.otp || !data.alt_otp) {
+                    frappe.msgprint(__('Both OTPs must be verified to save customer.'));
+                    return;
+                }
+
+                dialog.set_df_property('save_details', 'disabled', 1);
+                dialog.set_df_property('save_details', 'label', __('Saving...'));
+
+                frappe.call({
+                    method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
+                    args: {
+                        mobile_no: data.mobile_no,
+                        customer_name: data.customer_name,
+                        otp_value: data.otp,
+                        alt_mobile_no: data.alt_mobile_no,
+                        alt_otp_value: data.alt_otp,
+                        action: "save_customer"
+                    },
+                    callback: function(r) {
+                        if (r.message.success) {
+                            frappe.msgprint(r.message.message);
+                            dialog.hide();
+                        } else {
+                            frappe.msgprint(r.message.message);
+                            dialog.set_df_property('save_details', 'disabled', 0);
+                            dialog.set_df_property('save_details', 'label', __('Save Customer'));
+                        }
+                        dialog.refresh();
+                    }
+                });
+            }
         });
     }
 };
