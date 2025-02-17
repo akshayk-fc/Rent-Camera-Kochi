@@ -38,4 +38,4 @@ export const VITE_PUBLIC_ADDITONAL_DISCOUNT = `https://erp.rentcamerakochi.com/a
 export const VITE_PUBLIC_SINGLE_CART = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.single_cart.single_cart`
 export const VITE_PUBLIC_BRAND_FILTER_IN_BE = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.filtermodel.get_item_brands`
 export const VITE_PUBLIC_SEARCH_ITEM = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.search_item`;
-export const VITE_PUBLIC_DESK_LINK = `https://erp.rentcamerakochi.com/app/home`
+export const VITE_PUBLIC_DESK_LINK = `https://erp.rentcamerakochi.com/app/home` 

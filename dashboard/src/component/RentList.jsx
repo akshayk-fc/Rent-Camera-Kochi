@@ -63,7 +63,7 @@ const Rentlist = ({
           closeCart={closeCart}
           onContinueToCheckout={onContinueToCheckout}
           Quantity={quantities}
-        />
+        /> 
       )}
     </div>
   );

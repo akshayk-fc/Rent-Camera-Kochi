@@ -33,7 +33,7 @@ const Rentlistview = ({
             : status === "Reserved"
             ? "text-orange-500"
             : "text-gray-500"
-        }`}
+        }`} 
       >
         {status}
       </h4>

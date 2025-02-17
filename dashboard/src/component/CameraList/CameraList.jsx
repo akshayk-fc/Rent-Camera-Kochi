@@ -67,7 +67,7 @@ const CameraList = ({
   useEffect(() => {
     const fetchPriceLists = async () => {
       try {
-        const data = await getPriceLists();
+        const data = await getPriceLists(); 
         const enabledPriceLists = data.filter(
           (priceList) => priceList.enabled === 1
         );

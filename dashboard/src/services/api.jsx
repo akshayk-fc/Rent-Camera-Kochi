@@ -225,7 +225,7 @@ export const getCustomerLists = async () => {
     console.error("Error fetching price lists:", error);
     throw error;
   }
-};
+}; 
 
 export const getPriceListQty = async (
   item_code,

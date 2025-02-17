@@ -374,7 +374,7 @@ function App() {
       } catch (error) {
         console.error("Error fetching quotations:", error);
       }
-    };
+    }; 
 
     if (selectedCustomer) {
       fetchQuotations();

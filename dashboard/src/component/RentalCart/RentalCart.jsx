@@ -591,7 +591,7 @@ useEffect(() => {
                     <img src={item.image} className="w-auto max-h-[60px]" />
                   </div>
                   <div className="flex flex-col items-start text-[11px] text-[#333] pl-0 w-full">
-                    <div className="flex justify-between w-full items-start">
+                    <div className="flex justify-between w-full items-start"> 
                       <div>
                         <div className="flex items-baseline gap-1.5 text-[12px] font-normal">
                           <strong>{item.brand}</strong>

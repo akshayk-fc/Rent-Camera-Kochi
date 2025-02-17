@@ -90,7 +90,7 @@ function Header({
           />
           <div className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full">
             <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />
-          </div>
+          </div> 
         </div>
       </div>
 
