@@ -60,11 +60,29 @@ function RentalCart({
   const [isAddDiscount, setAddDiscount] = useState(false);
   const [isAddPercentage, setAddPercentage] = useState(false);
   const [quotationTotal, setQuotationTotal] = useState(0);
+  const [expandedItemId, setExpandedItemId] = useState(null);
 
   // API Functionalities.
 
   const getCSRFToken = () => {
     return window.csrf_token;
+  };
+
+  // const handleMouseEnter = (index) => {
+  //   setHoveredItemId(index);
+  // };
+
+  // const handleMouseLeave = () => {
+  //   setHoveredItemId(null);
+  // };
+
+
+  const toggleSubitems = (index) => {
+    if (expandedItemId === index) {
+      setExpandedItemId(null); // Collapse if already expanded
+    } else {
+      setExpandedItemId(index); // Expand the clicked item
+    }
   };
 
   const deleteClearCart = async () => {
@@ -179,7 +197,7 @@ function RentalCart({
       addToast("Please select a customer before clearing the cart.", "error");
       return;
     }
-    setIsDisabled(true);
+    // setIsDisabled(true);
     setClearCartModalOpen(true);
     setadditionalDiscountAmount("");
     setadditionaDiscountPercentage("");
@@ -354,66 +372,14 @@ function RentalCart({
     setEnteredOtp(e.target.value);
   };
 
-  
 
-
-// const handleDelete = async (item) => {
-//   try {
-//     // Get correct identifier (prioritize rental_item_id)
-//     const rentalItemId = item.rental_item_id || item.name || item.id;
-//     const customer = selectedCustomer;
-
-//     if (!customer || !rentalItemId) {
-//       addToast("Missing required information for deletion", "error");
-//       return;
-//     }
-
-//     const csrfToken = getCSRFToken();
-//     const response = await axios.post(
-//       VITE_PUBLIC_SINGLE_CART,
-//       { 
-//         customer, 
-//         rental_item_id: rentalItemId,
-//         // quotation_name: quotationNames[0] // Include quotation name
-//       },
-//       { headers: { "X-Frappe-CSRF-Token": csrfToken } }
-//     );
-//     console.log(response)
-
-//     if (response.data.message?.status === "success") {
-//       addToast("Item removed successfully", "success");
-
-      
-//       // Update state using functional update
-//       setMainCartItems(prevItems => {
-//         // Remove main items
-//         const filteredMain = prevItems.filter(
-//           mainItem => mainItem.rental_item_id !== rentalItemId && mainItem.name !== rentalItemId
-//         );
-        
-//         // Remove subitems from remaining main items
-//         return filteredMain.map(mainItem => ({
-//           ...mainItem,
-//           subitems: mainItem.subitems?.filter(
-//             sub => sub.rental_item_id !== rentalItemId && sub.name !== rentalItemId
-//           ) || []
-//         }));
-//       });
-//       // settotalAmountCart(response.data.grand_total || 0);
-//     }
-//   } catch (error) {
-//     console.error("Delete error:", error);
-//     addToast(error.response?.data?.message || "Failed to delete item", "error");
-//   }
-// };
-
-
-
-
-const handleDelete = async (item) => {
+const handleDelete = async (item, isSubitem = false, parentIndex = null) => {
   try {
-    // Extract the rental_item_id or fallback to item.name or item.id
-    const rentalItemId = item.rental_item_id || item.name || item.id;
+    // console.log("Deleting item:", item);
+    // console.log("Is subitem:", isSubitem);
+    // console.log("Parent index:", parentIndex);
+
+    const rentalItemId = item?.rental_item_id || item?.name || item?.id ||item?.bundle_item_code;
     const customer = selectedCustomer;
 
     if (!customer || !rentalItemId) {
@@ -423,46 +389,51 @@ const handleDelete = async (item) => {
 
     const csrfToken = getCSRFToken();
 
-    // Call the API to delete the item
     const response = await axios.post(
       VITE_PUBLIC_SINGLE_CART,
-      { customer, rental_item_id: rentalItemId },
+      { customer, rental_item_id: rentalItemId, isSubitem, parentIndex },
       { headers: { "X-Frappe-CSRF-Token": csrfToken } }
     );
 
-    console.log("API Response:", response.data);
+    // console.log("Delete API Response:", response.data);
 
     if (response.data?.message?.status === "success") {
-      // Extract the removed item amount and updated grand total from the response
-      const removedItemAmount = response.data.removed_item_amount || 0;
-      const updatedGrandTotal = response.data.grand_total || 0;
-
-      // Update the state to reflect the changes
-      setMainCartItems((prevItems) =>
-        prevItems
-          .filter(
-            (mainItem) =>
-              mainItem.rental_item_id !== rentalItemId &&
-              mainItem.name !== rentalItemId
-          )
-          .map((mainItem) => ({
-            ...mainItem,
-            subitems: mainItem.subitems?.filter(
-              (sub) =>
-                sub.rental_item_id !== rentalItemId && sub.name !== rentalItemId
-            ) || [],
-          }))
-      );
-
-      // Update the displayed total amount
-      setDisplayDiscount((prevDisplay) => {
-        const newTotal = prevDisplay - removedItemAmount;
-        console.log("Previous total:", prevDisplay);
-        console.log("New total:", newTotal);
-        return newTotal;
+      setMainCartItems((prevItems) => {
+        let updatedItems = prevItems
+          .map((mainItem, idx) => {
+            if (isSubitem && idx === parentIndex) {
+              return {
+                ...mainItem,
+                bundleItems: mainItem.bundleItems
+                  ? mainItem.bundleItems.filter(
+                      (sub) =>
+                        sub.bundle_item_code !== rentalItemId &&
+                        sub.bundle_item_name !== rentalItemId
+                    )
+                  : [],
+              };
+            }
+            return mainItem;
+          })
+          .filter((mainItem) => {
+            if (!isSubitem) {
+              return (
+                mainItem.rental_item_id !== rentalItemId &&
+                mainItem.id !== rentalItemId &&
+                mainItem.bundle_item_code !== rentalItemId
+              );
+            }
+            return true;
+          });
+      
+        // console.log("🔄 Updated Cart Items After Deletion:", updatedItems);
+      
+        return [...updatedItems]; 
       });
 
-      // Show success message
+      const removedItemAmount = response.data.message.removed_item_amount || 0;
+      setDisplayDiscount((prevDisplay) => prevDisplay - removedItemAmount);
+
       addToast(`Item '${rentalItemId}' removed successfully`, "success");
     } else {
       addToast("Failed to delete item", "error");
@@ -479,19 +450,31 @@ useEffect(() => {
     : mainCartItems?.length
     ? mainCartItems.reduce((acc, item) => (item.total || item.price ||  0), 0)
     : 0;
-    console.log("Initial total:", initialTotal);
   setDisplayDiscount(initialTotal);
 }, [totalAmountCart, mainCartItems]);
 
 
-useEffect(() => {
-  const initialTotal = mainCartItems?.length
-    ? mainCartItems.reduce((acc, item) => acc + (item.amount || item.price || 0), 0)
-    : 0;
+// useEffect(() => {
+//   const initialTotal = mainCartItems?.length
+//     ? mainCartItems.reduce((acc, item) => acc + (item.amount || item.price || 0), 0)
+//     : 0;
 
-  console.log("Initial total:", initialTotal);
-  setDisplayDiscount(initialTotal);
+//   setDisplayDiscount(initialTotal);
+// }, [mainCartItems]);
+
+useEffect(() => {
+  console.log("📌 Cart Updated:", mainCartItems);
+
+  const newTotal = mainCartItems.reduce(
+    (acc, item) => acc + (item.price || 0),
+    0
+  );
+
+  console.log("💰 New Total After Update:", newTotal);
+
+  setDisplayDiscount(newTotal);
 }, [mainCartItems]);
+
 
 
   // const initialTotal = totalAmountCart?.length
@@ -499,56 +482,6 @@ useEffect(() => {
   // : mainCartItems?.length
   // ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
   // : 0;
-
- 
-
- 
-
-  // const handleApplyDiscount = async () => {
-  //   if (!quotationNames.length) {
-  //     setGrandTotal(response.message.grand_total);
-  //     addToast("Quotation Name is required to apply discount");
-  //     return;
-  //   }
-
-  //   const quotationName = quotationNames[0];
-  //   const csrfToken = getCSRFToken();
-  //   setIsDisabled(true);
-
-  //   try {
-  //     const response = await updateAdditionalDiscount(
-  //       quotationName,
-  //       additionaDiscountPercentage,
-  //       additionalDiscountAmount,
-  //       csrfToken
-  //     );
-  //     console.log("Discount response:", response);
-  //     const message = response?.message || {};
-  //     const grandTotal = message?.grand_total;
-
-  //     if (grandTotal === undefined) {
-  //       addToast("Grand total not received from the response.", "error");
-  //       return;
-  //     }
-
-  //     console.log("Extracted grand_total:", grandTotal);
-  //     if (isNaN(grandTotal)) {
-  //       addToast("Invalid grand total value.", "error");
-  //     } else {
-  //       setGrandTotal(grandTotal);
-  //       setDisplayDiscount(` ${grandTotal}`);
-  //       addToast(
-  //         message?.message || "Discount applied successfully.",
-  //         "success"
-  //       );
-  //     }
-  //   } catch (error) {
-  //     addToast(
-  //       error.message || "An error occurred while applying discount.",
-  //       "error"
-  //     );
-  //   }
-  // };
 
 
 
@@ -675,33 +608,55 @@ useEffect(() => {
                       {item.bundleItems &&
                         Array.isArray(item.bundleItems) &&
                         item.bundleItems.length > 0 && (
+                          // <button
+                          //   onMouseEnter={() => handleMouseEnter(index)}
+                          //   onMouseLeave={() => handleMouseLeave(index)}
+                          //   className="text-sm text-[#333]"
+                          // >
+                          //   {hoveredItemId === index ? (
+                          //     <IoIosArrowUp />
+                          //   ) : (
+                          //     <IoIosArrowDown />
+                          //   )}
+                          // </button>
+
                           <button
-                            onMouseEnter={() => handleMouseEnter(index)}
-                            onMouseLeave={() => handleMouseLeave(index)}
-                            className="text-sm text-[#333]"
-                          >
-                            {hoveredItemId === index ? (
-                              <IoIosArrowUp />
-                            ) : (
-                              <IoIosArrowDown />
-                            )}
-                          </button>
+                          onClick={() => toggleSubitems(index)}
+                          className="text-sm text-[#333]"
+                        >
+                          {expandedItemId === index ? (
+                            <IoIosArrowUp />
+                          ) : (
+                            <IoIosArrowDown />
+                          )}
+                        </button>
                         )}
 
                       {item.subitems &&
                         Array.isArray(item.subitems) &&
                         item.subitems.length > 0 && (
+                          // <button
+                          //   onMouseEnter={() => handleMouseEnter(index)}
+                          //   onMouseLeave={() => handleMouseLeave(index)}
+                          //   className="text-sm text-[#333]"
+                          // >
+                          //   {hoveredItemId === index ? (
+                          //     <IoIosArrowUp />
+                          //   ) : (
+                          //     <IoIosArrowDown />
+                          //   )}
+                          // </button>
+
                           <button
-                            onMouseEnter={() => handleMouseEnter(index)}
-                            onMouseLeave={() => handleMouseLeave(index)}
-                            className="text-sm text-[#333]"
-                          >
-                            {hoveredItemId === index ? (
-                              <IoIosArrowUp />
-                            ) : (
-                              <IoIosArrowDown />
-                            )}
-                          </button>
+                          onClick={() => toggleSubitems(index)}
+                          className="text-sm text-[#333]"
+                        >
+                          {expandedItemId === index ? (
+                            <IoIosArrowUp />
+                          ) : (
+                            <IoIosArrowDown />
+                          )}
+                        </button>
                         )}
                     </div>
                  
@@ -718,7 +673,8 @@ useEffect(() => {
                 {item.bundleItems &&
                   Array.isArray(item.bundleItems) &&
                   item.bundleItems.length > 0 &&
-                  hoveredItemId === index && (
+                  // hoveredItemId === 
+                  expandedItemId === index && (
                     <div>
                       {item.bundleItems.map((bundleItem, idx) => (
                         <div
@@ -733,6 +689,12 @@ useEffect(() => {
                           <span className="flex-grow text-[12px] text-[#333] pl-0 text-left font-semibold">
                             {bundleItem.bundle_item_name}
                           </span>
+                          <button
+                            onClick={() => handleDelete(bundleItem, true, index)}
+                            className="text-red-500 text-lg md:text-xl lg:text-2xl"
+                          >
+                            <TiDelete />
+                          </button>
                         </div>
                       ))}
                     </div>
@@ -741,7 +703,8 @@ useEffect(() => {
                 {item.subitems &&
                   Array.isArray(item.subitems) &&
                   item.subitems.length > 0 &&
-                  hoveredItemId === index && (
+                  // hoveredItemId === 
+                  expandedItemId === index && (
                     <div>
                       {item.subitems.map((bundleItem, idx) => (
                         <div
@@ -756,7 +719,12 @@ useEffect(() => {
                           <span className="flex-grow text-[12px] text-[#333] pl-0 text-left font-semibold">
                             {bundleItem.item_name}
                           </span>
-                          
+                          <button
+                            onClick={() => handleDelete(bundleItem, true, index)}
+                            className="text-red-500 text-lg md:text-xl lg:text-2xl"
+                          >
+                            <TiDelete />
+                          </button>
                         </div>
                       ))}
                     </div>
@@ -769,31 +737,7 @@ useEffect(() => {
       <div className="mt-4 border border-yellow-500 p-4 rounded-md max-h-96 overflow-y-auto">
         <div className="grid grid-cols-1 gap-2">
           <h5 className="text-black text-sm md:text-base">Discount Amount</h5>
-          {/* <input
-            type="text"
-            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-              isDisabled.isAddDiscount ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-            placeholder="0.00"
-            value={additionalDiscountAmount}
-            disabled = {isAddDiscount}
-            onFocus={()=>setAddPercentage(true)}
-            onBlur={()=>setAddPercentage(false)}
-            onChange={(e)=>setadditionalDiscountAmount(e.target.value)}
-          />
-         <h5 className="text-black text-sm md:text-base">Discount Percentage</h5>
-        <input
-            type="text"
-            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-              isDisabled,isAddPercentage ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-            placeholder="0.00"
-            value={additionaDiscountPercentage}
-            disabled = {isAddPercentage}
-            onFocus={()=>setAddDiscount(true)}
-            onBlur={()=>setAddDiscount(false)}
-            onChange={(e)=>setadditionaDiscountPercentage(e.target.value)}
-          /> */}
+         
 
           <input
             type="text"
