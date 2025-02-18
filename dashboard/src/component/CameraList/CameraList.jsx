@@ -193,6 +193,19 @@ const CameraList = ({
             item.id === newItem.id && item.price_list === newItem.price_list
         );
 
+        // const draftQuotationsResponse = await getCustomerDraftQuotations(
+        //   selectedCustomer
+        // );
+      
+        // const existingQuotationItems =
+        // draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
+        //   quotation.custom_rental_items.map((item) => item.item_name)
+        // ) || [];
+
+        // const itemExistsInDraftQuotations = existingQuotationItems.includes(
+        //   newItem.item_name
+        // );
+
         if (itemExists || itemExistsInDraftQuotations) {
           addToast("This item already exist in your cart", "error");
         } else {
