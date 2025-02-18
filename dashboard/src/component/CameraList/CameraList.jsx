@@ -149,26 +149,29 @@ const CameraList = ({
         (item) => item.id === camera.id && item.price_list === camera.price_list
       );
 
-      const draftQuotationsResponse = await getCustomerDraftQuotations(
-        selectedCustomer
-      );
-    
-      const existingQuotationItems =
-      draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
-        quotation.custom_rental_items.map((item) => item.item_name)
-      ) || [];
-
-      const bundleItemExistsInDraftQuotations = existingQuotationItems.includes(
-        bundleData.new_item_code
-      );
-
-      if (bundleExistsInCart || bundleItemExistsInDraftQuotations) {
+      if (bundleExistsInCart) {
         setHasProductBundle(false);
         addToast("This item already exists in your cart.", "error");
         return;
       }
 
-      if (bundleData) {
+      const draftQuotationsResponse = await getCustomerDraftQuotations(
+        selectedCustomer
+      );
+  
+      const existingQuotationItems =
+        draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
+          quotation.custom_rental_items.map((item) => item.item_name)
+        ) || [];
+  
+      const itemExistsInDraftQuotations = existingQuotationItems.includes(camera.id);
+  
+      if (itemExistsInDraftQuotations) {
+        addToast("This item already exists in your cart.", "error");
+        return;
+      }
+
+      else if (bundleData) {
         setSelectedCamera({ ...camera, bundleData });
         setHasProductBundle(true);
       } else {
@@ -188,19 +191,6 @@ const CameraList = ({
         const itemExists = mainCartItems.some(
           (item) =>
             item.id === newItem.id && item.price_list === newItem.price_list
-        );
-
-        const draftQuotationsResponse = await getCustomerDraftQuotations(
-          selectedCustomer
-        );
-      
-        const existingQuotationItems =
-        draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
-          quotation.custom_rental_items.map((item) => item.item_name)
-        ) || [];
-
-        const itemExistsInDraftQuotations = existingQuotationItems.includes(
-          newItem.item_name
         );
 
         if (itemExists || itemExistsInDraftQuotations) {
