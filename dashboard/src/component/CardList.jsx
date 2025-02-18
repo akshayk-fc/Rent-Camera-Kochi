@@ -48,7 +48,7 @@ const CardList = ({
     <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
       {financialData.filter((data) => data.status !== "Upcoming").length > 0 ? (
         financialData
-          .filter((data) => data.status !== "Upcoming")
+          // .filter((data) => data.status !== "Upcoming")
           .map((data, index) => (
             <div key={index} className="flex-none">
               <Card
