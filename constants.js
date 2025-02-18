@@ -18,6 +18,7 @@
 // export const VITE_PUBLIC_BRAND_FILTER_IN_BE = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.filtermodel.get_item_brands`
 // export const VITE_PUBLIC_SEARCH_ITEM = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.rental_management.search_item`;
 // export const VITE_PUBLIC_DESK_LINK = `http://${window.location.hostname}:${CURRENT_PORT}/app/home`
+// export const VITE_PUBLIC_SALE_INVOICE_LINK = `http://${window.location.hostname}:${CURRENT_PORT}/app/sales-invoice/view/list?custom_booking_entry=`
 
 
 export const VITE_PUBLIC_ITEM_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`
@@ -39,3 +40,4 @@ export const VITE_PUBLIC_SINGLE_CART = `https://erp.rentcamerakochi.com/api/meth
 export const VITE_PUBLIC_BRAND_FILTER_IN_BE = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.filtermodel.get_item_brands`
 export const VITE_PUBLIC_SEARCH_ITEM = `https://erp.rentcamerakochi.com/api/method/rental_management.rental_management.search_item`;
 export const VITE_PUBLIC_DESK_LINK = `https://erp.rentcamerakochi.com/app/home` 
+export const VITE_PUBLIC_SALE_INVOICE_LINK = `https://erp.rentcamerakochi.com/app/sales-invoice/view/list?custom_booking_entry=`
