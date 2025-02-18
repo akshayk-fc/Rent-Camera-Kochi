@@ -171,7 +171,7 @@ function ReturnOrderPopup({
     const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_LINK}${id}`;
     window.open(redirectUrl, "_blank");
     closeReturnModal();
-    addToast("Redirect to Sale Invoice")
+    addToast("Redirect to Sale Invoice");
   };
 
   if (!show) return null;
@@ -348,31 +348,23 @@ function ReturnOrderPopup({
                     </label>
                     <span>Amount (INR)</span>
                   </div>
-                  {serviceItem.length > 0 ? (
-                    serviceItem.map((data, index) => (
-                      <div
-                        key={index}
-                        className="mt-1 bg-[#4B5150] px-3 py-1 text-white text-sm font-semibold rounded-sm flex justify-between"
-                      >
-                        <label className="flex items-center">
-                          <input
-                            type="checkbox"
-                            checked={selectedItems.includes(data.item_code)}
-                            onChange={() =>
-                              handleCheckboxChange(data.item_code)
-                            }
-                            className="mr-2"
-                          />
-                          <span>{data.item_code}</span>
-                        </label>
-                        <span>Rs: {data.price}/-</span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-gray-500 font-bold text-lg mt-5">
-                      No items found.
-                    </p>
-                  )}
+                  {serviceItem.map((data, index) => (
+                    <div
+                      key={index}
+                      className="mt-1 bg-[#4B5150] px-3 py-1 text-white text-sm font-semibold rounded-sm flex justify-between"
+                    >
+                      <label className="flex items-center">
+                        <input
+                          type="checkbox"
+                          checked={selectedItems.includes(data.item_code)}
+                          onChange={() => handleCheckboxChange(data.item_code)}
+                          className="mr-2"
+                        />
+                        <span>{data.item_code}</span>
+                      </label>
+                      <span>Rs: {data.item_price}/-</span>
+                    </div>
+                  ))}
                   <button className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500">
                     + Add Items
                   </button>

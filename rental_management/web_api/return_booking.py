@@ -230,18 +230,33 @@ def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, 
     }
 
 # function to show additional charges
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_items_by_group():
-    items = frappe.get_all(
-        'Item', 
-        filters={
-            'item_group': 'Services',
-            'item_name': ['!=', 'Rental Services']
-        }, 
-        fields=['item_name']
-    )
-    return items
+    try:
+        items = frappe.get_all(
+            'Item', 
+            filters={
+                'item_group': 'Services',
+                'item_name': ['!=', 'Rental Services']
+            }, 
+            fields=['item_code', 'item_name']  
+        )
 
+        for item in items:
+            item_price = frappe.db.get_value('Item Price', {'item_code': item['item_code']}, 'price_list_rate')
+            item['item_price'] = item_price
+            del item['item_name']  
+
+        return {
+            "status": "success",
+            "data": items
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "message": str(e)
+        }
+    
 # function to update item remarks
 def add_remark_to_item(item_name, remark):
     if not item_name or not remark:

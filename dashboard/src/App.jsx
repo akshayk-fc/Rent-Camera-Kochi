@@ -224,7 +224,7 @@ function App() {
   
       let cameraListData = { items: [] };
   
-      if (query) {
+      if (query || forceAvailable) {
         const response = await searchItems(query, selectedPriceList);
         cameraListData.items = response;
       } else {
