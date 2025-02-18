@@ -3,8 +3,11 @@ from frappe.utils import nowdate
 from frappe import _
 
 def update_booking_entry_status(doc, method):
-    if doc.custom_booking_entry:
-        try:
+    try:
+        # Check if 'Rental Services' is in the items
+        rental_services_present = any(item.item_code == 'Rental Services' for item in doc.items)
+        
+        if rental_services_present and doc.custom_booking_entry:
             frappe.db.set_value(
                 "Booking Entry",
                 doc.custom_booking_entry,
@@ -17,8 +20,8 @@ def update_booking_entry_status(doc, method):
                 title="Status Updated",
                 indicator="green"
             )
-        except Exception as e:
-            frappe.throw(f"Failed to update Booking Entry status: {str(e)}")
+    except Exception as e:
+        frappe.throw(f"Failed to update Booking Entry status: {str(e)}")
 
 
 def create_stock_entry_on_sales_invoice_submit(doc, method):
