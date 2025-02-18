@@ -8,7 +8,6 @@ import {
   VITE_PUBLIC_DESK_LINK,
   VITE_PUBLIC_DASHBOARD,
 } from "../../../../constants";
-// import { HiViewList } from "react-icons/hi";
 
 function Header({
   onButtonClick,
@@ -16,26 +15,12 @@ function Header({
   setSearchQuery,
   handleKeyDown,
   handleSearchClick,
+  handleSearchChange
 }) {
-  const navItems = {
-    // HOME:[],
-    SHOP: ["Category 1", "Category 2", "Category 3"],
-    RENT: ["Rental 1", "Rental 2", "Rental 3"],
-    CUSTOMISE: ["Option 1", "Option 2", "Option 3"],
-    BRANDS: ["Brand 1", "Brand 2", "Brand 3"],
-  };
 
   const [isNavbarVisible, setIsNavbarVisible] = useState(false);
 
   const toggleNavbar = () => setIsNavbarVisible(!isNavbarVisible);
-
-  // Non-Dropdown Nav Items
-  const additionalNavItems = [
-    "OUR COLLECTIONS",
-    "SALE",
-    "OUR SERVICES",
-    "CONTACT US",
-  ];
 
   return (
     <header className="w-full">
@@ -55,7 +40,7 @@ function Header({
             placeholder="Search..."
             className="w-full p-2 border rounded-l-lg text-gray-700"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={handleSearchChange}
             onKeyDown={handleKeyDown}
           />
           <div
@@ -87,6 +72,9 @@ function Header({
             type="text"
             placeholder="Search..."
             className="w-full p-2 border rounded-l-lg text-gray-700"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
           />
           <div className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full">
             <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />

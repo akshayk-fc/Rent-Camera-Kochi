@@ -74,7 +74,7 @@ function ReturnOrderPopup({
     if (selectAll) {
       setSelectedItems([]);
     } else {
-      setSelectedItems(serviceItem.map((item) => item.item_name));
+      setSelectedItems(serviceItem.map((item) => item.item_code));
     }
     setSelectAll(!selectAll);
   };
@@ -117,12 +117,6 @@ function ReturnOrderPopup({
       [index]: value,
     }));
   };
-
-  const itemRemarks = Object.entries(acceptedItems || {}).map(([index]) => ({
-    item_name: rentalItems?.[index]?.item_name,
-    remark: document.querySelector("#remarks-textarea")?.value?.[index] || "",
-  }));
-  console.log("itemRemarks", itemRemarks)
 
   const handleReturnBooking = async () => {
     try {
@@ -359,8 +353,8 @@ function ReturnOrderPopup({
                       <label className="flex items-center">
                         <input
                           type="checkbox"
-                          checked={selectedItems.includes(data.item_name)}
-                          onChange={() => handleCheckboxChange(data.item_name)}
+                          checked={selectedItems.includes(data.item_code)}
+                          onChange={() => handleCheckboxChange(data.item_code)}
                           className="mr-2"
                         />
                         <span>{data.item_code}</span>

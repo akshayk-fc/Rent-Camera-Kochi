@@ -15,7 +15,7 @@ import {
   getPriceListQty,
   gettQtyReturn,
   getReservedBookingEntryData,
-  getCustomerDraftQuotations
+  getCustomerDraftQuotations,
 } from "../../services/api.jsx";
 import CancelBookingModal from "../ConfirmationModal/CancelBookingModal.jsx";
 
@@ -67,7 +67,7 @@ const CameraList = ({
   useEffect(() => {
     const fetchPriceLists = async () => {
       try {
-        const data = await getPriceLists(); 
+        const data = await getPriceLists();
         const enabledPriceLists = data.filter(
           (priceList) => priceList.enabled === 1
         );
@@ -88,11 +88,14 @@ const CameraList = ({
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
-    const pageForPriceList = pageNumbers[priceList] || 1; // Default to page 1 if not set
+    const pageForPriceList = pageNumbers[priceList] || 1;
     setCurrentPage(pageForPriceList);
+    fetchData();
   };
 
   const toggleSort = () => setIsSortActive(!isSortActive);
+
+
 
   const openModal = async (camera) => {
     if (camera.status.toLowerCase() === "reserved") {
@@ -142,6 +145,29 @@ const CameraList = ({
         (bundle) => bundle.new_item_code === camera.id
       );
 
+      const bundleExistsInCart = mainCartItems.some(
+        (item) => item.id === camera.id && item.price_list === camera.price_list
+      );
+
+      const draftQuotationsResponse = await getCustomerDraftQuotations(
+        selectedCustomer
+      );
+    
+      const existingQuotationItems =
+      draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
+        quotation.custom_rental_items.map((item) => item.item_name)
+      ) || [];
+
+      const bundleItemExistsInDraftQuotations = existingQuotationItems.includes(
+        bundleData.new_item_code
+      );
+
+      if (bundleExistsInCart || bundleItemExistsInDraftQuotations) {
+        setHasProductBundle(false);
+        addToast("This item already exists in your cart.", "error");
+        return;
+      }
+
       if (bundleData) {
         setSelectedCamera({ ...camera, bundleData });
         setHasProductBundle(true);
@@ -164,41 +190,21 @@ const CameraList = ({
             item.id === newItem.id && item.price_list === newItem.price_list
         );
 
-        const draftQuotationsResponse = await getCustomerDraftQuotations(selectedCustomer);
-            const existingQuotationItems = draftQuotationsResponse.message?.quotations?.flatMap(
-                (quotation) => quotation.custom_rental_items.map((item) => item.item_name)
-            ) || [];
+        const draftQuotationsResponse = await getCustomerDraftQuotations(
+          selectedCustomer
+        );
+      
+        const existingQuotationItems =
+        draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
+          quotation.custom_rental_items.map((item) => item.item_name)
+        ) || [];
 
-            const itemExistsInDraftQuotations = existingQuotationItems.includes(newItem.item_name);
-
-
+        const itemExistsInDraftQuotations = existingQuotationItems.includes(
+          newItem.item_name
+        );
 
         if (itemExists || itemExistsInDraftQuotations) {
-          // setMainCartItems((prevArray) =>
-          //   prevArray.map((item) =>
-          //     item.id === newItem.id && item.price_list === newItem.price_list
-          //       ? {
-          //           ...item,
-          //           quantity: item.quantity + newItem.quantity,
-          //           amount: item.amount + newItem.amount,
-          //         }
-          //       : item
-          //   )
-          // );
-          // const updatedItem = mainCartItems.find(
-          //   (item) =>
-          //     item.id === newItem.id && item.price_list === newItem.price_list
-          // );
-          // createQuotationHandler([
-          //   {
-          //     ...updatedItem,
-          //     quantity: updatedItem.quantity + newItem.quantity,
-          //     amount: updatedItem.amount + newItem.amount,
-          //   },
-          // ]);
           addToast("This item already exist in your cart", "error");
-
-          
         } else {
           setMainCartItems((prevArray) => [...prevArray, newItem]);
           createQuotationHandler([newItem]);
@@ -331,11 +337,12 @@ const CameraList = ({
       item_name: camera.name,
     };
 
-    setCartItems((prevCartItems) => [...prevCartItems, newItem]);
+    setCartItems([newItem]);
     setIsCartOpen(true);
   };
 
-  const closeCart = () => setIsCartOpen(false);
+  const closeCart = () => 
+    setIsCartOpen(false);
 
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -443,7 +450,7 @@ const CameraList = ({
               Sort
               <IoIosArrowDown />
             </button>
-
+            {/* 
             {!showRentOptions ? (
               <button
                 className="flex items-center justify-between text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-full sm:w-[170px] gap-2"
@@ -452,33 +459,33 @@ const CameraList = ({
                 Pay for rent
                 <IoIosArrowDown />
               </button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
-                {priceLists
-                  .filter((priceList) => priceList.enabled === 1)
-                  .map((priceList) => (
-                    <button
-                      key={priceList.price_list_name}
-                      onClick={() =>
-                        handlePriceListChange(priceList.price_list_name)
-                      }
-                      className={`text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px] ${
-                        selectedPriceList === priceList.price_list_name
-                          ? "bg-[#F5C725]"
-                          : ""
-                      }`}
-                    >
-                      {priceList.price_list_name}
-                    </button>
-                  ))}
-                <button
+            ) : ( */}
+            <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
+              {priceLists
+                .filter((priceList) => priceList.enabled === 1)
+                .map((priceList) => (
+                  <button
+                    key={priceList.price_list_name}
+                    onClick={() =>
+                      handlePriceListChange(priceList.price_list_name)
+                    }
+                    className={`text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px] ${
+                      selectedPriceList === priceList.price_list_name
+                        ? "bg-[#F5C725]"
+                        : ""
+                    }`}
+                  >
+                    {priceList.price_list_name}
+                  </button>
+                ))}
+              {/* <button
                   className="bg-white text-black border-none px-4 py-1 text-xs rounded-md h-[25px]"
                   onClick={toggleRentOptions}
                 >
                   <IoIosArrowDown />
-                </button>
-              </div>
-            )}
+                </button> */}
+            </div>
+            {/* )} */}
           </div>
 
           <div className="flex items-center justify-end w-full sm:w-auto gap-2 list-view-container mb-4">
