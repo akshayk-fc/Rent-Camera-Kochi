@@ -426,7 +426,6 @@ const handleDelete = async (item, isSubitem = false, parentIndex = null) => {
             return true;
           });
       
-        // console.log("🔄 Updated Cart Items After Deletion:", updatedItems);
       
         return [...updatedItems]; 
       });

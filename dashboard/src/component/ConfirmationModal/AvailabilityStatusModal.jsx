@@ -42,7 +42,7 @@ const AvailabilityStatusModal = ({
       );
       if (response.unavailable_items.length > 0) {
         addToast(
-          `Items unavailable: ${response.unavailable_items.join(", ")}`,
+          `The Item ${response.unavailable_items.join(", ")} already rented by another customer`,
           "error"
         );
       } else {
