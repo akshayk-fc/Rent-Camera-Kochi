@@ -214,19 +214,19 @@ function App() {
     setSalesAvailable(true);
   };
 
-  const fetchData = async (searchQuery = "") => {
+  const fetchData = async (query = searchQuery) => {  // Use stored search query
     setLoading(true);
     try {
       const filters = {};
       if (selectedCategory) filters.category_id = selectedCategory;
       if (selectedBrands) filters.brand_id = selectedBrands;
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
-
+  
       let cameraListData = { items: [] };
-
-      if (searchQuery) {
-        const response = await searchItems(searchQuery, selectedPriceList);
-        cameraListData.items = response
+  
+      if (query) {
+        const response = await searchItems(query, selectedPriceList);
+        cameraListData.items = response;
       } else {
         cameraListData = await getCameraList({
           ...filters,
@@ -234,7 +234,7 @@ function App() {
           page_size: pageSize,
         });
       }
-
+  
       const filteredItems = rentalItemsForCameraList.length
         ? cameraListData.items.filter((item) =>
             rentalItemsForCameraList.some(
@@ -242,9 +242,9 @@ function App() {
             )
           )
         : cameraListData.items;
-
+  
       let availabilityMap = {};
-
+  
       if (!forceAvailable && pickupDate && actual_returnDate) {
         const formattedPickupDate = formatDate(pickupDate);
         const formattedReturnDate = formatDate(actual_returnDate);
@@ -257,7 +257,7 @@ function App() {
           return acc;
         }, {});
       }
-
+  
       const formattedData = filteredItems.map((item) => ({
         id: item.item_id || item.name,
         brand: item.brand_name || item.brand,
@@ -271,9 +271,9 @@ function App() {
         image: item.item_image || "", 
         description: item.item_description || "No description available",
       }));
-
+  
       setCameras(formattedData);
-
+  
       setTotalPages(
         forceAvailable
           ? 0
@@ -300,13 +300,16 @@ function App() {
     actual_returnDate,
   ]);
 
+  const handleSearchChange = (event) => {
+    setSearchQuery(event.target.value);
+  };
+
   const handleKeyDown = (event) => {
     if (event.key === "Enter") {
       fetchData(searchQuery);
     }
   };
   
-  // Handle search when button is clicked
   const handleSearchClick = () => {
     fetchData(searchQuery);
   };
@@ -404,6 +407,7 @@ function App() {
             setSearchQuery={setSearchQuery} 
             handleKeyDown={handleKeyDown}
             handleSearchClick={handleSearchClick}
+            handleSearchChange={handleSearchChange}
             
              />
           </div>

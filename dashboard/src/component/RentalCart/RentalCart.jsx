@@ -444,6 +444,8 @@ const handleDelete = async (item, isSubitem = false, parentIndex = null) => {
   }
 };
 
+console.log('mainCartItems', mainCartItems)
+
 useEffect(() => {
   const initialTotal = totalAmountCart?.length
     ? totalAmountCart.reduce((acc, item) => (item.total || item.price || 0), 0)
