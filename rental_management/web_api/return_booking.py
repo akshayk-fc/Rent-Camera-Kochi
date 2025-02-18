@@ -3,10 +3,9 @@ from frappe import _
 from frappe.utils import nowdate
 from frappe.model.mapper import get_mapped_doc
 
-
-#function to create sales invoice only if additional charges applied
+# function to create sales invoice only if additional charges applied
 @frappe.whitelist(allow_guest=True)
-def rental_return_booking(booking_entry_id, additional_charges=None, item_warehouses= None, black_list=None, yellow_list=None, remarks=None, item_remarks=None):
+def rental_return_booking(booking_entry_id, additional_charges=None, item_warehouses=None, black_list=None, yellow_list=None, remarks=None, item_remarks=None):
     try:
         if not frappe.db.exists("Booking Entry", booking_entry_id):
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
@@ -32,7 +31,6 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
                 "remark_responses": remark_responses
             }
 
-
         sales_order = frappe.get_doc("Sales Order", booking_entry.sales_order)
         sales_invoice = get_mapped_doc("Sales Order", sales_order.name, {
             "Sales Order": {
@@ -57,17 +55,15 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
                 }
             }
         }, ignore_permissions=True)
-        
 
         sales_invoice.custom_booking_entry = booking_entry_id
         sales_invoice.due_date = frappe.utils.nowdate()
 
         total_amount = sum(item.amount for item in sales_invoice.items)
         
-        # check if the additional charges are valid items
-
+        # Check if the additional charges are valid items
         for item in additional_charges:
-            if not frappe.db.exists('Item',item):
+            if not frappe.db.exists('Item', item):
                 return {"error": f"Item '{item}' does not exist."}
                 
         additional_charge_items = frappe.get_all(
@@ -84,16 +80,17 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
                 "rate": charge.standard_rate,
                 "amount": charge.standard_rate
             })
-            total_amount += float(charge.booking_entry or 0) + float(charge.standard_rate or 0) 
-            
+            total_amount += float(charge.standard_rate or 0)  # Ensure standard_rate is treated as float
 
-
-        sales_invoice.save(ignore_permissions=True)
+        sales_invoice.flags.ignore_permissions = True
+        sales_invoice.save()
         sales_invoice.submit()
+        frappe.db.commit()
 
         return {
             "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'.\n{stock_response['message']}.\n {customer['message']}",
             "sales_invoice_name": sales_invoice.name,
+            "stock_response":stock_response,
             "total_amount": total_amount,
             "remark_responses": remark_responses
         }
@@ -101,7 +98,6 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Create Sales Invoice from Booking Entry Error")
         return {"error": f"An error occurred: {str(e)}"}
-
 #function to update stock movement
 @frappe.whitelist(allow_guest=True)
 def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
@@ -179,7 +175,7 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
                 't_warehouse': item_warehouse,
                 'allow_zero_valuation_rate': 1
             })
-
+    stock_entry.flags.ignore_permissions = True                      
     stock_entry.insert()
     stock_entry.submit()
     frappe.db.commit()
@@ -193,19 +189,19 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         "booking_entry" : f"Booking Entry status updated to {status}.",
     }
 
-#function to filter warehouses
+
+# function to filter warehouses
 @frappe.whitelist(allow_guest=True)
 def get_filtered_warehouses():
     warehouses = frappe.get_all(
         "Warehouse",
         filters={"custom_ecommerce_warehouse": 1},
-        fields=["name"],pluck='name'
+        fields=["name"],
+        pluck='name'
     )
-    return {"status_code":200,
-            "warehouses":warehouses}
+    return {"status_code": 200, "warehouses": warehouses}
 
-#function to update customer blacklist or yellowlist
-@frappe.whitelist(allow_guest=True)
+# function to update customer blacklist or yellowlist
 def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, remarks=None):
     if black_list and yellow_list:
         frappe.throw(_("A customer cannot be both blacklisted and yellow-listed. Choose one."))
@@ -233,35 +229,20 @@ def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, 
         }
     }
 
+# function to show additional charges
 @frappe.whitelist()
 def get_items_by_group():
-    try:
-        items = frappe.get_all(
-            'Item',
-            filters={
-                'item_group': 'Services',
-                'item_name': ['!=', 'Rental Services']
-            },
-            fields=['item_code']
-        )
+    items = frappe.get_all(
+        'Item', 
+        filters={
+            'item_group': 'Services',
+            'item_name': ['!=', 'Rental Services']
+        }, 
+        fields=['item_name']
+    )
+    return items
 
-        for item in items:
-            item_price = frappe.db.get_value('Item Price', {'item_code': item['item_code']}, 'price_list_rate')
-            item['price'] = item_price if item_price else 0  # Default to 0 if no price is found
-
-        return {
-            "status": "success",
-            "data": items
-        }
-    except Exception as e:
-        frappe.log_error(frappe.get_traceback(), "Get Items by Group Error")
-        return {
-            "status": "error",
-            "message": str(e)
-        }
-
-#function to update item remarks
-@frappe.whitelist(allow_guest=True)
+# function to update item remarks
 def add_remark_to_item(item_name, remark):
     if not item_name or not remark:
         return {"success": False, "message": "Item name and remark cannot be empty."}
@@ -275,25 +256,31 @@ def add_remark_to_item(item_name, remark):
     except Exception as e:
         return {"success": False, "message": str(e)}
 
-
 def update_status(booking_entry_id):
     remaining_items = get_remaining_items(booking_entry_id)
-    sales_invoice = frappe.db.get_value('Sales Invoice',{'custom_booking_entry':booking_entry_id},'name')
-    documents = frappe.db.get_all('Rental Security Document Type',{'parent':sales_invoice},['status'])
+    sales_invoice = frappe.db.get_value('Sales Invoice', {'custom_booking_entry': booking_entry_id}, 'name')
+    documents = frappe.db.get_all('Rental Security Document Type', {'parent': sales_invoice}, ['status'])
     all_closed = all(doc['status'] == 'Closed' for doc in documents)
     
+    status = None
     if remaining_items:
-        booking_entry = frappe.get_doc('Booking Entry',booking_entry_id)
-        booking_entry.status = 'Partially Returned'
-        return 'Partially Returned'
-    elif all_closed==True and not remaining_items:
-        booking_entry.status = 'Returned'
-        return 'Returned'
-    elif all_closed == False and not remaining_items:
-        booking_entry.status = 'Document pending to return'
-        return 'Document pending to return'
-    
-    
+        status = 'Partially Returned'
+    elif all_closed and not remaining_items:
+        status = 'Returned'
+    elif not all_closed and not remaining_items:
+        status = 'Document pending to return'
+
+    if status:
+        # Update the status field directly in the database
+        frappe.db.sql("""
+            UPDATE `tabBooking Entry`
+            SET status = %s
+            WHERE name = %s
+        """, (status, booking_entry_id))
+        frappe.db.commit()
+
+    return status
+
 def get_remaining_items(booking_entry_id):
     # Fetch issued quantities from Stock Entry where Booking Entry ID is linked
     issued_items = frappe.db.sql("""
@@ -329,6 +316,3 @@ def get_remaining_items(booking_entry_id):
                 "remaining_qty": remaining_qty
             })
     return remaining_items
-
-
-    
