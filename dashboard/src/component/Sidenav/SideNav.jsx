@@ -149,6 +149,15 @@ const SideNav = ({
   const handleFilterBrand = (brandName) => {
     setfilterBrands(brandName);
     setIsBrandDropdownOpen(false);
+
+    if (brandName) {
+      const filteredData = allBookingData.filter((entry) =>
+        entry.rentalItems.some((item) => item.brand === brandName)
+      );
+      setFinancialData(filteredData);
+    } else {
+      setFinancialData(allBookingData);
+    }
   };
 
   const handleSelectCategory = (categoryName) => {
@@ -562,7 +571,7 @@ const SideNav = ({
                     className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between"
                     onClick={() => setIsBrandDropdownOpen(!isBrandDropdownOpen)}
                   >
-                    {selectedBrands || "Filter by Brand"}
+                    {filterBrands || "Filter by Brand"}
                     <PiCaretUpDownLight fill="bg-[#F5C725]" />
                   </div>
                   {isBrandDropdownOpen && (

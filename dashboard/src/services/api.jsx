@@ -146,6 +146,19 @@ export const getBeWithFinancialDetails = async () => {
   }
 };
 
+export const getBookingEntryStatus = async () => {
+  try {
+    const response = await axios.get(
+      `${VITE_PUBLIC_FINANCIAL_BOOKING_DATA}.get_booking_entry_status`
+    );
+    return response.data.message;
+  } catch (error) {
+    console.error("Error fetching Financial Details:", error);
+    throw error;
+  }
+};
+
+
 // export const getFilteredBeByCustomer = async (customerName) => {
 //   try {
 //     const response = await axios.get(

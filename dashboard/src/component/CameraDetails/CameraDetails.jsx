@@ -101,7 +101,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                     <div className="pr-1">
                       <input
                         type="checkbox"
-                        className="form-checkbox accent-[#F5C725]"
+                        className="form-checkbox accent-[#F5C725] disabled:accent-[#F5C725] disabled:cursor-not-allowed"
                         checked={item.checked}
                         disabled={index === 0}
                         onChange={() => handleCheckboxChange(index)}

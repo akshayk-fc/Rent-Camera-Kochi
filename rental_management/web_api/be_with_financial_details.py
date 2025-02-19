@@ -1,13 +1,9 @@
 import frappe
 from frappe import _
+from datetime import datetime, timedelta
 
 @frappe.whitelist(allow_guest=True)
 def get_booking_entries_with_financial_details():
-   """
-   Fetch all booking entries along with their associated financial details, payment statuses, and rental items.
-   """
-   from datetime import datetime, timedelta
-
 
    today = datetime.now().date()
    tomorrow = today + timedelta(days=1)
