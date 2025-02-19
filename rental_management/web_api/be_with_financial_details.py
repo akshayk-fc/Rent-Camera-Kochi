@@ -132,3 +132,20 @@ def get_booking_entries_with_financial_details():
 
 
    return list(booking_data.values())
+
+#function to update booking entry status
+@frappe.whitelist()
+def get_booking_entry_status():
+    try:
+        booking_entries = frappe.get_all(
+            "Booking Entry",
+            filters={},
+            fields=["name", "status"],
+            order_by="creation desc"
+        )
+
+        return {"booking_entries": booking_entries}
+
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "Fetch Booking Entry Status Error")
+        return {"error": f"An error occurred: {str(e)}"}
