@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { format } from "date-fns";
 import Card from "./Card";
-import { getBeWithFinancialDetails } from "../services/api";
+import {
+  getBeWithFinancialDetails,
+  getBookingEntryStatus,
+} from "../services/api";
 import ReturnOrderPopup from "./ReturnOrderPopup/ReturnOrderPopup.jsx";
 
 const CardList = ({
@@ -16,13 +19,24 @@ const CardList = ({
   setFilterCustomer,
 }) => {
   const [toDate, setToDate] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchBookingData = async () => {
       try {
+        setIsLoading(true);
         const BookingData = await getBeWithFinancialDetails();
-        const formattedBookingData = (BookingData || []).map(
-          (booking_detail) => ({
+        const bookingStatusData = await getBookingEntryStatus();
+
+        const bookingStatusMap = new Map(
+          bookingStatusData.booking_entries.map((entry) => [
+            entry.name,
+            entry.status,
+          ])
+        );
+
+        const formattedBookingData = (BookingData || [])
+          .map((booking_detail) => ({
             id: booking_detail.booking_entry,
             status: booking_detail.date_status,
             customer_data: booking_detail.customer,
@@ -32,13 +46,15 @@ const CardList = ({
             balanceAmount: booking_detail.pending_amount,
             itemName: booking_detail.rental_items[0]?.item_name,
             rentalItems: booking_detail.rental_items,
-          })
-        );
+          }))
+          .filter((booking) => bookingStatusMap.get(booking.id) !== "Reserved");
 
         setFinancialData(formattedBookingData);
         setAllBookingData(formattedBookingData);
       } catch (error) {
         console.log(error.message);
+      } finally {
+        setIsLoading(false);
       }
     };
     fetchBookingData();
@@ -46,9 +62,17 @@ const CardList = ({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
-      {financialData.filter((data) => data.status !== "Upcoming").length > 0 ? (
+      {isLoading ? (
+        <div className="col-span-full flex flex-col justify-center items-center py-10">
+          <div className="w-12 h-12 border-4 border-gray-300 border-t-yellow-400 rounded-full animate-spin"></div>
+          <p className="mt-4 text-gray-600 text-sm font-medium">
+            Loading Booking Entries...
+          </p>
+        </div>
+      ) : financialData.filter((data) => data.status !== "Upcoming").length >
+        0 ? (
         financialData
-          // .filter((data) => data.status !== "Upcoming")
+          .filter((data) => data.status !== "Upcoming")
           .map((data, index) => (
             <div key={index} className="flex-none">
               <Card
@@ -81,9 +105,6 @@ const CardList = ({
           No booking entry found.
         </div>
       )}
-    <ReturnOrderPopup 
-      financialData={financialData}
-    />
     </div>
   );
 };

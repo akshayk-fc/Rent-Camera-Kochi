@@ -393,6 +393,7 @@ function App() {
     setQuantities(0);
     setFilterCustomer(null);
     setFilterCustomer("");
+    setfilterBrands("");
     setFinancialData(allBookingData);
   };
 

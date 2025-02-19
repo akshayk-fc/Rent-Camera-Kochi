@@ -330,7 +330,7 @@ def process_quotation(quotation_name, booking_entry_id):
                     "amount",
                     booking_detail.amount + item["amount"]
                 )
-
+        booking_entry.save(ignore_permissions=True)
         frappe.db.commit()
 
         frappe.msgprint(f"Sales Order {sales_order.name} and Sales Invoice {sales_invoice.name} created successfully.")

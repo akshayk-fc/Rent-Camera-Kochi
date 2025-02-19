@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { FaCalendarMinus } from "react-icons/fa";
 import "react-datepicker/dist/react-datepicker.css";
-import DatePicker from "react-datepicker";
-import { VITE_PUBLIC_SALE_INVOICE_LINK } from "../../../../constants";
+import {
+  VITE_PUBLIC_SALE_INVOICE_LINK,
+  VITE_PUBLIC_BOOKING_ENTRY_LINK,
+} from "../../../../constants";
 import InventoryItem from "./InventoryItem";
 import AvailabilityStatusModal from "../ConfirmationModal/AvailabilityStatusModal";
 import {
@@ -32,7 +33,6 @@ function ReturnOrderPopup({
   const [acceptedItems, setAcceptedItems] = useState({});
   const [selectedWarehouses, setSelectedWarehouses] = useState({});
   const [selectedItems, setSelectedItems] = useState([]);
-  const [selectAll, setSelectAll] = useState(false);
   const [remarks, setRemarks] = useState({});
   const [selectedRows, setSelectedRows] = useState([]);
 
@@ -62,25 +62,6 @@ function ReturnOrderPopup({
     fetchServiceItem();
   }, []);
 
-  const handleCheckboxChange = (itemName) => {
-    setSelectedItems((prevSelected) => {
-      const newSelected = prevSelected.includes(itemName)
-        ? prevSelected.filter((item) => item !== itemName)
-        : [...prevSelected, itemName];
-      setSelectAll(newSelected.length === serviceItem.length);
-      return newSelected;
-    });
-  };
-
-  // const handleSelectAll = () => {
-  //   if (selectAll) {
-  //     setSelectedItems([]);
-  //   } else {
-  //     setSelectedItems(serviceItem.map((item) => item.item_code));
-  //   }
-  //   setSelectAll(!selectAll);
-  // };
-
   const handleRemarkChange = (itemName, remark) => {
     setRemarks((prevRemarks) => ({
       ...prevRemarks,
@@ -97,8 +78,6 @@ function ReturnOrderPopup({
   const addNewRow = () => {
     setSelectedItems([...selectedItems, { item_code: "", rate: 0 }]);
   };
-
-  console.log(selectedItems)
 
   const handleRowSelect = (index) => {
     let updatedSelectedRows = [...selectedRows];
@@ -168,9 +147,18 @@ function ReturnOrderPopup({
         return;
       }
 
+      if (selectedItems.some((item) => item.rate < 0)) {
+        addToast("Amount cannot be negative. Please enter a valid amount.", "error");
+        return;
+      }
+
+      if (!acceptedItems) {
+        addToast("Please choose any item before Returning");
+        return;
+      }
+
       const bookingEntryId = id;
       const additionalCharges = selectedItems;
-      console.log("Addtional charges", additionalCharges);
       const itemWarehouses = Object.entries(selectedWarehouses).map(
         ([index, warehouse]) => ({
           rental_item_id: rentalItems[index].item_name,
@@ -184,7 +172,6 @@ function ReturnOrderPopup({
           remark: remarks?.[rentalItems?.[index]?.item_name] || "",
         })
       );
-
       const blackList =
         document.querySelector("#blacklist-checkbox")?.checked || false;
       const yellowList =
@@ -205,14 +192,18 @@ function ReturnOrderPopup({
         itemRemarks,
         csrfToken
       );
-
+      bookingEntryRedirect();
       closeReturnModal();
-      console.log("Return Booking Successful:", response);
       addToast("Return Booking Successful!", "success");
     } catch (error) {
       console.error("Return Booking Failed:", error);
       addToast("Return Booking Failed!", { appearance: "error" });
     }
+  };
+
+  const bookingEntryRedirect = () => {
+    const redirectUrl = `${VITE_PUBLIC_BOOKING_ENTRY_LINK}/${id}`;
+    window.location.href = redirectUrl;
   };
 
   const saleInvoiceRedirect = () => {
@@ -293,7 +284,6 @@ function ReturnOrderPopup({
                           onClick={() => handleAccept(index)}
                         >
                           {acceptedItems[index] ? "Accepted" : "Accept"}
-                          {console.log("acceptedItems", acceptedItems[index])}
                         </button>
 
                         <select
@@ -397,9 +387,7 @@ function ReturnOrderPopup({
                           onChange={handleSelectAll}
                         />
                       </th>
-                      <th className="border border-gray-300 px-3 py-1">
-                        S.No
-                      </th>
+                      <th className="border border-gray-300 px-3 py-1">S.No</th>
                       <th className="border border-gray-300 px-3 py-1">
                         Items
                       </th>
@@ -466,11 +454,7 @@ function ReturnOrderPopup({
                               className="w-full bg-transparent border p-1 text-black"
                               value={item.rate}
                               onChange={(e) =>
-                                handleInputChange(
-                                  index,
-                                  "rate",
-                                  e.target.value
-                                )
+                                handleInputChange(index, "rate", e.target.value)
                               }
                             />
                           </td>
