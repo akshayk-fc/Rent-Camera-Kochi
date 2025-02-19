@@ -25,7 +25,7 @@ function ReturnOrderPopup({
   closeReturnModal,
 }) {
   const [activeTab, setActiveTab] = useState("return");
-  const [showAdditionalCharge, setShowAdditionalCharge] = useState(false);
+  // const [showAdditionalCharge, setShowAdditionalCharge] = useState(false);
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
   const [serviceItem, setServiceItem] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
@@ -34,6 +34,7 @@ function ReturnOrderPopup({
   const [selectedItems, setSelectedItems] = useState([]);
   const [selectAll, setSelectAll] = useState(false);
   const [remarks, setRemarks] = useState({});
+  const [selectedRows, setSelectedRows] = useState([]);
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
   const handleCloseExtendModal = () => setExtendModalOpen(false);
@@ -71,20 +72,58 @@ function ReturnOrderPopup({
     });
   };
 
-  const handleSelectAll = () => {
-    if (selectAll) {
-      setSelectedItems([]);
-    } else {
-      setSelectedItems(serviceItem.map((item) => item.item_code));
-    }
-    setSelectAll(!selectAll);
-  };
+  // const handleSelectAll = () => {
+  //   if (selectAll) {
+  //     setSelectedItems([]);
+  //   } else {
+  //     setSelectedItems(serviceItem.map((item) => item.item_code));
+  //   }
+  //   setSelectAll(!selectAll);
+  // };
 
   const handleRemarkChange = (itemName, remark) => {
     setRemarks((prevRemarks) => ({
       ...prevRemarks,
       [itemName]: remark,
     }));
+  };
+
+  const handleInputChange = (index, field, value) => {
+    const updatedItems = [...selectedItems];
+    updatedItems[index][field] = value;
+    setSelectedItems(updatedItems);
+  };
+
+  const addNewRow = () => {
+    setSelectedItems([...selectedItems, { item_code: "", rate: 0 }]);
+  };
+
+  console.log(selectedItems)
+
+  const handleRowSelect = (index) => {
+    let updatedSelectedRows = [...selectedRows];
+    if (updatedSelectedRows.includes(index)) {
+      updatedSelectedRows = updatedSelectedRows.filter((i) => i !== index);
+    } else {
+      updatedSelectedRows.push(index);
+    }
+    setSelectedRows(updatedSelectedRows);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedRows.length === selectedItems.length) {
+      setSelectedRows([]); // Deselect all
+    } else {
+      setSelectedRows(selectedItems.map((_, index) => index)); // Select all
+    }
+  };
+
+  const deleteSelectedRows = () => {
+    const updatedItems = selectedItems.filter(
+      (_, index) => !selectedRows.includes(index)
+    );
+    setSelectedItems(updatedItems);
+    setSelectedRows([]);
   };
 
   const getCSRFToken = () => {
@@ -121,8 +160,17 @@ function ReturnOrderPopup({
 
   const handleReturnBooking = async () => {
     try {
+      if (selectedItems.some((item) => !item.item_code || !item.rate)) {
+        addToast(
+          "Please fill out all fields in Additional charges before proceeding.",
+          "error"
+        );
+        return;
+      }
+
       const bookingEntryId = id;
       const additionalCharges = selectedItems;
+      console.log("Addtional charges", additionalCharges);
       const itemWarehouses = Object.entries(selectedWarehouses).map(
         ([index, warehouse]) => ({
           rental_item_id: rentalItems[index].item_name,
@@ -328,48 +376,125 @@ function ReturnOrderPopup({
 
               <div className="flex justify-between mt-4">
                 <button
-                  className="text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm cursor-pointer"
-                  onClick={() => setShowAdditionalCharge(!showAdditionalCharge)}
+                  className="text-gray-500 px-1 py-1 text-sm"
+                  // onClick={() => setShowAdditionalCharge(!showAdditionalCharge)}
                 >
-                  + Add Additional Charges
+                  Additional Charges Items
                 </button>
               </div>
-              {showAdditionalCharge && (
-                <div className="mt-2">
-                  <div className="bg-yellow-400 px-3 py-1 text-black text-sm font-semibold rounded-sm flex justify-between">
-                    <label className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={selectAll}
-                        onChange={handleSelectAll}
-                        className="mr-2"
-                      />
-                      <span>Items</span>
-                    </label>
-                    <span>Amount (INR)</span>
-                  </div>
-                  {serviceItem.map((data, index) => (
-                    <div
-                      key={index}
-                      className="mt-1 bg-[#4B5150] px-3 py-1 text-white text-sm font-semibold rounded-sm flex justify-between"
-                    >
-                      <label className="flex items-center">
+              {/* {showAdditionalCharge && ( */}
+              <div className="mt-2">
+                <table className="w-full border-collapse border border-gray-300">
+                  <thead>
+                    <tr className="bg-yellow-400 text-black text-sm font-semibold">
+                      <th className="border border-gray-300 px-3 py-1">
                         <input
                           type="checkbox"
-                          checked={selectedItems.includes(data.item_code)}
-                          onChange={() => handleCheckboxChange(data.item_code)}
-                          className="mr-2"
+                          checked={
+                            selectedRows.length === selectedItems.length &&
+                            selectedItems.length > 0
+                          }
+                          onChange={handleSelectAll}
                         />
-                        <span>{data.item_code}</span>
-                      </label>
-                      <span>Rs: {data.item_price}/-</span>
-                    </div>
-                  ))}
-                  <button className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500">
-                    + Add Items
+                      </th>
+                      <th className="border border-gray-300 px-3 py-1">
+                        S.No
+                      </th>
+                      <th className="border border-gray-300 px-3 py-1">
+                        Items
+                      </th>
+                      <th className="border border-gray-300 px-3 py-1">
+                        Amount (INR)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedItems.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan="4"
+                          className="text-center text-gray-500 py-2"
+                        >
+                          No data available
+                        </td>
+                      </tr>
+                    ) : (
+                      selectedItems.map((item, index) => (
+                        <tr
+                          key={index}
+                          className="bg-gray-100 text-black text-sm"
+                        >
+                          <td className="border border-gray-300 px-3 py-1 text-center">
+                            <input
+                              type="checkbox"
+                              checked={selectedRows.includes(index)}
+                              onChange={() => handleRowSelect(index)}
+                            />
+                          </td>
+                          <td className="border border-gray-300 px-3 py-1 text-center">
+                            {index + 1}
+                          </td>
+                          <td className="border border-gray-300 px-3 py-1">
+                            <select
+                              className="bg-transparent border p-1 text-black"
+                              value={item.item_code}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  index,
+                                  "item_code",
+                                  e.target.value
+                                )
+                              }
+                            >
+                              <option value="" disabled>
+                                Select Item
+                              </option>
+                              {serviceItem.map((data, i) => (
+                                <option
+                                  key={i}
+                                  value={data.item_code}
+                                  className="text-black"
+                                >
+                                  {data.item_code}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="border border-gray-300 px-3 py-1">
+                            <input
+                              type="number"
+                              className="w-full bg-transparent border p-1 text-black"
+                              value={item.rate}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  index,
+                                  "rate",
+                                  e.target.value
+                                )
+                              }
+                            />
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+                <button
+                  onClick={addNewRow}
+                  className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500"
+                >
+                  Add Items
+                </button>
+                {selectedRows.length > 0 && (
+                  <button
+                    onClick={deleteSelectedRows}
+                    className="bg-red-500 px-3 py-1 w-auto text-sm text-white rounded-md hover:bg-red-600 ml-1"
+                  >
+                    Delete Items
                   </button>
-                </div>
-              )}
+                )}
+              </div>
+              {/* )} */}
               <div className="flex justify-end mt-4">
                 <button
                   className="text-black px-4 py-2 rounded-lg border bg-gray-300 border-gray-200 text-sm font-bold cursor-pointer"
