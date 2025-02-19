@@ -3,9 +3,10 @@ from frappe import _
 from frappe.utils import nowdate
 from frappe.model.mapper import get_mapped_doc
 
-# function to create sales invoice only if additional charges applied
 @frappe.whitelist(allow_guest=True)
-def rental_return_booking(booking_entry_id, additional_charges=None, item_warehouses=None, black_list=None, yellow_list=None, remarks=None, item_remarks=None):
+def rental_return_booking(
+    booking_entry_id, additional_charges=None, item_warehouses=None, 
+    black_list=None, yellow_list=None, remarks=None, item_remarks=None):
     try:
         if not frappe.db.exists("Booking Entry", booking_entry_id):
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
@@ -15,7 +16,6 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
             return {"error": f"No linked Sales Order found for Booking Entry '{booking_entry_id}'."}
 
         customer = update_customer_status(booking_entry_id, black_list, yellow_list, remarks)
-
         stock_response = create_stock_entry_on_return(booking_entry_id, item_warehouses)
         
         remark_responses = []
@@ -24,6 +24,7 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
                 if "item_name" in item and "remark" in item:
                     remark_responses.append(add_remark_to_item(item["item_name"], item["remark"]))
         
+        # If no additional charges, return only stock and customer updates
         if not additional_charges:
             return {
                 "stock_response": stock_response, 
@@ -60,27 +61,29 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
         sales_invoice.due_date = frappe.utils.nowdate()
 
         total_amount = sum(item.amount for item in sales_invoice.items)
-        
-        # Check if the additional charges are valid items
-        for item in additional_charges:
-            if not frappe.db.exists('Item', item):
-                return {"error": f"Item '{item}' does not exist."}
-                
-        additional_charge_items = frappe.get_all(
-            'Item', 
-            filters={'item_group': 'Services', 'item_name': ['in', additional_charges]}, 
-            fields=['item_code', 'item_name', 'standard_rate']
-        )
 
-        for charge in additional_charge_items:
+        # Convert additional_charges from JSON string (if necessary)
+        if isinstance(additional_charges, str):
+            additional_charges = frappe.parse_json(additional_charges)
+
+        # Validate and append additional charge items
+        for charge in additional_charges:
+            item_code = charge.get("item_code")
+            rate = charge.get("rate", 0)
+
+            if not item_code:
+                return {"error": "Missing 'item_code' in additional_charges."}
+            
+            if not frappe.db.exists("Item", item_code):
+                return {"error": f"Item '{item_code}' does not exist."}
+
             sales_invoice.append("items", {
-                "item_code": charge.item_code,
-                "item_name": charge.item_name,
+                "item_code": item_code,
                 "qty": 1,
-                "rate": charge.standard_rate,
-                "amount": charge.standard_rate
+                "rate": rate,
+                "amount": rate
             })
-            total_amount += float(charge.standard_rate or 0)  # Ensure standard_rate is treated as float
+            total_amount += float(rate)
 
         sales_invoice.flags.ignore_permissions = True
         sales_invoice.save()
@@ -88,16 +91,18 @@ def rental_return_booking(booking_entry_id, additional_charges=None, item_wareho
         frappe.db.commit()
 
         return {
-            "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'.\n{stock_response['message']}.\n {customer['message']}",
+            "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'.",
             "sales_invoice_name": sales_invoice.name,
-            "stock_response":stock_response,
             "total_amount": total_amount,
+            "stock_response": stock_response,
+            "customer": customer,
             "remark_responses": remark_responses
         }
 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Create Sales Invoice from Booking Entry Error")
         return {"error": f"An error occurred: {str(e)}"}
+    
 #function to update stock movement
 @frappe.whitelist(allow_guest=True)
 def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
