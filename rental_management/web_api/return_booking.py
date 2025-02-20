@@ -131,69 +131,55 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         frappe.throw(_("No rental item warehouse found. Stock Entry creation failed."))
 
 
-    item_wrh = rental_item_wrh[0] if rental_item_wrh else None # Safe access after checking non-empty list
-
-    # Create Stock Entry
-    stock_entry = frappe.new_doc('Stock Entry')
-    stock_entry.stock_entry_type = 'Material Transfer'
-    stock_entry.posting_date = nowdate()
-    stock_entry.from_warehouse = customer_warehouse
-    stock_entry.to_warehouse = item_wrh
-    stock_entry.custom_booking_entry = booking_entry_id
-    stock_entry.custom_is_return = 1
-
-    # for rental_item in item_warehouses:
-    #     stock_item = frappe.get_doc('Item',rental_item.get("rental_item_id"))
-    #     if stock_item.is_stock_item:
-    #         if rental_item.get("warehouse"):
-    #             item_warehouse = rental_item.get("warehouse")
-    #         else:
-    #             item_warehouse = item_wrh
-
-    #         stock_entry.append('items', {
-    #             'item_code': rental_item.get("rental_item_id"),
-    #             'qty': rental_item.get("quantity"),
-    #             'uom': 'Nos',
-    #             's_warehouse': customer_warehouse,
-    #             't_warehouse': item_warehouse,
-    #             'allow_zero_valuation_rate': 1
-    #         })
-        
-    for rental_item in doc.rental_items:
-        stock_item = frappe.get_doc('Item',rental_item.get("rental_item_id"))
-        if stock_item.is_stock_item:
-            if item_warehouses:
-                item_warehouse = next(
-                    (itwr['warehouse'] for itwr in item_warehouses if itwr['rental_item_id'] == rental_item.get("rental_item_id")),
-                    item_wrh
-                )
-            else:
-                item_warehouse = item_wrh
-
-            stock_entry.append('items', {
-                'item_code': rental_item.get("rental_item_id"),
-                'qty': rental_item.get("quantity"),
-                'uom': 'Nos',
-                'basic_rate': rental_item.get("price"),
-                'amount': rental_item.get("amount"),
-                's_warehouse': customer_warehouse,
-                't_warehouse': item_warehouse,
-                'allow_zero_valuation_rate': 1
-            })
-    stock_entry.flags.ignore_permissions = True                      
-    stock_entry.insert()
-    stock_entry.submit()
-    frappe.db.commit()
+    item_wrh = rental_item_wrh[0] if rental_item_wrh else None 
     
-    if stock_entry:
-        status = update_status(booking_entry_id=booking_entry_id)
+    stock_remaining = get_remaining_items(booking_entry_id)
+    
+    if stock_remaining:
+        validate_item_stock(item_warehouses, stock_remaining)
+        
+        stock_entry = frappe.new_doc('Stock Entry')
+        stock_entry.stock_entry_type = 'Material Transfer'
+        stock_entry.posting_date = nowdate()
+        stock_entry.from_warehouse = customer_warehouse
+        stock_entry.to_warehouse = item_wrh
+        stock_entry.custom_booking_entry = booking_entry_id
+        stock_entry.custom_is_return = 1
 
-    return {
-        "message": f"Stock Entry '{stock_entry.name}' created successfully.",
-        "stock_entry": stock_entry.name,
-        "booking_entry" : f"Booking Entry status updated to {status}.",
-    }
+        for rental_item in item_warehouses:
+            stock_item = frappe.get_doc('Item',rental_item.get("rental_item_id"))
+            if stock_item.is_stock_item:
+                if rental_item.get("warehouse"):
+                    item_warehouse = rental_item.get("warehouse")
+                else:
+                    item_warehouse = item_wrh
 
+                stock_entry.append('items', {
+                    'item_code': rental_item.get("rental_item_id"),
+                    'qty': rental_item.get("quantity") if rental_item.get("quantity") else 1,
+                    'uom': 'Nos',
+                    's_warehouse': customer_warehouse,
+                    't_warehouse': item_warehouse,
+                    'allow_zero_valuation_rate': 1
+                })
+
+        stock_entry.flags.ignore_permissions = True                      
+        stock_entry.insert()
+        stock_entry.submit()
+        frappe.db.commit()
+        
+        if stock_entry:
+            status = update_status(booking_entry_id=booking_entry_id)
+
+        return {
+            "message": f"Stock Entry '{stock_entry.name}' created successfully.",
+            "stock_entry": stock_entry.name,
+            "booking_entry" : f"Booking Entry status updated to {status}.",
+        }
+    else:
+        return{
+            "message": "No items to return."
+        }
 
 # function to filter warehouses
 @frappe.whitelist(allow_guest=True)
@@ -291,7 +277,7 @@ def update_status(booking_entry_id):
         status = 'Document pending to return'
 
     if status:
-        # Update the status field directly in the database
+        
         frappe.db.sql("""
             UPDATE `tabBooking Entry`
             SET status = %s
@@ -302,7 +288,7 @@ def update_status(booking_entry_id):
     return status
 
 def get_remaining_items(booking_entry_id):
-    # Fetch issued quantities from Stock Entry where Booking Entry ID is linked
+    
     issued_items = frappe.db.sql("""
         SELECT sei.item_code, SUM(sei.qty) AS issued_qty
         FROM `tabStock Entry Detail` sei
@@ -311,7 +297,7 @@ def get_remaining_items(booking_entry_id):
         GROUP BY sei.item_code
     """, (booking_entry_id,), as_dict=True)
 
-    # Fetch returned quantities from return entries
+    
     returned_items = frappe.db.sql("""
         SELECT sei.item_code, SUM(sei.qty) AS returned_qty
         FROM `tabStock Entry Detail` sei
@@ -320,11 +306,11 @@ def get_remaining_items(booking_entry_id):
         GROUP BY sei.item_code
     """, (booking_entry_id,), as_dict=True)
 
-    # Convert to dict for easy lookup
+    
     issued_dict = {item["item_code"]: item["issued_qty"] for item in issued_items}
     returned_dict = {item["item_code"]: item["returned_qty"] for item in returned_items}
 
-    # Calculate remaining quantity for each item
+    
     remaining_items = []
     for item_code, issued_qty in issued_dict.items():
         returned_qty = returned_dict.get(item_code, 0)
@@ -336,3 +322,19 @@ def get_remaining_items(booking_entry_id):
                 "remaining_qty": remaining_qty
             })
     return remaining_items
+
+
+def validate_item_stock(item_warehouses, stock_remaining):
+    stock_dict = {item["item_code"]: item["remaining_qty"] for item in stock_remaining}
+
+    for item in item_warehouses:
+        rental_item_id = item.get("rental_item_id")
+        warehouse = item.get("warehouse")
+        quantity = item.get("quantity")
+
+        if rental_item_id not in stock_dict:
+            frappe.throw(_("Item '{0}' is not available in stock.").format(rental_item_id))
+
+        if quantity > stock_dict[rental_item_id]:
+            frappe.throw(_("Item '{0}' has insufficient stock. Available: {1}, Requested: {2}")
+                    .format(rental_item_id, stock_dict[rental_item_id], quantity))
