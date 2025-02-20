@@ -10,8 +10,10 @@ import {
   getWarehouseList,
   getServiceItem,
   rentalReturnBooking,
+  getProductBundleList,
 } from "../../services/api";
 import { IoMdClose } from "react-icons/io";
+import ExtendBookingItem from "./ExtendBookingItem";
 
 function ReturnOrderPopup({
   show,
@@ -26,7 +28,6 @@ function ReturnOrderPopup({
   closeReturnModal,
 }) {
   const [activeTab, setActiveTab] = useState("return");
-  // const [showAdditionalCharge, setShowAdditionalCharge] = useState(false);
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
   const [serviceItem, setServiceItem] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
@@ -35,9 +36,24 @@ function ReturnOrderPopup({
   const [selectedItems, setSelectedItems] = useState([]);
   const [remarks, setRemarks] = useState({});
   const [selectedRows, setSelectedRows] = useState([]);
+  const [bundleIds, setBundleIds] = useState(new Set());
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
   const handleCloseExtendModal = () => setExtendModalOpen(false);
+
+  useEffect(() => {
+    const fetchBundleList = async () => {
+      try {
+        const data = await getProductBundleList();
+        const ids = new Set(data.message.map((bundle) => bundle.bundle_id));
+        setBundleIds(ids);
+      } catch (error) {
+        console.error("Error fetching product bundle list:", error);
+      }
+    };
+
+    fetchBundleList();
+  }, []);
 
   useEffect(() => {
     const fetchWarehouses = async () => {
@@ -148,7 +164,10 @@ function ReturnOrderPopup({
       }
 
       if (selectedItems.some((item) => item.rate < 0)) {
-        addToast("Amount cannot be negative. Please enter a valid amount.", "error");
+        addToast(
+          "Amount cannot be negative. Please enter a valid amount.",
+          "error"
+        );
         return;
       }
 
@@ -261,59 +280,66 @@ function ReturnOrderPopup({
               </div>
               <div className="flex flex-col sm:space-y-2">
                 {rentalItems.length > 0 ? (
-                  rentalItems.map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex flex-col sm:flex-row sm:space-x-4 items-center"
-                    >
-                      <div className="flex-1">
-                        <InventoryItem
-                          name={item.item_name}
-                          remark={remarks[item.item_name] || ""}
-                          onRemarkChange={handleRemarkChange}
-                        />
-                      </div>
+                  rentalItems.map((item, index) => {
+                    const isBundleItem = bundleIds.has(item.item_name);
 
-                      <div className="flex space-x-4 mt-2 sm:mt-0">
-                        <button
-                          className={`px-3 py-1 text-sm rounded-lg border ${
-                            acceptedItems[index]
-                              ? "bg-green-500 text-white"
-                              : "border-black text-gray-700"
-                          }`}
-                          onClick={() => handleAccept(index)}
-                        >
-                          {acceptedItems[index] ? "Accepted" : "Accept"}
-                        </button>
+                    return (
+                      <div
+                        key={index}
+                        className="flex flex-col sm:flex-row sm:space-x-4 items-center"
+                      >
+                        <div className="flex-1">
+                          <InventoryItem
+                            name={item.item_name}
+                            remark={remarks[item.item_name] || ""}
+                            onRemarkChange={handleRemarkChange}
+                            isBundleItem={isBundleItem}
+                          />
+                        </div>
 
-                        <select
-                          id={`warehouse-${index}`}
-                          className={`text-gray-700 text-sm px-2 py-1 rounded-lg border ${
-                            acceptedItems[index]
-                              ? "bg-yellow-300"
-                              : "bg-white border-black"
-                          } focus:outline-none cursor-pointer`}
-                          value={selectedWarehouses[index] || ""}
-                          onChange={(e) =>
-                            handleWarehouseChange(index, e.target.value)
-                          }
-                          disabled={!acceptedItems[index]}
-                        >
-                          <option value="" disabled>
-                            Select a Warehouse
-                          </option>
-                          {warehouses.map((warehouse, wIndex) => (
-                            <option
-                              key={wIndex}
-                              value={warehouse.warehouse_name}
+                        {!isBundleItem && (
+                          <div className="flex space-x-4 mt-2 sm:mt-0">
+                            <button
+                              className={`px-3 py-1 text-sm rounded-lg border ${
+                                acceptedItems[index]
+                                  ? "bg-green-500 text-white"
+                                  : "border-black text-gray-700"
+                              }`}
+                              onClick={() => handleAccept(index)}
                             >
-                              {warehouse}
-                            </option>
-                          ))}
-                        </select>
+                              {acceptedItems[index] ? "Accepted" : "Accept"}
+                            </button>
+
+                            <select
+                              id={`warehouse-${index}`}
+                              className={`text-gray-700 text-sm px-2 py-1 rounded-lg border ${
+                                acceptedItems[index]
+                                  ? "bg-yellow-300"
+                                  : "bg-white border-black"
+                              } focus:outline-none cursor-pointer`}
+                              value={selectedWarehouses[index] || ""}
+                              onChange={(e) =>
+                                handleWarehouseChange(index, e.target.value)
+                              }
+                              disabled={!acceptedItems[index]}
+                            >
+                              <option value="" disabled>
+                                Select a Warehouse
+                              </option>
+                              {warehouses.map((warehouse, wIndex) => (
+                                <option
+                                  key={wIndex}
+                                  value={warehouse.warehouse_name}
+                                >
+                                  {warehouse}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <p className="text-gray-500 font-bold text-lg mt-5">
                     No Items found.
@@ -505,7 +531,7 @@ function ReturnOrderPopup({
               <div className="flex flex-col sm:flex-row sm:space-x-4">
                 <div className="flex-1">
                   {rentalItems.map((item, index) => (
-                    <InventoryItem key={index} name={item.item_name} />
+                    <ExtendBookingItem key={index} name={item.item_name} />
                   ))}
                 </div>
 
