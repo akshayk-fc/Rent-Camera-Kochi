@@ -16,12 +16,13 @@ const Card = ({
   onRedirectToCameraList,
   toDate,
   setToDate,
+  bookingEntryStatus,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
-  
+
   const closeReturnModal = () => {
     setModalOpen(false);
-  }
+  };
 
   return (
     <div className="border border-gray-500 w-full min-h-[251px] max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
@@ -73,10 +74,23 @@ const Card = ({
       </div>
       <div>
         <button
-          onClick={() => setModalOpen(true)}
-          className="w-full bg-yellow-500 text-black rounded-b-lg mt-auto"
+          onClick={() => {
+            if (bookingEntryStatus !== "Returned") {
+              setModalOpen(true);
+            }
+          }}
+          className={`w-full text-black rounded-b-lg mt-auto ${
+            bookingEntryStatus === "Returned"
+              ? "bg-gray-400 cursor-not-allowed"
+              : "bg-yellow-500"
+          }`}
+          disabled={bookingEntryStatus === "Returned"}
         >
-          RETURN PROCESS
+          {bookingEntryStatus === "Returned"
+            ? "RETURNED"
+            : bookingEntryStatus === "Partially Returned"
+            ? "PARTIALLY RETURNED"
+            : "RETURN PROCESS"}
         </button>
 
         <ReturnOrderPopup

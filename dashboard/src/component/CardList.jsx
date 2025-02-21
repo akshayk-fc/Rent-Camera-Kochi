@@ -46,8 +46,9 @@ const CardList = ({
             balanceAmount: booking_detail.pending_amount,
             itemName: booking_detail.rental_items[0]?.item_name,
             rentalItems: booking_detail.rental_items,
+            bookingEntryStatus: bookingStatusMap.get(booking_detail.booking_entry) || "Unknown"
           }))
-          .filter((booking) => bookingStatusMap.get(booking.id) !== "Reserved");
+          .filter((booking) => booking.bookingEntryStatus !== "Reserved");
 
         setFinancialData(formattedBookingData);
         setAllBookingData(formattedBookingData);
@@ -85,6 +86,7 @@ const CardList = ({
                 balanceAmount={data.balanceAmount}
                 itemName={data.itemName}
                 rentalItems={data.rentalItems}
+                bookingEntryStatus={data.bookingEntryStatus}
                 addToast={addToast}
                 toDate={toDate}
                 setToDate={setToDate}
