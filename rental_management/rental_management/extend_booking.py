@@ -233,10 +233,6 @@ def process_quotation(quotation_name, booking_entry_id):
         # Fetch the Quotation document
         quotation = frappe.get_doc("Quotation", quotation_name)
 
-        # Ensure the Quotation is submitted
-        # if quotation.docstatus == 0:
-        #     quotation.submit()
-
         # --- Create Sales Order ---
         sales_order = frappe.new_doc("Sales Order")
         sales_order.customer = quotation.party_name
@@ -288,7 +284,7 @@ def process_quotation(quotation_name, booking_entry_id):
                 "price": item.price,
                 "amount": item.amount
             })
-
+            
         for item in quotation.items:
             sales_invoice.append("items", {
                 "item_code": item.item_code,
@@ -301,6 +297,11 @@ def process_quotation(quotation_name, booking_entry_id):
 
         # --- Update Booking Entry ---
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+        
+        # Update rental_from_date and actual_to_date
+        booking_entry.db_set("rental_from_date", quotation.custom_rental_from_date)
+        booking_entry.db_set("actual_to_date", quotation.custom_actual_to_date)
+
         quotation_details = frappe.get_all(
             "Booking Details",
             filters={"parent": quotation_name},
@@ -330,6 +331,7 @@ def process_quotation(quotation_name, booking_entry_id):
                     "amount",
                     booking_detail.amount + item["amount"]
                 )
+          
         # booking_entry.save(ignore_permissions=True)
         frappe.db.commit()
 
@@ -341,5 +343,4 @@ def process_quotation(quotation_name, booking_entry_id):
 
     except Exception as e:
         frappe.throw(f"Failed to process quotation: {str(e)}")
-    
     
