@@ -5,7 +5,7 @@ import {
   getBeWithFinancialDetails,
   getBookingEntryStatus,
 } from "../services/api";
-import ReturnOrderPopup from "./ReturnOrderPopup/ReturnOrderPopup.jsx";
+import Pagination from "./Pagination/Pagination.jsx";
 
 const CardList = ({
   addToast,
@@ -20,6 +20,8 @@ const CardList = ({
 }) => {
   const [toDate, setToDate] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
 
   useEffect(() => {
     const fetchBookingData = async () => {
@@ -46,7 +48,8 @@ const CardList = ({
             balanceAmount: booking_detail.pending_amount,
             itemName: booking_detail.rental_items[0]?.item_name,
             rentalItems: booking_detail.rental_items,
-            bookingEntryStatus: bookingStatusMap.get(booking_detail.booking_entry) || "Unknown"
+            bookingEntryStatus:
+              bookingStatusMap.get(booking_detail.booking_entry) || "Unknown",
           }))
           .filter((booking) => booking.bookingEntryStatus !== "Reserved");
 
@@ -61,20 +64,33 @@ const CardList = ({
     fetchBookingData();
   }, []);
 
+  const filteredData = financialData.filter(
+    (data) => data.status !== "Upcoming"
+  );
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const paginatedData = filteredData.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
-      {isLoading ? (
-        <div className="col-span-full flex flex-col justify-center items-center py-10">
-          <div className="w-12 h-12 border-4 border-gray-300 border-t-yellow-400 rounded-full animate-spin"></div>
-          <p className="mt-4 text-gray-600 text-sm font-medium">
-            Loading Booking Entries...
-          </p>
-        </div>
-      ) : financialData.filter((data) => data.status !== "Upcoming").length >
-        0 ? (
-        financialData
-          .filter((data) => data.status !== "Upcoming")
-          .map((data, index) => (
+    <div>
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
+        {isLoading ? (
+          <div className="col-span-full flex flex-col justify-center items-center py-10">
+            <div className="w-12 h-12 border-4 border-gray-300 border-t-yellow-400 rounded-full animate-spin"></div>
+            <p className="mt-4 text-gray-600 text-sm font-medium">
+              Loading Booking Entries...
+            </p>
+          </div>
+        ) : paginatedData.length > 0 ? (
+          paginatedData.map((data, index) => (
             <div key={index} className="flex-none">
               <Card
                 id={data.id}
@@ -102,10 +118,19 @@ const CardList = ({
               />
             </div>
           ))
-      ) : (
-        <div className="col-span-full text-center text-gray-500">
-          No booking entry found.
-        </div>
+        ) : (
+          <div className="col-span-full text-center text-gray-500">
+            No booking entry found.
+          </div>
+        )}
+      </div>
+      {totalPages > 1 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          selectedPriceList={null} // Assuming this isn't needed here
+        />
       )}
     </div>
   );
