@@ -3,7 +3,7 @@ import React from "react";
 
 const Pagination = ({ currentPage, totalPages, onPageChange, selectedPriceList }) => {
   return (
-    <div className="flex items-center justify-center space-x-2 mt-4">
+    <div className="flex items-center justify-center space-x-2 p-4">
       <button
         onClick={() => onPageChange(currentPage - 1, selectedPriceList)}
         disabled={currentPage === 1}
