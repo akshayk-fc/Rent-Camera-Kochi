@@ -68,31 +68,36 @@ frappe.listview_settings['Customer'] = {
                     }
                 });
             }
-
-            function verifyOTP() {
-                let otp = dialog.get_value('otp');
-                let mobile_no = dialog.get_value('mobile_no');
-
-                if (!otp) {
-                    frappe.msgprint(__('OTP cannot be empty. Please enter the OTP.'));
+            function verifyAltOTP() {
+                let alt_otp = dialog.get_value('alt_otp');
+                let alt_mobile_no = dialog.get_value('alt_mobile_no');
+            
+                if (!alt_otp) {
+                    frappe.msgprint(__('Alternative OTP cannot be empty. Please enter the OTP.'));
                     return;
                 }
-
+            
                 frappe.call({
                     method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
-                    args: { mobile_no: mobile_no, otp_value: otp, action: "verify_otp" },
+                    args: { mobile_no: alt_mobile_no, otp_value: alt_otp, action: "verify_otp" },
                     callback: function(r) {
                         if (!r.message.success) {
                             frappe.msgprint(r.message.message);
                         } else {
-                            frappe.msgprint(__('OTP Verified Successfully!'));
-                            dialog.set_df_property('alt_mobile_no', 'hidden', 0);
-                            dialog.set_df_property('send_alt_otp', 'hidden', 0);
+                            frappe.msgprint(__('Alternative OTP Verified Successfully!'));
+                            dialog.set_df_property('save_details', 'hidden', 0);
+                            
+                            // Stop Alternative OTP timer
+                            clearInterval(altOtpTimerInterval);
+                            let timerField = dialog.get_field('alt_otp_timer');
+                            timerField.$wrapper.html('<span style="color: green;">OTP Verified</span>');
                         }
                         dialog.refresh();
                     }
                 });
             }
+            
+            
 
             function sendAltOTP() {
                 let data = dialog.get_values();
@@ -122,29 +127,36 @@ frappe.listview_settings['Customer'] = {
                 });
             }
 
-            function verifyAltOTP() {
-                let alt_otp = dialog.get_value('alt_otp');
-                let alt_mobile_no = dialog.get_value('alt_mobile_no');
-
-                if (!alt_otp) {
-                    frappe.msgprint(__('Alternative OTP cannot be empty. Please enter the OTP.'));
+            function verifyOTP() {
+                let otp = dialog.get_value('otp');
+                let mobile_no = dialog.get_value('mobile_no');
+            
+                if (!otp) {
+                    frappe.msgprint(__('OTP cannot be empty. Please enter the OTP.'));
                     return;
                 }
-
+            
                 frappe.call({
                     method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
-                    args: { mobile_no: alt_mobile_no, otp_value: alt_otp, action: "verify_otp" },
+                    args: { mobile_no: mobile_no, otp_value: otp, action: "verify_otp" },
                     callback: function(r) {
                         if (!r.message.success) {
                             frappe.msgprint(r.message.message);
                         } else {
-                            frappe.msgprint(__('Alternative OTP Verified Successfully!'));
-                            dialog.set_df_property('save_details', 'hidden', 0);
+                            frappe.msgprint(__('OTP Verified Successfully!'));
+                            dialog.set_df_property('alt_mobile_no', 'hidden', 0);
+                            dialog.set_df_property('send_alt_otp', 'hidden', 0);
+                            
+                            // Stop OTP timer
+                            clearInterval(otpTimerInterval);
+                            let timerField = dialog.get_field('otp_timer');
+                            timerField.$wrapper.html('<span style="color: green;">OTP Verified</span>');
                         }
                         dialog.refresh();
                     }
                 });
             }
+            
 
             function saveCustomer() {
                 let data = dialog.get_values();
