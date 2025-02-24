@@ -300,6 +300,7 @@ fixtures = [{
             'Customer-custom_verify_alternate_otp',
             'Price List-custom_counter',
             'Item-custom_show_in_rental_screen',
+            'Item-custom_custom_barcode',
             'Quotation-custom_rental_items',
             'Quotation-custom_actual_to_date',
             'Quotation-custom_rental_to_date',

@@ -182,8 +182,10 @@ function ReturnOrderPopup({
         ([index, warehouse]) => ({
           rental_item_id: rentalItems[index].item_name,
           warehouse: warehouse,
+          quantity: 1
         })
       );
+      console.log("itemWarehouses", itemWarehouses)
 
       const itemRemarks = Object.entries(acceptedItems || {}).map(
         ([index]) => ({

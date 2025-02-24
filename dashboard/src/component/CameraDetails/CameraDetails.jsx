@@ -3,7 +3,6 @@ import { LuImage } from "react-icons/lu";
 import { IoMdClose } from "react-icons/io";
 
 function CameraDetails({ camera, onClose, onAddToCart }) {
-
   const { bundleData } = camera;
   const [itemsState, setItemsState] = useState([]);
 
@@ -19,12 +18,11 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
 
   const handleCheckboxChange = (index) => {
     setItemsState((prevState) => {
-
       if (index === 0) {
-        return prevState
-      } 
+        return prevState;
+      }
       const updatedState = [...prevState];
-      updatedState[index].checked = !updatedState[index].checked; 
+      updatedState[index].checked = !updatedState[index].checked;
       updatedState[index].item_quantity = updatedState[index].checked ? 1 : 0;
       return updatedState;
     });
@@ -32,12 +30,12 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
 
   const handleAddToCart = () => {
     const checkedItems = itemsState.filter((item) => item.checked);
-  
+
     const updatedCamera = {
       ...camera,
       bundleItems: checkedItems,
     };
-  
+
     onAddToCart(updatedCamera);
     onClose();
   };
@@ -73,12 +71,9 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                 </p>
               </div>
               <div className="mt-[-20px] mr-0 flex flex-col justify-center items-start">
-                <img
-                  src={camera.image}
-                  className="h-[160px] w-auto"
-                />
+                <img src={camera.image} className="h-[160px] w-auto" />
                 <p className="text-[12px] mt-0">
-                {camera.price_list} <strong>Rs {camera.price}</strong>
+                  {camera.price_list} <strong>Rs {camera.price}</strong>
                 </p>
               </div>
             </div>
@@ -88,17 +83,22 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                 {itemsState.map((item, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between border border-[#F5C725] rounded-md mb-2 w-[250px]"
+                    className="flex items-center justify-between border border-[#F5C725] rounded-md mb-2 w-[250px] pr-2"
                   >
-                    <div className="bg-[#F5C725] flex items-center justify-center w-[76px] h-[35px] rounded-sm mr-2.5">
-                      <i>
-                        <LuImage />
-                      </i>
+                    {/* Left End - LuImage + Item Name */}
+                    <div className="flex items-center space-x-2">
+                      <div className="bg-[#F5C725] flex items-center justify-center w-[40px] h-[35px] rounded-sm">
+                        <i>
+                          <LuImage />
+                        </i>
+                      </div>
+                      <span className="text-[12px] text-[#333] font-semibold">
+                        {item.bundle_item_name}
+                      </span>
                     </div>
-                    <span className="flex-grow text-[12px] text-[#333] pl-0 text-left font-semibold">
-                      {item.bundle_item_name}
-                    </span>
-                    <div className="pr-1">
+
+                    {/* Right End - Quantity & Checkbox */}
+                    <div className="flex items-center ml-auto space-x-2">
                       <input
                         type="checkbox"
                         className="form-checkbox accent-[#F5C725] disabled:accent-[#F5C725] disabled:cursor-not-allowed"
@@ -106,6 +106,9 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                         disabled={index === 0}
                         onChange={() => handleCheckboxChange(index)}
                       />
+                      <span className="text-[12px] text-[#333] font-semibold">
+                        {item.item_quantity} Nos
+                      </span>
                     </div>
                   </div>
                 ))}
