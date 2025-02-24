@@ -21,7 +21,7 @@ frappe.ui.form.on('Sales Invoice', {
 
 function send_otp_request(frm) {
     frappe.call({
-        method: "rental_management.rental_management.custom_sales_invoive.send_otp_to_customer",
+        method: "rental_management.rental_management.custom_sales_invoice.send_otp_to_customer",
         args: { sales_invoice_id: frm.doc.name },
         callback: function(response) {
             if (response.message.status === "success") {
@@ -79,7 +79,7 @@ function show_otp_dialog(frm) {
 
 function verify_otp_code(phone, otp, frm, dialog) {
     frappe.call({
-        method: "rental_management.rental_management.custom_sales_invoive.verify_otp_by_phone",
+        method: "rental_management.rental_management.custom_sales_invoice.verify_otp_by_phone",
         args: { phone: phone, otp: otp, sales_invoice_id: frm.doc.name },
         callback: function(response) {
             if (response.message.verified) {
