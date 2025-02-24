@@ -20,7 +20,7 @@ const Rentlistview = ({
           <LuShoppingCart className="w-5 h-5 text-black" />
         </div>
       </div>
-      <p className="font-semibold ml-2">
+      <p className="font-semibold ml-2 truncate w-[220px] mr-2">
         {brand} <span className="text-gray-600">{name}</span>
       </p>
 

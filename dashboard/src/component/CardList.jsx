@@ -65,7 +65,8 @@ const CardList = ({
   }, []);
 
   const filteredData = financialData.filter(
-    (data) => data.status !== "Upcoming"
+    (data) =>
+      data.status !== "Upcoming" && data.status !== "No Rental From Date"
   );
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
   const paginatedData = filteredData.slice(
