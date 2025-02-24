@@ -75,7 +75,6 @@ const SideNav = ({
       try {
         const response = await getCustomerLists();
         const formattedData = response.map((customer_data) => ({
-          unique_index: customer_data.index_number,
           customer_id: customer_data.name,
           customer_name: customer_data.customer_name,
           customer_phone: customer_data.mobile_no,
@@ -107,11 +106,10 @@ const SideNav = ({
 
   const filteredCustomers = customers.filter(
     (customer) =>
-      customer.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.customer_phone
         ?.toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      customer.unique_index.includes(searchTerm)
+        .includes(searchTerm.toLowerCase())
   );
 
   const handleSelectCustomer = (customerName) => {
@@ -253,10 +251,10 @@ const SideNav = ({
                             key={customer.customer_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
-                              handleSelectCustomer(customer.customer_name)
+                              handleSelectCustomer(customer.customer_id)
                             }
                           >
-                            {customer.unique_index} - {customer.customer_name} (
+                            {customer.customer_id} (
                             {customer.customer_phone || "Not available"})
                           </li>
                         ))}
@@ -296,6 +294,7 @@ const SideNav = ({
                   readOnly={isDateFieldDisabled}
                   // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"
+                  disablePast
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
                     hours: renderTimeViewClock,
@@ -328,8 +327,11 @@ const SideNav = ({
                   value={returnDate ? dayjs(returnDate) : null}
                   onChange={(date) => handleDateChange("return", date)}
                   readOnly={isDateFieldDisabled}
-                  // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"
+                  disablePast
+                  minDate={
+                    pickupDate ? dayjs(pickupDate).add(1, "minute") : null
+                  }
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
                     hours: renderTimeViewClock,
@@ -362,8 +364,9 @@ const SideNav = ({
                   value={actualReturnDate ? dayjs(actualReturnDate) : null}
                   onChange={(date) => handleDateChange("actual_return", date)}
                   readOnly={isDateFieldDisabled}
-                  // dateFormat="YYYY-MM-DD HH:mm:ss"
                   placeholderText="MM-DD-YY"
+                  disablePast
+                  minDate={returnDate ? dayjs(returnDate) : null}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
                     hours: renderTimeViewClock,
@@ -550,10 +553,10 @@ const SideNav = ({
                             key={customer.customer_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
-                              handleFilterCustomer(customer.customer_name)
+                              handleFilterCustomer(customer.customer_id)
                             }
                           >
-                            {customer.unique_index} - {customer.customer_name} (
+                            {customer.customer_id} (
                             {customer.customer_phone || "Not available"})
                           </li>
                         ))}

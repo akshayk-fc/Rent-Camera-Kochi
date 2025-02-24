@@ -339,10 +339,6 @@ function App() {
         addToast("Return date cannot be before pickup date.", "error");
         return;
       }
-      if (actual_returnDate && date > actual_returnDate) {
-        addToast("Return date cannot be after actual return date.", "error");
-        return;
-      }
       setReturnDate(date);
       setActual_ReturnDate(date);
     } else if (type === "actual_return") {
@@ -518,6 +514,7 @@ function App() {
                   financialData={financialData}
                   exbookingEntryName={bookingEntryName}
                   salesAvailable={salesAvailable}
+                  setQuotationNames={setQuotationNames}
                 />
               </div>
             )}

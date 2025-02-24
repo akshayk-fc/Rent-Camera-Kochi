@@ -5,6 +5,7 @@ def create_payment_entry():
     
     booking_id = frappe.form_dict.get("booking_id")
     
+
     if not booking_id:
         frappe.throw("Missing required parameter: booking_id")
 
@@ -17,12 +18,11 @@ def create_payment_entry():
     )
 
     if not sales_invoices:
-        return f"No Sales Invoices found for booking id: {booking_id}"
+        frappe.throw(f"No Sales Invoices found for booking id: {booking_id}")
 
     total_outstanding = sum(inv["outstanding_amount"] for inv in sales_invoices)
-
     if total_outstanding <= 0:
-        return f"All invoices are already paid for booking id: {booking_id}"
+        frappe.throw(f"Payment Already Done for booking id: {booking_id}")
 
     payment_entry = frappe.new_doc("Payment Entry")
     payment_entry.payment_type = "Receive"

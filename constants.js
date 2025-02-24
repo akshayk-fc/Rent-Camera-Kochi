@@ -20,6 +20,8 @@
 // export const VITE_PUBLIC_DESK_LINK = `http://${window.location.hostname}:${CURRENT_PORT}/app/home`
 // export const VITE_PUBLIC_BOOKING_ENTRY_LINK = `http://${window.location.hostname}:${CURRENT_PORT}/app/booking-entry`
 // export const VITE_PUBLIC_SALE_INVOICE_LINK = `http://${window.location.hostname}:${CURRENT_PORT}/app/sales-invoice/view/list?custom_booking_entry=`
+// export const VITE_PUBLIC_PAYMENT_ENTRY_LINK = `http://${window.location.hostname}:${CURRENT_PORT}/app/payment-entry`
+// export const VITE_PUBLIC_CREATE_PAYMENT_ENTRY = `http://${window.location.hostname}:${CURRENT_PORT}/api/method/rental_management.web_api.return_payment`;
 
 
 export const VITE_PUBLIC_ITEM_URL = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.items`
@@ -43,3 +45,5 @@ export const VITE_PUBLIC_SEARCH_ITEM = `https://erp.rentcamerakochi.com/api/meth
 export const VITE_PUBLIC_DESK_LINK = `https://erp.rentcamerakochi.com/app/home` 
 export const VITE_PUBLIC_BOOKING_ENTRY_LINK = `https://erp.rentcamerakochi.com/app/booking-entry`
 export const VITE_PUBLIC_SALE_INVOICE_LINK = `https://erp.rentcamerakochi.com/app/sales-invoice/view/list?custom_booking_entry=`
+export const VITE_PUBLIC_PAYMENT_ENTRY_LINK = `https://erp.rentcamerakochi.com/app/payment-entry`
+export const VITE_PUBLIC_CREATE_PAYMENT_ENTRY = `https://erp.rentcamerakochi.com/api/method/rental_management.web_api.return_payment`;
