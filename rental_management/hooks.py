@@ -347,7 +347,8 @@ fixtures = [{
         ["name", "in",[
             'Booking Entry-main-links_order',
             'Sales Invoice-main-field_order',
-            'Customer-mobile_no-fetch_from'
+            'Customer-mobile_no-fetch_from',
+            'Customer-main-autoname'
         ]]
     ]
 
