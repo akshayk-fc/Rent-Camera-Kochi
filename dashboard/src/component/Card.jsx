@@ -25,7 +25,7 @@ const Card = ({
   };
 
   return (
-    <div className="border border-gray-500 w-full min-h-[251px] max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
+    <div className="border border-gray-500 w-full h-64 max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
       {/* Header Section */}
       <div className="flex justify-between items-center p-2">
         <p className="text-gray-600 font-semibold text-base">{id}</p>
@@ -47,8 +47,8 @@ const Card = ({
           {status}
         </button>
       </div>
-      <div className="flex-grow p-2 font-barlow">
-        <p className="font-semibold mt-1 mb-1">
+      <div className="flex-grow p-2 font-barlow overflow-hidden">
+        <p className="font-semibold mt-1 mb-1 truncate">
           <span className="text-gray-400"> {itemName}</span>
         </p>
         <div className="flex items-center">
