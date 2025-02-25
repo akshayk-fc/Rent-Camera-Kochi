@@ -73,7 +73,7 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             #         "link_name": customer.name
             #     })
             #     contact.insert(ignore_permissions=True)
-            # return {"success": True, "message": "Customer and contacts saved successfully."}
+            return {"success": True, "message": "Customer and contacts saved successfully."}
     
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "OTP/Customer Handling Error")
@@ -126,6 +126,7 @@ def create_alternate_contact(doc,method=None):
     #         alt_contact.insert(ignore_permissions=True)
 
 # function to customize delete message in customer list
+
 @frappe.whitelist()
 def custom_delete_items():
     """Custom delete function for selected items with a message for Customer doctype."""
