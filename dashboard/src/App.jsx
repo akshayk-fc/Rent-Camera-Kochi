@@ -53,6 +53,7 @@ function App() {
   const [filterCustomer, setFilterCustomer] = useState("");
   const [allBookingData, setAllBookingData] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPageBooking, setCurrentPageBooking] = useState(1);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -136,7 +137,7 @@ function App() {
           ...prevQuotationNames,
           quotationResponse.quotation_name,
         ]);
-        addToast("Item added to cart successfully", "success")
+        addToast("Item added to cart successfully", "success");
 
         settotalAmountCart((prevItems) => [
           ...prevItems,
@@ -214,16 +215,22 @@ function App() {
     setSalesAvailable(true);
   };
 
-  const fetchData = async (query = searchQuery) => {  // Use stored search query
+  const fetchData = async (query = searchQuery) => {
     setLoading(true);
     try {
       const filters = {};
-      if (selectedCategory) filters.category_id = selectedCategory;
-      if (selectedBrands) filters.brand_id = selectedBrands;
+      if (selectedCategory) {
+        filters.category_id = selectedCategory;
+        setCurrentPage(1);
+      }
+      if (selectedBrands) {
+        filters.brand_id = selectedBrands;
+        setCurrentPage(1);
+      }
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
-  
+
       let cameraListData = { items: [] };
-  
+
       if (query || forceAvailable) {
         const response = await searchItems(query, selectedPriceList);
         cameraListData.items = response;
@@ -234,7 +241,7 @@ function App() {
           page_size: pageSize,
         });
       }
-  
+
       const filteredItems = rentalItemsForCameraList.length
         ? cameraListData.items.filter((item) =>
             rentalItemsForCameraList.some(
@@ -242,9 +249,9 @@ function App() {
             )
           )
         : cameraListData.items;
-  
+
       let availabilityMap = {};
-  
+
       if (!forceAvailable && pickupDate && actual_returnDate) {
         const formattedPickupDate = formatDate(pickupDate);
         const formattedReturnDate = formatDate(actual_returnDate);
@@ -257,7 +264,7 @@ function App() {
           return acc;
         }, {});
       }
-  
+
       const formattedData = filteredItems.map((item) => ({
         id: item.item_id || item.name,
         brand: item.brand_name || item.brand,
@@ -268,12 +275,12 @@ function App() {
             : "Available",
         price: item.price || 0,
         price_list: item.price_list_name || "N/A",
-        image: item.item_image || "", 
+        image: item.item_image || "",
         description: item.item_description || "No description available",
       }));
-  
+
       setCameras(formattedData);
-  
+
       setTotalPages(
         forceAvailable
           ? 0
@@ -309,7 +316,7 @@ function App() {
       fetchData(searchQuery);
     }
   };
-  
+
   const handleSearchClick = () => {
     fetchData(searchQuery);
   };
@@ -373,7 +380,7 @@ function App() {
       } catch (error) {
         console.error("Error fetching quotations:", error);
       }
-    }; 
+    };
 
     if (selectedCustomer) {
       fetchQuotations();
@@ -398,15 +405,14 @@ function App() {
       <FrappeProvider>
         <div className="App grid gap-2 grid-rows-[auto,1fr] min-h-screen font-barlow">
           <div className="w-full mb-2">
-            <Header 
-            onButtonClick={toggleComponentSidenav}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery} 
-            handleKeyDown={handleKeyDown}
-            handleSearchClick={handleSearchClick}
-            handleSearchChange={handleSearchChange}
-            
-             />
+            <Header
+              onButtonClick={toggleComponentSidenav}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              handleKeyDown={handleKeyDown}
+              handleSearchClick={handleSearchClick}
+              handleSearchChange={handleSearchChange}
+            />
           </div>
 
           <div className="grid w-full relative grid-cols-12 gap-2">
@@ -441,6 +447,7 @@ function App() {
                   setFinancialData={setFinancialData}
                   setfilterBrands={setfilterBrands}
                   filterBrands={filterBrands}
+                  setCurrentPageBooking={setCurrentPageBooking}
                 />
               )}
             </div>
@@ -494,6 +501,8 @@ function App() {
                   allBookingData={allBookingData}
                   setFilterCustomer={setFilterCustomer}
                   setIsDropdownOpen={setIsDropdownOpen}
+                  currentPage={currentPageBooking}
+                  setCurrentPage={setCurrentPageBooking}
                 />
               )}
             </div>

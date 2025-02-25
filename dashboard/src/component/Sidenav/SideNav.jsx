@@ -39,6 +39,7 @@ const SideNav = ({
   setFinancialData,
   setfilterBrands,
   filterBrands,
+  setCurrentPageBooking
 }) => {
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
@@ -122,6 +123,7 @@ const SideNav = ({
     setIsDropdownOpen(false);
 
     if (customerName) {
+      setCurrentPageBooking(1)
       const filteredData = allBookingData.filter(
         (entry) => entry.customer_data === customerName
       );
@@ -149,6 +151,7 @@ const SideNav = ({
     setIsBrandDropdownOpen(false);
 
     if (brandName) {
+      setCurrentPageBooking(1)
       const filteredData = allBookingData.filter((entry) =>
         entry.rentalItems.some((item) => item.brand === brandName)
       );
@@ -204,6 +207,8 @@ const SideNav = ({
               onClick={() => {
                 setActiveTab("rental");
                 onTabChange("rental");
+                setFilterCustomer("")
+                setfilterBrands("")
               }}
             >
               RENTAL
@@ -217,6 +222,7 @@ const SideNav = ({
               onClick={() => {
                 setActiveTab("return");
                 onTabChange("return");
+                // setSelectedCustomer("")
               }}
             >
               RETURN
