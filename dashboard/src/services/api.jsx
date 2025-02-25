@@ -13,8 +13,8 @@ import {
   VITE_PUBLIC_RETURN_BOOKING,
   VITE_PUBLIC_ADDITONAL_DISCOUNT,
   VITE_PUBLIC_SINGLE_CART,
-  VITE_PUBLIC_SEARCH_ITEM
-  // VITE_PUBLIC_CUSTOMER_FILTER_IN_BE,
+  VITE_PUBLIC_SEARCH_ITEM,
+  VITE_PUBLIC_CREATE_PAYMENT_ENTRY
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -566,6 +566,28 @@ export const CreateSaleOrder = async (
     );
   }
 };
+
+
+export const createPaymentEntry = async (bookingEntryId, csrfToken) => {
+  try {
+    const response = await axios.post(
+      `${VITE_PUBLIC_CREATE_PAYMENT_ENTRY}.create_payment_entry`,
+      { booking_id: bookingEntryId},
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        }
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error creating payment entry:", error);
+    throw new Error(
+      error.response?.data?.message || "Failed to create payment entry"
+    );
+  }
+}
 
 export const generateOtp = async (customer, csrfToken) => {
   try {

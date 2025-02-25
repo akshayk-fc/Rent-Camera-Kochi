@@ -38,6 +38,7 @@ function RentalCart({
   financialData,
   exbookingEntryName,
   salesAvailable,
+  setQuotationNames,
 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -91,9 +92,12 @@ function RentalCart({
       const csrfToken = getCSRFToken();
       const deleteResponse = await deleteQuotation(selectedCustomer, csrfToken);
       if (deleteResponse.message?.success) {
+        setQuotationNames([])
         setMainCartItems([]);
         addToast("Cart Cleared successfully", "success");
         settotalAmountCart([]);
+        setadditionalDiscountAmount("");
+        setadditionaDiscountPercentage("");
       } else {
         addToast(
           deleteResponse.message?.error || "Failed to delete quotation.",
@@ -178,6 +182,9 @@ function RentalCart({
         addToast("Quotation saved successfully", "success");
         setMainCartItems([]);
         settotalAmountCart([]);
+        setQuotationNames([])
+        setadditionalDiscountAmount("");
+        setadditionaDiscountPercentage("");
       } else {
         addToast(
           submitResponse.message?.error || "Failed to submit quotation.",
@@ -199,8 +206,6 @@ function RentalCart({
     }
     // setIsDisabled(true);
     setClearCartModalOpen(true);
-    setadditionalDiscountAmount("");
-    setadditionaDiscountPercentage("");
   };
 
   const confirmCheckout = async () => {
