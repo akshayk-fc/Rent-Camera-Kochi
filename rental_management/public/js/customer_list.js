@@ -29,7 +29,7 @@ frappe.listview_settings['Customer'] = {
                     { label: __('OTP Expiry Timer'), fieldname: 'otp_timer', fieldtype: 'HTML', hidden: 1 },
                     { label: __('Verify OTP'), fieldname: 'verify_otp', fieldtype: 'Button', hidden: 1, click: verifyOTP },
 
-                    { label: __('Alternative Number'), fieldname: 'alt_mobile_no', fieldtype: 'Data', hidden: 1 },
+                    { label: __('Alternative Number'), fieldname: 'custom_alternate_number', fieldtype: 'Data', hidden: 1 },
                     { label: __('Send Alternative OTP'), fieldname: 'send_alt_otp', fieldtype: 'Button', hidden: 1, click: sendAltOTP },
                     { label: __('Alternative OTP'), fieldname: 'alt_otp', fieldtype: 'Data', hidden: 1 },
                     { label: __('Alternative OTP Expiry Timer'), fieldname: 'alt_otp_timer', fieldtype: 'HTML', hidden: 1 },
@@ -70,7 +70,7 @@ frappe.listview_settings['Customer'] = {
             }
             function verifyAltOTP() {
                 let alt_otp = dialog.get_value('alt_otp');
-                let alt_mobile_no = dialog.get_value('alt_mobile_no');
+                let custom_alternate_number = dialog.get_value('custom_alternate_number');
             
                 if (!alt_otp) {
                     frappe.msgprint(__('Alternative OTP cannot be empty. Please enter the OTP.'));
@@ -79,15 +79,13 @@ frappe.listview_settings['Customer'] = {
             
                 frappe.call({
                     method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
-                    args: { mobile_no: alt_mobile_no, otp_value: alt_otp, action: "verify_otp" },
+                    args: { mobile_no: custom_alternate_number, otp_value: alt_otp, action: "verify_otp" },
                     callback: function(r) {
                         if (!r.message.success) {
                             frappe.msgprint(r.message.message);
                         } else {
                             frappe.msgprint(__('Alternative OTP Verified Successfully!'));
                             dialog.set_df_property('save_details', 'hidden', 0);
-                            
-                            // Stop Alternative OTP timer
                             clearInterval(altOtpTimerInterval);
                             let timerField = dialog.get_field('alt_otp_timer');
                             timerField.$wrapper.html('<span style="color: green;">OTP Verified</span>');
@@ -101,13 +99,13 @@ frappe.listview_settings['Customer'] = {
 
             function sendAltOTP() {
                 let data = dialog.get_values();
-                if (!data.alt_mobile_no) {
+                if (!data.custom_alternate_number) {
                     frappe.msgprint(__('Please enter Alternative Mobile Number.'));
                     return;
                 }
                 frappe.call({
                     method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
-                    args: { mobile_no: data.alt_mobile_no, action: "send_otp" },
+                    args: { mobile_no: data.custom_alternate_number, action: "send_otp" },
                     callback: function(r) {
                         if (r.message.success) {
                             frappe.msgprint(r.message.message);
@@ -144,10 +142,9 @@ frappe.listview_settings['Customer'] = {
                             frappe.msgprint(r.message.message);
                         } else {
                             frappe.msgprint(__('OTP Verified Successfully!'));
-                            dialog.set_df_property('alt_mobile_no', 'hidden', 0);
+                            dialog.set_df_property('custom_alternate_number', 'hidden', 0);
                             dialog.set_df_property('send_alt_otp', 'hidden', 0);
                             
-                            // Stop OTP timer
                             clearInterval(otpTimerInterval);
                             let timerField = dialog.get_field('otp_timer');
                             timerField.$wrapper.html('<span style="color: green;">OTP Verified</span>');
@@ -175,7 +172,7 @@ frappe.listview_settings['Customer'] = {
                         mobile_no: data.mobile_no,
                         customer_name: data.customer_name,
                         otp_value: data.otp,
-                        alt_mobile_no: data.alt_mobile_no,
+                        custom_alternate_number: data.custom_alternate_number,
                         alt_otp_value: data.alt_otp,
                         action: "save_customer"
                     },
