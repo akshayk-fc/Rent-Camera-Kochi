@@ -495,7 +495,7 @@ def generate_otp(customer):
         """
         SELECT base_total 
         FROM `tabQuotation`
-        WHERE customer_name = %s
+        WHERE party_name = %s
         ORDER BY creation DESC
         LIMIT 1
         """,
