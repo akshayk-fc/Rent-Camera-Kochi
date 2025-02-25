@@ -344,8 +344,9 @@ def extend_bookings_availability(booking_id, new_to_date):
 
 #     except Exception as e:
 #         frappe.throw(f"Failed to process quotation: {str(e)}")
-    
-@frappe.whitelist(allow_guest=True)
+
+
+@frappe.whitelist(allow_guest=True)     
 def process_quotation(quotation_name, booking_entry_id):
     try:
         # Fetch the Quotation document
@@ -358,7 +359,7 @@ def process_quotation(quotation_name, booking_entry_id):
         sales_order.custom_rental_from_date = quotation.custom_rental_from_date
         sales_order.custom_rental_to_date = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
-        
+        sales_order.custom_is_extension = 1        
 
         # Add items from Quotation to Sales Order
         for item in quotation.custom_rental_items:
@@ -391,8 +392,6 @@ def process_quotation(quotation_name, booking_entry_id):
         sales_invoice.custom_rental_from_date = quotation.custom_rental_from_date
         sales_invoice.custom_rental_to_date = quotation.custom_rental_to_date
         sales_invoice.custom_actual_to_date_ = quotation.custom_actual_to_date
-        sales_invoice.custom_is_extended  =1  
-        sales_invoice.custom_booking_entry = booking_entry_id  
 
         # Add items from Quotation to Sales Invoice
         for item in quotation.custom_rental_items:
@@ -414,8 +413,6 @@ def process_quotation(quotation_name, booking_entry_id):
             })
 
         sales_invoice.insert(ignore_permissions=True)
-        sales_invoice.submit()  
-        frappe.db.commit()
 
         # --- Update Booking Entry ---
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
@@ -454,7 +451,7 @@ def process_quotation(quotation_name, booking_entry_id):
                     booking_detail.amount + item["amount"]
                 )
           
-        booking_entry.save(ignore_permissions=True)
+        # booking_entry.save(ignore_permissions=True)
         frappe.db.commit()
 
         frappe.msgprint(f"Sales Order {sales_order.name} and Sales Invoice {sales_invoice.name} created successfully.")
