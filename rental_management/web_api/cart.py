@@ -10,7 +10,7 @@ from datetime import datetime
 
 @frappe.whitelist(allow_guest=True)
 def create_quotation(customer=None, booking_details=None, quantity=0, 
-                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None):
+                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None, stock_quantity = 0):
     if not frappe.db.exists("Customer", customer):
         return {"error": f"Customer {customer} not found."}
 
@@ -74,6 +74,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
                 "pricelist_name": item.get('pricelist_name'),
                 "price": item.get('price'),
                 "quantity": item.get('quantity'),
+                "stock_quantity" : item.get('stock_quantity'),
                 "amount": item.get('quantity') * item.get('price'),
                 "subitems": []
             }
@@ -97,6 +98,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
                         "pricelist_name": item.get('pricelist_name'),
                         "price": 0,
                         "quantity": sub_item["quantity"],
+                        "stock_quantity" : sub_item['stock_quantity'],
                         "amount": 0,
                         "parent_rental_item_id": item.get('rental_item_id')
                     }
@@ -153,7 +155,7 @@ def get_customer_draft_quotations(customer_name):
         custom_rental_items = frappe.get_all(
             "Booking Details",
             filters={"parent": quotation["name"]},
-            fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity", "amount"]
+            fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity","stock_quantity" "amount"]
         )
 
         main_items = []
@@ -191,6 +193,7 @@ def get_customer_draft_quotations(customer_name):
                         "pricelist_name": item["pricelist_name"],
                         "price": bundle_price if bundle_price else 0,
                         "quantity": item["quantity"],
+                        "stock_quantity": item["stock_quantity"],
                         "amount": (bundle_price if bundle_price else 0) * item["quantity"],
                         "brand": bundle_details.get("brand") if bundle_details else None,
                         "image": bundle_details.get("image") if bundle_details else None,
@@ -298,6 +301,7 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
                 "pricelist_name": item.pricelist_name,
                 "price": item.price,
                 "quantity": item.quantity,
+                "stock_quantity": item.stock_quantity,
                 "amount": item.amount
             })
         
@@ -319,6 +323,7 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
                 "rental_item_id": item.rental_item_id,
                 "item_name": item.item_name,
                 "quantity": item.quantity,
+                "stock_quantity": item.stock_quantity,
                 "pricelist_name": item.pricelist_name,
                 "price": item.price,
                 "amount": item.amount
@@ -406,6 +411,7 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person):
                 "rental_item_id": item.rental_item_id,
                 "item_name": item.item_name,
                 "quantity": item.quantity,
+                "stock_quantity": item.stock_quantity,
                 "pricelist_name": item.pricelist_name,
                 "price": item.price,
                 "amount": item.amount
@@ -446,6 +452,7 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person):
                 "pricelist_name": item.pricelist_name,
                 "price": item.price,
                 "quantity": item.quantity,
+                "stock_quantity": item.stock_quantity,
                 "amount": item.amount
             })
 
@@ -583,7 +590,7 @@ def update_booking_entry_from_quotation(booking_entry_id, quotation_id):
     quotation_details = frappe.get_all(
         "Booking Details",  # Quotation child table
         filters={'parent': quotation_id},
-        fields=['rental_item_id', 'quantity', 'price', 'amount']
+        fields=['rental_item_id', 'quantity', 'price', 'amount',"stock_quantity"]
     )
 
     # Iterate over the Booking Entry's child table
