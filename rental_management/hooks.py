@@ -350,7 +350,8 @@ fixtures = [{
             'Customer-mobile_no-fetch_from',
             'Customer-main-autoname',
             'Customer-mobile_no-reqd',
-            'Customer-custom_alternate_number-reqd'
+            'Customer-custom_alternate_number-reqd',
+            'Payment Entry-paid_amount-label'
         ]]
     ]
 

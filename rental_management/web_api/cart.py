@@ -99,7 +99,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
                         "pricelist_name": item.get('pricelist_name'),
                         "price": 0,
                         "quantity": sub_item["quantity"],
-                        "stock_quantity" : sub_item['stock_quantity'],
+                        "stock_quantity" : sub_item.get('stock_quantity') if sub_item.get('stock_quantity') else 1,
                         "amount": 0,
                         "parent_rental_item_id": item.get('rental_item_id')
                     }
