@@ -41,7 +41,18 @@ frappe.listview_settings['Customer'] = {
 
             dialog.show();
 
+            function validatePhoneNumbers() {
+                let data = dialog.get_values();
+                if (data.mobile_no && data.custom_alternate_number && data.mobile_no === data.custom_alternate_number) {
+                    frappe.msgprint(__('Mobile Number and Alternative Mobile Number cannot be the same.'));
+                    return false;
+                }
+                return true;
+            }
+
             function sendOTP() {
+                if (!validatePhoneNumbers()) return;
+
                 let data = dialog.get_values();
                 if (!data.mobile_no) {
                     frappe.msgprint(__('Please enter Mobile Number.'));
@@ -68,36 +79,10 @@ frappe.listview_settings['Customer'] = {
                     }
                 });
             }
-            function verifyAltOTP() {
-                let alt_otp = dialog.get_value('alt_otp');
-                let custom_alternate_number = dialog.get_value('custom_alternate_number');
-            
-                if (!alt_otp) {
-                    frappe.msgprint(__('Alternative OTP cannot be empty. Please enter the OTP.'));
-                    return;
-                }
-            
-                frappe.call({
-                    method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
-                    args: { mobile_no: custom_alternate_number, otp_value: alt_otp, action: "verify_otp" },
-                    callback: function(r) {
-                        if (!r.message.success) {
-                            frappe.msgprint(r.message.message);
-                        } else {
-                            frappe.msgprint(__('Alternative OTP Verified Successfully!'));
-                            dialog.set_df_property('save_details', 'hidden', 0);
-                            clearInterval(altOtpTimerInterval);
-                            let timerField = dialog.get_field('alt_otp_timer');
-                            timerField.$wrapper.html('<span style="color: green;">OTP Verified</span>');
-                        }
-                        dialog.refresh();
-                    }
-                });
-            }
-            
-            
 
             function sendAltOTP() {
+                if (!validatePhoneNumbers()) return;
+
                 let data = dialog.get_values();
                 if (!data.custom_alternate_number) {
                     frappe.msgprint(__('Please enter Alternative Mobile Number.'));
@@ -153,10 +138,37 @@ frappe.listview_settings['Customer'] = {
                     }
                 });
             }
+
+            function verifyAltOTP() {
+                let alt_otp = dialog.get_value('alt_otp');
+                let custom_alternate_number = dialog.get_value('custom_alternate_number');
             
+                if (!alt_otp) {
+                    frappe.msgprint(__('Alternative OTP cannot be empty. Please enter the OTP.'));
+                    return;
+                }
+            
+                frappe.call({
+                    method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
+                    args: { mobile_no: custom_alternate_number, otp_value: alt_otp, action: "verify_otp" },
+                    callback: function(r) {
+                        if (!r.message.success) {
+                            frappe.msgprint(r.message.message);
+                        } else {
+                            frappe.msgprint(__('Alternative OTP Verified Successfully!'));
+                            dialog.set_df_property('save_details', 'hidden', 0);
+                            clearInterval(altOtpTimerInterval);
+                            let timerField = dialog.get_field('alt_otp_timer');
+                            timerField.$wrapper.html('<span style="color: green;">OTP Verified</span>');
+                        }
+                        dialog.refresh();
+                    }
+                });
+            }
 
             function saveCustomer() {
                 let data = dialog.get_values();
+                if (!validatePhoneNumbers()) return;
 
                 if (!data.otp || !data.alt_otp) {
                     frappe.msgprint(__('Both OTPs must be verified to save customer.'));
