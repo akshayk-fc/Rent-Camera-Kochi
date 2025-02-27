@@ -56,7 +56,7 @@ def create_stock_entry_on_sales_invoice_submit(doc, method):
                 if item.is_stock_item:
                     stock_entry.append('items', {
                         'item_code': rental_item.get("rental_item_id"),  
-                        'qty': rental_item.get("quantity"), 
+                        'qty': rental_item.get("stock_quantity"), 
                         'uom': 'Nos',  
                         'basic_rate': rental_item.get("price"),  
                         'amount': rental_item.get("amount") ,

@@ -12,6 +12,7 @@
   "pricelist_name",
   "price",
   "quantity",
+  "stock_quantity",
   "amount"
  ],
  "fields": [
@@ -48,19 +49,24 @@
    "fieldname": "quantity",
    "fieldtype": "Int",
    "in_list_view": 1,
-   "label": "Quantity"
+   "label": "Rental Quantity"
   },
   {
    "fieldname": "amount",
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Amount"
+  },
+  {
+   "fieldname": "stock_quantity",
+   "fieldtype": "Int",
+   "label": "Quantity"
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2024-12-04 17:42:03.134131",
+ "modified": "2025-02-25 18:38:42.422800",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking details Table",

@@ -60,6 +60,7 @@ def fetch_booking_details(doc, method):
             "item_name": row.item_name,
             "pricelist_name": row.pricelist_name,
             "price": row.price,
+            "stock_quantity": row.stock_quantity,
             "quantity": row.quantity,
             "amount": row.amount
         })
