@@ -11,7 +11,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange, selectedPriceList }
           ${
             currentPage === 1
               ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-              : "bg-[#F5C725] text-gray-800 hover:bg-yellow-500 focus:ring focus:ring-yellow-300"
+              : "bg-[#F5C725] text-gray-800 hover:bg-yellow-500"
           }
         `}
       >
@@ -28,7 +28,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange, selectedPriceList }
           ${
             currentPage === totalPages
               ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-              : "bg-[#F5C725] text-gray-800 hover:bg-yellow-500 focus:ring focus:ring-yellow-300"
+              : "bg-[#F5C725] text-gray-800 hover:bg-yellow-500"
           }
         `}
       >

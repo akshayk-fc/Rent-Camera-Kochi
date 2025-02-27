@@ -8,6 +8,8 @@ def send_otp_to_customer(sales_invoice_id):
     sales_invoice = frappe.get_doc("Sales Invoice", sales_invoice_id)
     customer_doc = frappe.get_doc("Customer", sales_invoice.customer)
     phone_number = customer_doc.mobile_no or customer_doc.phone
+    customer_name = customer_doc.customer_name
+    
     if not phone_number:
         frappe.throw("Customer does not have a phone number.")
     otp = str(random.randint(1000, 9999))
@@ -17,12 +19,13 @@ def send_otp_to_customer(sales_invoice_id):
         "otp": otp,
         "phone": phone_number,
         "time": now_datetime(),
-        "verified": 0
+        "verified": 0,
+        "custom_customer_name":customer_name
     })
     otp_entry.insert(ignore_permissions=True)
     frappe.db.commit()
     
-    return {"status": "success", "message": f"OTP sent to {phone_number}"}
+    return {"status": "success", "customer_name":f"{customer_name}","message": f"OTP sent to {phone_number}"}
 
 
 @frappe.whitelist(allow_guest=True)

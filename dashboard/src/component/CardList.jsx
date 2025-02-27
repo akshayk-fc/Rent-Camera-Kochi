@@ -13,6 +13,8 @@ const CardList = ({
   financialData,
   setFinancialData,
   setAllBookingData,
+  currentPage,
+  setCurrentPage,
   getCSRFToken,
   allBookingData,
   setIsDropdownOpen,
@@ -20,7 +22,6 @@ const CardList = ({
 }) => {
   const [toDate, setToDate] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
 
   useEffect(() => {

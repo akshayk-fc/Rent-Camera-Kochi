@@ -7,7 +7,7 @@ from datetime import datetime
 from frappe.desk.reportview import delete_bulk as core_delete_bulk
 
 @frappe.whitelist()
-def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, alt_mobile_no=None, alt_otp_value=None, action=None):
+def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, custom_alternate_number=None, alt_otp_value=None, action=None):
     try:
         if action == "send_otp":
             if not mobile_no or len(mobile_no) != 10 or not mobile_no.isdigit():
@@ -18,11 +18,11 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             otp_code = ''.join(random.choices(string.digits, k=4))  
             
             otp_verification = frappe.new_doc("OTP Verification")
-            otp_verification.phone = mobile_no
-            otp_verification.custom_customer_name = customer_name  
+            otp_verification.phone = mobile_no  
             otp_verification.otp = otp_code
             otp_verification.custom_sms_type = "Onboarding"
             otp_verification.time = datetime.now()
+            otp_verification.custom_customer_name = customer_name
             otp_verification.save(ignore_permissions=True)
             
             return {"success": True, "message": "OTP sent successfully.", "otp_code": otp_code}  
@@ -50,7 +50,7 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
 
             otp_verification_response = handle_otp_and_customer(mobile_no=mobile_no, otp_value=otp_value, action="verify_otp")
             if not otp_verification_response.get("success"):
-                return otp_verification_response  # Return the error message
+                return otp_verification_response  
 
             if frappe.db.exists("Customer", {"mobile_no": mobile_no}):
                 return {"success": False, "message": "Customer already exists with this mobile number."}
@@ -58,72 +58,75 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             customer = frappe.new_doc("Customer")
             customer.customer_name = customer_name  
             customer.mobile_no = mobile_no
-            customer.custom_alternate_number = alt_mobile_no
+            customer.custom_alternate_number = custom_alternate_number
             customer.tax_category = "In-State" 
             customer.insert(ignore_permissions=True)
-
-            # Create contact for primary number
-            contact = frappe.new_doc("Contact")
-            contact.first_name = customer_name
-            contact.mobile_no = mobile_no
-            contact.append("links", {
-                "link_doctype": "Customer",
-                "link_name": customer.name
-            })
-            contact.insert(ignore_permissions=True)
-
-            # Create contact for alternative number
-            if alt_mobile_no:
-                alt_contact = frappe.new_doc("Contact")
-                alt_contact.first_name = customer_name
-                alt_contact.mobile_no = alt_mobile_no
-                alt_contact.append("links", {
-                    "link_doctype": "Customer",
-                    "link_name": customer.name
-                })
-                alt_contact.insert(ignore_permissions=True)
-            
+            # create_alternate_contact(customer.name)
+            # Check if a contact already exists for the primary number
+            # existing_contact = frappe.db.exists("Contact", {"mobile_no": mobile_no})
+            # if not existing_contact:
+            #     contact = frappe.new_doc("Contact")
+            #     contact.first_name = customer_name
+            #     contact.mobile_no = mobile_no
+            #     contact.append("links", {
+            #         "link_doctype": "Customer",
+            #         "link_name": customer.name
+            #     })
+            #     contact.insert(ignore_permissions=True)
             return {"success": True, "message": "Customer and contacts saved successfully."}
     
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "OTP/Customer Handling Error")
         return {"success": False, "message": str(e)}
+    
 
-# def create_alternate_contact(doc, method):
-#     """
-#     Create an alternate contact for the customer if 'custom_alternate_number' exists.
-#     """
-#     print("//////////////////////////////////////////////////////////")
-#     if not doc.custom_alternate_number:
-#         return  # Skip if there's no alternate number
+#function to create alternate contact
+def create_alternate_contact(doc,method=None):
+    if doc.custom_alternate_number:
+        if frappe.db.exists("Contact", {"mobile_no": doc.custom_alternate_number}):
+            alt_contact=frappe.get_doc("Contact",{"mobile_no": doc.custom_alternate_number})
+            alt_contact.mobile_no = doc.custom_alternate_number
+            alt_contact.append("phone_nos", {
+                "phone": doc.custom_alternate_number,
+                "is_primary_mobile_no": 0  
+            })
+            alt_contact.save(ignore_permissions=True)
+        else:
+            alt_contact=frappe.new_doc("Contact")
+            alt_contact.first_name = doc.customer_name
+            alt_contact.mobile_no = doc.custom_alternate_number
+            alt_contact.append("links", {
+                "link_doctype": "Customer",
+                "link_name": doc.name
+            })
+            alt_contact.append("phone_nos", {
+                "phone": doc.custom_alternate_number,
+                "is_primary_mobile_no": 0  
+            })
+            alt_contact.save(ignore_permissions=True)
+            
+            
+            
+    # customer_name = doc.customer_name
+    # if custom_alternate_number:
+    #     existing_alt_contact = frappe.db.exists("Contact", {"mobile_no": custom_alternate_number})
+    #     if not existing_alt_contact:
+    #         alt_contact = frappe.new_doc("Contact")
+    #         alt_contact.first_name = customer_name
+    #         alt_contact.append("phone_nos", {
+    #             "phone": custom_alternate_number,
+    #             "is_primary_mobile_no": 0  
+    #         })
 
-#     # Check if an alternate contact already exists to avoid duplication
-#     existing_contact = frappe.get_all("Contact",
-#                                     filters={"mobile_no": doc.custom_alternate_number},
-#                                     fields=["name"])
+    #         alt_contact.append("links", {
+    #             "link_doctype": "Customer",
+    #             "link_name": doc.name
+    #         })
 
-#     if existing_contact:
-#         return  # Contact with the alternate number already exists
-#     else:
-#         print("///////////////////////contact///////////////////////////////////")
-        
-        
-#         contact = frappe.get_doc({
-#             "doctype": "Contact",
-#             "first_name": doc.customer_name,
-#             "mobile_no": doc.custom_alternate_number,
-#             "phone_nos":[{"phone":doc.custom_alternate_number}],
-#             "links": [{
-#                 "link_doctype": "Customer",
-#                 "link_name": doc.name
-#             }]
-#         })
-        
-#         contact.save(ignore_permissions=True)  
-#         frappe.db.commit()  
-
+    #         alt_contact.insert(ignore_permissions=True)
 
 # function to customize delete message in customer list
+
 @frappe.whitelist()
 def custom_delete_items():
     """Custom delete function for selected items with a message for Customer doctype."""
@@ -133,7 +136,6 @@ def custom_delete_items():
     doctype = frappe.form_dict.get("doctype")
 
     if doctype == "Customer":
-        # Custom logic for Customer doctype
         undeleted_items = []
         for name in items:
             try:
@@ -152,7 +154,6 @@ def custom_delete_items():
                 title=_("Failed"),
             )
     else:
-        # For other doctypes, use the original logic
         if len(items) > 10:
             frappe.enqueue("frappe.desk.reportview.delete_bulk", doctype=doctype, items=items)
         else:

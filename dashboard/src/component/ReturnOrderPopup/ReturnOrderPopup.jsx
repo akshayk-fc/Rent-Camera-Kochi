@@ -3,6 +3,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import {
   VITE_PUBLIC_SALE_INVOICE_LINK,
   VITE_PUBLIC_BOOKING_ENTRY_LINK,
+  VITE_PUBLIC_PAYMENT_ENTRY_LINK,
 } from "../../../../constants";
 import InventoryItem from "./InventoryItem";
 import AvailabilityStatusModal from "../ConfirmationModal/AvailabilityStatusModal";
@@ -11,6 +12,7 @@ import {
   getServiceItem,
   rentalReturnBooking,
   getProductBundleList,
+  createPaymentEntry,
 } from "../../services/api";
 import { IoMdClose } from "react-icons/io";
 import ExtendBookingItem from "./ExtendBookingItem";
@@ -182,10 +184,10 @@ function ReturnOrderPopup({
         ([index, warehouse]) => ({
           rental_item_id: rentalItems[index].item_name,
           warehouse: warehouse,
-          quantity: 1
+          quantity: 1,
         })
       );
-      console.log("itemWarehouses", itemWarehouses)
+      console.log("itemWarehouses", itemWarehouses);
 
       const itemRemarks = Object.entries(acceptedItems || {}).map(
         ([index]) => ({
@@ -222,10 +224,33 @@ function ReturnOrderPopup({
     }
   };
 
+  const handleCreatePaymentEntry = async () => {
+    try {
+      const bookingEntryId = id;
+      const csrfToken = getCSRFToken();
+
+      const response = await createPaymentEntry(bookingEntryId, csrfToken);
+      closeReturnModal();
+      addToast("Payment Entry created successfully", "success");
+
+      const paymentEntryData = response.message;
+      console.log("paymentEntryData", paymentEntryData);
+      const redirectUrl = `${VITE_PUBLIC_PAYMENT_ENTRY_LINK}/${paymentEntryData}`;
+      window.location.href = redirectUrl;
+    } catch (error) {
+      console.error("Return Booking Failed:", error);
+      addToast("All invoices are already paid for this booking entry", "error");
+    }
+  };
+
   const bookingEntryRedirect = () => {
     const redirectUrl = `${VITE_PUBLIC_BOOKING_ENTRY_LINK}/${id}`;
     window.location.href = redirectUrl;
   };
+
+  // const PaymentEntryRedirect = () => {
+  //   const redirectUrl =
+  // }
 
   const saleInvoiceRedirect = () => {
     const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_LINK}${id}`;
@@ -510,6 +535,12 @@ function ReturnOrderPopup({
               <div className="flex justify-end mt-4">
                 <button
                   className="text-black px-4 py-2 rounded-lg border bg-gray-300 border-gray-200 text-sm font-bold cursor-pointer"
+                  onClick={handleCreatePaymentEntry}
+                >
+                  Settle Payment
+                </button>
+                <button
+                  className="ml-2 text-black px-4 py-2 rounded-lg border bg-gray-300 border-gray-200 text-sm font-bold cursor-pointer"
                   onClick={saleInvoiceRedirect}
                 >
                   View Sales Invoice
