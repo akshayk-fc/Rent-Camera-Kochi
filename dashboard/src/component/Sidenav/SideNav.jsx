@@ -175,6 +175,7 @@ const SideNav = ({
     setSelectedBrands(brandName);
     setIsBrandDropdownOpen(false);
   };
+  
 
   const handleFilterBrand = (brandName) => {
     setfilterBrands(brandName);

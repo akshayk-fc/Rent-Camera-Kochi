@@ -8,6 +8,7 @@ import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
 import Pagination from "../Pagination/Pagination.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
+import dayjs from "dayjs";
 
 import {
   getPriceLists,
@@ -50,6 +51,9 @@ const CameraList = ({
   cameras,
   forceAvailable,
   findMatchingQuantity,
+  isMoreThanOneDay,
+  getDefaultPriceList,
+  setDefaultPriceList,
 }) => {
   const [activeTab, setActiveTab] = useState("grid");
   const [priceLists, setPriceLists] = useState([]);
@@ -86,6 +90,14 @@ const CameraList = ({
     fetchPriceLists();
   }, []);
 
+  useEffect(() => {
+    const defaultPrice = getDefaultPriceList();
+    if (defaultPrice) {
+      setDefaultPriceList(defaultPrice);
+      setSelectedPriceList(defaultPrice);
+    }
+  }, [pickupDate, returnDate]);
+
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
     const pageForPriceList = pageNumbers[priceList] || 1;
@@ -109,11 +121,16 @@ const CameraList = ({
 
     const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
     const { quantity, totalRate } = cameraData;
-
+    
+    if (pickupDate && returnDate && new Date(pickupDate).getTime() === new Date(returnDate).getTime()) {
+      addToast("Pickup date and return date cannot be the same.", "error");
+      return;
+    }
     if (!selectedCustomer) {
       addToast("Please select a customer before adding to the cart.", "error");
       return;
     }
+
 
     if (!quantity || quantity <= 0) {
       addToast(
@@ -321,6 +338,8 @@ const CameraList = ({
     setShowRentOptions(!showRentOptions);
   };
 
+  const defaultPriceList = getDefaultPriceList();
+
   const addToCart = (camera) => {
     const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
     const { quantity, totalRate } = cameraData;
@@ -462,7 +481,16 @@ const CameraList = ({
             ) : ( */}
             <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
               {priceLists
-                .filter((priceList) => priceList.enabled === 1)
+                .filter(
+                  (priceList) =>
+                    priceList.enabled === 1 &&
+                    !(
+                      isMoreThanOneDay() &&
+                      ["hourly", "half day"].includes(
+                        priceList.price_list_name.toLowerCase()
+                      )
+                    )
+                )
                 .map((priceList) => (
                   <button
                     key={priceList.price_list_name}
@@ -470,7 +498,8 @@ const CameraList = ({
                       handlePriceListChange(priceList.price_list_name)
                     }
                     className={`text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px] ${
-                      selectedPriceList === priceList.price_list_name
+                      selectedPriceList === priceList.price_list_name ||
+                      priceList.price_list_name === defaultPriceList
                         ? "bg-[#F5C725]"
                         : ""
                     }`}
@@ -478,12 +507,6 @@ const CameraList = ({
                     {priceList.price_list_name}
                   </button>
                 ))}
-              {/* <button
-                  className="bg-white text-black border-none px-4 py-1 text-xs rounded-md h-[25px]"
-                  onClick={toggleRentOptions}
-                >
-                  <IoIosArrowDown />
-                </button> */}
             </div>
             {/* )} */}
           </div>
@@ -498,22 +521,20 @@ const CameraList = ({
               </button>
             )}
             <button
-              onClick={() => {
-                setActiveTab("grid");
-                // onTabChange("grid");
-              }}
-              className="bg-white text-black border-none text-lg cursor-pointer transition-all duration-300 hover:text-[#F5C725] view-button"
+              onClick={() => setActiveTab("grid")}
+              className={`text-lg cursor-pointer transition-all duration-300 view-button ${
+                activeTab === "grid" ? "text-[#F5C725]" : "text-black"
+              }`}
             >
               <BsGrid3X3Gap />
             </button>
             <button
-              onClick={() => {
-                setActiveTab("list");
-                // onTabChange("list");
-              }}
-              className="bg-white text-black border-none text-lg cursor-pointer transition-all duration-300 hover:text-[#F5C725] view-button"
+              onClick={() => setActiveTab("list")}
+              className={`text-xl cursor-pointer transition-all duration-300 view-button ${
+                activeTab === "list" ? "text-[#F5C725]" : "text-black"
+              }`}
             >
-              <HiViewList style={{ fontSize: "24", color: "#F5C725" }} />
+              <HiViewList />
             </button>
           </div>
 
@@ -569,9 +590,7 @@ const CameraList = ({
                           {camera.status}
                         </p>
                         <p className="text-xs mt-[1px] font-[370] mb-1">
-                          {pickupDate &&
-                          actual_returnDate &&
-                          camera.status === "Available" ? (
+                          {camera.status === "Available" ? (
                             camera.warehouses.length > 0 ? (
                               <>
                                 Warehouse:{" "}
