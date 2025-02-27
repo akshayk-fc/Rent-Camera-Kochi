@@ -3,6 +3,7 @@ import {
   getBrands,
   getCustomerLists,
   getCategories,
+  getWarehouseList,
 } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
@@ -39,19 +40,24 @@ const SideNav = ({
   setFinancialData,
   setfilterBrands,
   filterBrands,
-  setCurrentPageBooking
+  setCurrentPageBooking,
+  setSelectedWarehouse,
+  selectedWarehouse,
 }) => {
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
   const [extendactualReturnDate, setExtendActualReturnDate] = useState(null);
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
+  const [isWarehouseDropdownOpen, setIsWarehouseDropdownOpen] = useState(false);
   const [brandSearchTerm, setBrandSearchTerm] = useState("");
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
+  const [warehouseSearchTerm, setWarehouseSearchTerm] = useState("");
   const dropdownRef = useRef(null);
 
   const handleDateChange = (type, date) => {
@@ -70,6 +76,20 @@ const SideNav = ({
         setBrands(formattedData);
       } catch (error) {
         console.error("Error fetching brands:", error);
+      }
+    };
+
+    const fetchWarehouses = async () => {
+      try {
+        const warehouseList = await getWarehouseList();
+        setWarehouses(
+          warehouseList.map((warehouse, index) => ({
+            id: index, // Assign an index as id
+            name: warehouse,
+          }))
+        );
+      } catch (error) {
+        console.error("Failed to fetch warehouses:", error);
       }
     };
     const fetchCustomers = async () => {
@@ -103,14 +123,13 @@ const SideNav = ({
     fetchBrands();
     fetchCustomers();
     fetchCategories();
+    fetchWarehouses();
   }, []);
 
   const filteredCustomers = customers.filter(
     (customer) =>
       customer.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.customer_phone
-        ?.toLowerCase()
-        .includes(searchTerm.toLowerCase())
+      customer.customer_phone?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleSelectCustomer = (customerName) => {
@@ -123,7 +142,7 @@ const SideNav = ({
     setIsDropdownOpen(false);
 
     if (customerName) {
-      setCurrentPageBooking(1)
+      setCurrentPageBooking(1);
       const filteredData = allBookingData.filter(
         (entry) => entry.customer_data === customerName
       );
@@ -136,6 +155,17 @@ const SideNav = ({
   const filteredBrands = brands.filter((brand) =>
     brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
   );
+
+  const filteredWarehouses = warehouses.filter((warehouse) =>
+    warehouse.name.toLowerCase().includes(warehouseSearchTerm.toLowerCase())
+  );
+
+  const handleSelectWarehouse = (warehouseName) => {
+    setSelectedWarehouse(warehouseName);
+    setIsWarehouseDropdownOpen(false);
+  };
+
+  console.log("warehouses", warehouses);
 
   const filteredCategories = categories.filter((category) =>
     category.name.toLowerCase().includes(categorySearchTerm.toLowerCase())
@@ -151,7 +181,7 @@ const SideNav = ({
     setIsBrandDropdownOpen(false);
 
     if (brandName) {
-      setCurrentPageBooking(1)
+      setCurrentPageBooking(1);
       const filteredData = allBookingData.filter((entry) =>
         entry.rentalItems.some((item) => item.brand === brandName)
       );
@@ -207,8 +237,8 @@ const SideNav = ({
               onClick={() => {
                 setActiveTab("rental");
                 onTabChange("rental");
-                setFilterCustomer("")
-                setfilterBrands("")
+                setFilterCustomer("");
+                setfilterBrands("");
               }}
             >
               RENTAL
@@ -487,6 +517,51 @@ const SideNav = ({
                   </div>
                 </div>
               )}
+
+              {/* <div className="mb-2">
+                <label htmlFor="warehouse" className="block text-gray-700">
+                  WAREHOUSE
+                </label>
+                <div className="relative">
+                  <div
+                    className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                    onClick={() =>
+                      setIsWarehouseDropdownOpen(!isWarehouseDropdownOpen)
+                    }
+                  >
+                    {selectedWarehouse || "Select a Warehouse"}
+                  </div>
+                  {isWarehouseDropdownOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search for a warehouse..."
+                        value={warehouseSearchTerm}
+                        onChange={(e) => setWarehouseSearchTerm(e.target.value)}
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredWarehouses.map((warehouse) => (
+                          <li
+                            key={warehouse.id}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() =>
+                              handleSelectWarehouse(warehouse.name)
+                            }
+                          >
+                            {warehouse.name}
+                          </li>
+                        ))}
+                        {filteredWarehouses.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No warehouses found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div> */}
 
               {/* <div className="mb-2">
                 <label htmlFor="discountAmount" className="block text-gray-700">
