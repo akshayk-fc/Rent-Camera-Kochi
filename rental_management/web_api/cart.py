@@ -10,7 +10,7 @@ from datetime import datetime
 
 @frappe.whitelist(allow_guest=True)
 def create_quotation(customer=None, booking_details=None, quantity=0, 
-                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None, stock_quantity = 0):
+                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None, stock_quantity = 1):
     if not frappe.db.exists("Customer", customer):
         return {"error": f"Customer {customer} not found."}
 
