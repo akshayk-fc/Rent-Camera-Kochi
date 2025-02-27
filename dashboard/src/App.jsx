@@ -56,6 +56,7 @@ function App() {
   const [allBookingData, setAllBookingData] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPageBooking, setCurrentPageBooking] = useState(1);
+  const [defaultPriceList, setDefaultPriceList] = useState(null);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -179,6 +180,10 @@ function App() {
     }
   };
 
+  useEffect(() => {
+    setDateFieldDisabled(mainCartItems.length > 0);
+  }, [mainCartItems]);
+
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
   };
@@ -293,7 +298,6 @@ function App() {
         description: item.item_description || "No description available",
         warehouses: warehouseMap[item.item_name] || [],
       }));
-      
 
       setCameras(formattedData);
 
@@ -357,12 +361,14 @@ function App() {
         addToast("Pickup date cannot be after return date.", "error");
         return;
       }
+    
       setPickupDate(date);
     } else if (type === "return") {
       if (pickupDate && date < pickupDate) {
         addToast("Return date cannot be before pickup date.", "error");
         return;
       }
+
       setReturnDate(date);
       setActual_ReturnDate(date);
     } else if (type === "actual_return") {
@@ -371,6 +377,36 @@ function App() {
         return;
       }
       setActual_ReturnDate(date);
+    }
+  };
+
+  const isMoreThanOneDay = () => {
+    if (!pickupDate || !returnDate) return false;
+    const pickup = dayjs(pickupDate);
+    const returnD = dayjs(returnDate);
+
+    const diffDays = returnD.diff(pickup, "day");
+    const diffHours = returnD.diff(pickup, "hour") % 24;
+    const diffMinutes = returnD.diff(pickup, "minute") % 60;
+    return (
+      diffDays > 1 || (diffDays === 1 && (diffHours > 0 || diffMinutes > 0))
+    );
+  };
+
+  const getDefaultPriceList = () => {
+    if (!pickupDate || !returnDate) return null;
+
+    const pickup = dayjs(pickupDate);
+    const returnD = dayjs(returnDate);
+
+    const diffHours = returnD.diff(pickup, "hour");
+
+    if (diffHours <= 4) {
+      return "Hourly";
+    } else if (diffHours <= 8) {
+      return "Half Day";
+    } else {
+      return "Daily";
     }
   };
 
@@ -403,6 +439,8 @@ function App() {
       fetchQuotations();
     }
   }, [selectedCustomer]);
+
+  console.log("mainCartItems", mainCartItems);
 
   const handleClearFilter = () => {
     setPickupDate(null);
@@ -510,6 +548,9 @@ function App() {
                   cameras={cameras}
                   forceAvailable={forceAvailable}
                   findMatchingQuantity={findMatchingQuantity}
+                  isMoreThanOneDay={isMoreThanOneDay}
+                  getDefaultPriceList={getDefaultPriceList}
+                  setDefaultPriceList={setDefaultPriceList}
                 />
               ) : (
                 <CardList
