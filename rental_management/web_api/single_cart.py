@@ -1,7 +1,7 @@
 
 import frappe
 from frappe import _
-
+#new api
 @frappe.whitelist(allow_guest=True)
 def single_cart(customer=None, itemsToDelete=None):
     if not customer or not itemsToDelete:
