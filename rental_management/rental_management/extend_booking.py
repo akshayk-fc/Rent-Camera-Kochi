@@ -392,6 +392,9 @@ def process_quotation(quotation_name, booking_entry_id):
         sales_invoice.custom_rental_from_date = quotation.custom_rental_from_date
         sales_invoice.custom_rental_to_date = quotation.custom_rental_to_date
         sales_invoice.custom_actual_to_date_ = quotation.custom_actual_to_date
+        sales_invoice.custom_is_extended = 1
+        sales_invoice.custom_booking_entry = booking_entry_id 
+
 
         # Add items from Quotation to Sales Invoice
         for item in quotation.custom_rental_items:
