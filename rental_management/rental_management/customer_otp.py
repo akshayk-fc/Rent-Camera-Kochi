@@ -6,6 +6,7 @@ from frappe.utils import get_datetime, add_to_date, now_datetime
 from datetime import datetime
 from frappe.desk.reportview import delete_bulk as core_delete_bulk
 
+#function for otp generation and verification
 @frappe.whitelist()
 def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, custom_alternate_number=None, alt_otp_value=None, action=None):
     try:
@@ -126,7 +127,6 @@ def create_alternate_contact(doc,method=None):
     #         alt_contact.insert(ignore_permissions=True)
 
 # function to customize delete message in customer list
-
 @frappe.whitelist()
 def custom_delete_items():
     """Custom delete function for selected items with a message for Customer doctype."""

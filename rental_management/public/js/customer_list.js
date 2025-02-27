@@ -4,7 +4,7 @@ frappe.listview_settings['Customer'] = {
             let otpTimerInterval, altOtpTimerInterval;
 
             function startOTPTimer(timerField, callback) {
-                let secondsLeft = 60;
+                let secondsLeft = 120;
                 timerField.$wrapper.html(`<span style="color: black;">OTP expires in ${secondsLeft} seconds</span>`);
 
                 let interval = setInterval(() => {
