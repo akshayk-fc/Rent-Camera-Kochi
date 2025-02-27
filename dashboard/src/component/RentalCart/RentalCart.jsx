@@ -231,7 +231,7 @@ function RentalCart({
           setMainCartItems([]);
 
           // const salesOrderName = extendResponse.message.sales_order_name;
-          const salesInvoiceName = extendResponse.message.sales_invoice_name;
+          const salesInvoiceName = extendResponse.message.sales_invoice_name; //redirect to sales invoice
           if (salesInvoiceName) {
             const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_URL}/${salesInvoiceName}`;
             window.location.href = redirectUrl;
@@ -372,7 +372,7 @@ function RentalCart({
   };
 
 
-
+//handle delete
   const handleDelete = async (item, isSubitem = false) => {
   
 
