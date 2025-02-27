@@ -24,7 +24,7 @@ import {
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
-import { VITE_PUBLIC_REDIRECT_URL,VITE_PUBLIC_SINGLE_CART } from "../../../../constants.js";
+import { VITE_PUBLIC_REDIRECT_URL,VITE_PUBLIC_SINGLE_CART,VITE_PUBLIC_SALE_INVOICE_URL } from "../../../../constants.js";
 
 function RentalCart({
   mainCartItems,
@@ -52,7 +52,7 @@ function RentalCart({
   const [isOtpVerified, setOtpVerified] = useState(false);
   const [isOtpSent, setOtpSent] = useState(false);
   const [hoveredItemId, setHoveredItemId] = useState({});
-  const [additionaDiscountPercentage, setadditionaDiscountPercentage] =
+  const [additionalDiscountPercentage, setadditionalDiscountPercentage] =
     useState("");
   const [additionalDiscountAmount, setadditionalDiscountAmount] = useState("");
   const [grandTotal, setGrandTotal] = useState(null);
@@ -68,14 +68,6 @@ function RentalCart({
   const getCSRFToken = () => {
     return window.csrf_token;
   };
-
-  // const handleMouseEnter = (index) => {
-  //   setHoveredItemId(index);
-  // };
-
-  // const handleMouseLeave = () => {
-  //   setHoveredItemId(null);
-  // };
 
 
   const toggleSubitems = (index) => {
@@ -97,7 +89,7 @@ function RentalCart({
         addToast("Cart Cleared successfully", "success");
         settotalAmountCart([]);
         setadditionalDiscountAmount("");
-        setadditionaDiscountPercentage("");
+        setadditionalDiscountPercentage("");
       } else {
         addToast(
           deleteResponse.message?.error || "Failed to delete quotation.",
@@ -184,7 +176,7 @@ function RentalCart({
         settotalAmountCart([]);
         setQuotationNames([])
         setadditionalDiscountAmount("");
-        setadditionaDiscountPercentage("");
+        setadditionalDiscountPercentage("");
       } else {
         addToast(
           submitResponse.message?.error || "Failed to submit quotation.",
@@ -238,9 +230,10 @@ function RentalCart({
           }
           setMainCartItems([]);
 
-          const salesOrderName = extendResponse.message.sales_order_name;
-          if (salesOrderName) {
-            const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
+          // const salesOrderName = extendResponse.message.sales_order_name;
+          const salesInvoiceName = extendResponse.message.sales_invoice_name;
+          if (salesInvoiceName) {
+            const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_URL}/${salesInvoiceName}`;
             window.location.href = redirectUrl;
           } else {
             addToast("Sales order name not found in the response.", "error");
@@ -273,9 +266,10 @@ function RentalCart({
             );
             setMainCartItems([]);
 
-            const salesOrderName = submitResponse.message.sales_order_name;
-            if (salesOrderName) {
-              const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
+            // const salesOrderName = submitResponse.message.sales_order_name;
+            const salesInvoiceName = submitResponse.message.sales_invoice_name;
+            if (salesInvoiceName) {
+              const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_URL}/${salesInvoiceName}`;
               window.location.href = redirectUrl;
             } else {
               addToast("Sales order name not found in the response.", "error");
@@ -378,127 +372,103 @@ function RentalCart({
   };
 
 
-const handleDelete = async (item, isSubitem = false, parentIndex = null) => {
-  try {
-    // console.log("Deleting item:", item);
-    // console.log("Is subitem:", isSubitem);
-    // console.log("Parent index:", parentIndex);
 
-    const rentalItemId = item?.rental_item_id || item?.name || item?.id ||item?.bundle_item_code;
-    const customer = selectedCustomer;
+  const handleDelete = async (item, isSubitem = false) => {
+  
 
-    if (!customer || !rentalItemId) {
-      addToast("Missing required information for deletion", "error");
-      return;
-    }
-
-    const csrfToken = getCSRFToken();
-
-    const response = await axios.post(
-      VITE_PUBLIC_SINGLE_CART,
-      { customer, rental_item_id: rentalItemId, isSubitem, parentIndex },
-      { headers: { "X-Frappe-CSRF-Token": csrfToken } }
-    );
-
-    // console.log("Delete API Response:", response.data);
-
-    if (response.data?.message?.status === "success") {
-      setMainCartItems((prevItems) => {
-        let updatedItems = prevItems
-          .map((mainItem, idx) => {
-            if (isSubitem && idx === parentIndex) {
-              return {
-                ...mainItem,
-                bundleItems: mainItem.bundleItems
-                  ? mainItem.bundleItems.filter(
-                      (sub) =>
-                        sub.bundle_item_code !== rentalItemId &&
-                        sub.bundle_item_name !== rentalItemId
-                    )
-                  : [],
-              };
-            }
-            return mainItem;
-          })
-          .filter((mainItem) => {
-            if (!isSubitem) {
-              return (
-                mainItem.rental_item_id !== rentalItemId &&
-                mainItem.id !== rentalItemId &&
-                mainItem.bundle_item_code !== rentalItemId
-              );
-            }
-            return true;
-          });
+    let itemsToDelete = [];
+  
+    if (isSubitem) {
       
-      
-        return [...updatedItems]; 
-      });
-
-      const removedItemAmount = response.data.message.removed_item_amount || 0;
-      setDisplayDiscount((prevDisplay) => prevDisplay - removedItemAmount);
-
-      addToast(`Item '${rentalItemId}' removed successfully`, "success");
+      itemsToDelete = [{ rental_item_id: item.bundle_item_code, isSubitem: true }];
     } else {
-      addToast("Failed to delete item", "error");
+      
+      const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code) || [];
+      itemsToDelete = [
+        { rental_item_id: item.id, isSubitem: false }, 
+        ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
+      ];
     }
-  } catch (error) {
-    console.error("Error:", error.response?.data || error);
-    addToast("Failed to delete item", "error");
-  }
-};
-
-console.log('mainCartItems', mainCartItems)
-
-useEffect(() => {
-  const initialTotal = totalAmountCart?.length
-    ? totalAmountCart.reduce((acc, item) => (item.total || item.price || 0), 0)
-    : mainCartItems?.length
-    ? mainCartItems.reduce((acc, item) => (item.total || item.price ||  0), 0)
-    : 0;
-  setDisplayDiscount(initialTotal);
-}, [totalAmountCart, mainCartItems]);
-
-
-// useEffect(() => {
-//   const initialTotal = mainCartItems?.length
-//     ? mainCartItems.reduce((acc, item) => acc + (item.amount || item.price || 0), 0)
-//     : 0;
-
-//   setDisplayDiscount(initialTotal);
-// }, [mainCartItems]);
-
-useEffect(() => {
-  console.log("📌 Cart Updated:", mainCartItems);
-
-  const newTotal = mainCartItems.reduce(
-    (acc, item) => acc + (item.price || 0),
-    0
-  );
-
-  console.log("💰 New Total After Update:", newTotal);
-
-  setDisplayDiscount(newTotal);
-}, [mainCartItems]);
-
-
-
-  // const initialTotal = totalAmountCart?.length
-  // ? totalAmountCart.reduce((acc, item) => acc + (item.total || 0), 0)
-  // : mainCartItems?.length
-  // ? mainCartItems.reduce((acc, item) => acc + (item.total || 0), 0)
-  // : 0;
-
+  
+    if (itemsToDelete.length > 0) {
+        try {
+            const csrfToken = getCSRFToken();
+            const response = await axios.post(
+                VITE_PUBLIC_SINGLE_CART,
+                { customer: selectedCustomer, itemsToDelete },
+                { headers: { "X-Frappe-CSRF-Token": csrfToken } }
+            );
+  
+            if (response.status === 200) {
+                let updatedCart;
+  
+                if (isSubitem) {
+                    updatedCart = mainCartItems.map(cartItem => {
+                        if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code)) {
+                            return {
+                                ...cartItem,
+                                bundleItems: cartItem.bundleItems.filter(subItem => subItem.bundle_item_code !== item.bundle_item_code)
+                            };
+                        }
+                        return cartItem;
+                    });
+                } else {
+                    // Remove main item and all its subitems
+                    updatedCart = mainCartItems.filter(cartItem => 
+                        !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id)
+                    );
+                }
+  
+                setMainCartItems(updatedCart);
+                // console.log("Deleted:", item.bundle_item_code || item.name, "individually from frontend & backend");
+            } else {
+                // console.error(" Backend deletion failed:", response.data.message);
+            }
+        } catch (error) {
+            // console.error("Error sending delete request:", error);
+        }
+    } else {
+        // console.log("No matching item found for deletion!");
+    }
+  };
+  
+  useEffect(() => {
+  }, [mainCartItems]);
+  
+  useEffect(() => {
+  }, [displayDiscount]);
+  
+  
+  
+  useEffect(() => {
+    const initialTotal = totalAmountCart?.length
+      ? totalAmountCart.reduce((acc, item) => (item.total || item.price || 0), 0)
+      : mainCartItems?.length
+      ? mainCartItems.reduce((acc, item) => (item.total || item.price ||  0), 0)
+      : 0;
+    setDisplayDiscount(initialTotal);
+  }, [totalAmountCart, mainCartItems]);
+  
+  
+  
+  useEffect(() => {
+    const initialTotal = mainCartItems.reduce(
+      (acc, item) => acc + (item.amount || item.price || 0),
+      0
+    );
+    setDisplayDiscount(initialTotal);
+  }, [mainCartItems]);
 
 
 
   const handleApplyDiscount = async () => {
-    if (!quotationNames.length) {
-      addToast("Quotation Name is required to apply discount", "error");
+    if (!quotationNames.length)
+     {
+      addToast("customer Name is required to apply discount", "error");
       return;
     }
   
-    if (!additionaDiscountPercentage && !additionalDiscountAmount) {
+    if (!additionalDiscountPercentage && !additionalDiscountAmount) {
       addToast("Please enter a discount amount or percentage.", "error");
       return;
     }
@@ -510,14 +480,14 @@ useEffect(() => {
     try {
       console.log("Sending payload:", {
         quotationName,
-        additionaDiscountPercentage,
+        additionalDiscountPercentage,
         additionalDiscountAmount,
         csrfToken,
       });
   
       const response = await updateAdditionalDiscount(
         quotationName,
-        additionaDiscountPercentage,
+        additionalDiscountPercentage,
         additionalDiscountAmount,
         csrfToken
       );
@@ -770,11 +740,11 @@ useEffect(() => {
                 : ""
             }`}
             placeholder="0.00"
-            value={additionaDiscountPercentage}
+            value={additionalDiscountPercentage}
             disabled={isAddPercentage || isDisabled}
             onFocus={() => setAddDiscount(true)}
             onBlur={() => setAddDiscount(false)}
-            onChange={(e) => setadditionaDiscountPercentage(e.target.value)}
+            onChange={(e) => setadditionalDiscountPercentage(e.target.value)}
           />
 
           <button
