@@ -10,7 +10,7 @@ from datetime import datetime
 
 @frappe.whitelist(allow_guest=True)
 def create_quotation(customer=None, booking_details=None, quantity=0, 
-                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None, stock_quantity = 0):
+                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None):
     if not frappe.db.exists("Customer", customer):
         return {"error": f"Customer {customer} not found."}
 
@@ -49,6 +49,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
 
     for item in booking_details:
         item_found = False
+        stock_quantity = item.get('stock_quantity', 1)
         for q_item in quotation.custom_rental_items:
             if q_item.rental_item_id == item.get('rental_item_id'):
                 new_quantity = q_item.quantity + item.get('quantity')
@@ -74,7 +75,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
                 "pricelist_name": item.get('pricelist_name'),
                 "price": item.get('price'),
                 "quantity": item.get('quantity'),
-                "stock_quantity" : item.get('stock_quantity'),
+                "stock_quantity" : stock_quantity,
                 "amount": item.get('quantity') * item.get('price'),
                 "subitems": []
             }
@@ -155,7 +156,7 @@ def get_customer_draft_quotations(customer_name):
         custom_rental_items = frappe.get_all(
             "Booking Details",
             filters={"parent": quotation["name"]},
-            fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity","stock_quantity" "amount"]
+            fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity","stock_quantity", "amount"]
         )
 
         main_items = []
@@ -590,7 +591,7 @@ def update_booking_entry_from_quotation(booking_entry_id, quotation_id):
     quotation_details = frappe.get_all(
         "Booking Details",  # Quotation child table
         filters={'parent': quotation_id},
-        fields=['rental_item_id', 'quantity', 'price', 'amount',"stock_quantity"]
+        fields=['rental_item_id', 'quantity', 'price', 'amount','stock_quantity']
     )
 
     # Iterate over the Booking Entry's child table

@@ -348,7 +348,9 @@ fixtures = [{
             'Booking Entry-main-links_order',
             'Sales Invoice-main-field_order',
             'Customer-mobile_no-fetch_from',
-            'Customer-main-autoname'
+            'Customer-main-autoname',
+            'Customer-mobile_no-reqd',
+            'Customer-custom_alternate_number-reqd'
         ]]
     ]
 

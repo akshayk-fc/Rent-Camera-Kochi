@@ -107,24 +107,7 @@ def create_alternate_contact(doc,method=None):
             alt_contact.save(ignore_permissions=True)
             
             
-            
-    # customer_name = doc.customer_name
-    # if custom_alternate_number:
-    #     existing_alt_contact = frappe.db.exists("Contact", {"mobile_no": custom_alternate_number})
-    #     if not existing_alt_contact:
-    #         alt_contact = frappe.new_doc("Contact")
-    #         alt_contact.first_name = customer_name
-    #         alt_contact.append("phone_nos", {
-    #             "phone": custom_alternate_number,
-    #             "is_primary_mobile_no": 0  
-    #         })
 
-    #         alt_contact.append("links", {
-    #             "link_doctype": "Customer",
-    #             "link_name": doc.name
-    #         })
-
-    #         alt_contact.insert(ignore_permissions=True)
 
 # function to customize delete message in customer list
 @frappe.whitelist()
