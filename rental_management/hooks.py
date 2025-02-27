@@ -180,6 +180,7 @@ doc_events = {
     },
     "Customer": {
         "on_update": "rental_management.rental_management.customer_otp.create_alternate_contact",
+        "validate": "rental_management.web_api.validate.validate_customer_verification",
     }
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
@@ -334,7 +335,8 @@ fixtures = [{
             'Stock Entry-custom_is_return',
             'Warehouse-custom_ecommerce_warehouse',
             'Stock Entry-custom_is_return',
-            'Stock Entry-custom_booking_entry'
+            'Stock Entry-custom_booking_entry',
+            'Customer-custom_customer_verified'
             
             
 

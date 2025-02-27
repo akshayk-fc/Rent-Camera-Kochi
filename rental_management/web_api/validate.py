@@ -59,3 +59,7 @@ def validate_item_warehouse(item_code=None, warehouse=None):
         frappe.log_error(frappe.get_traceback(), "Validate Item Warehouse Error")
         return {"error": f"An error occurred: {str(e)}"}
 
+
+def validate_customer_verification(doc,method=None):
+    if not doc.custom_customer_verified:
+        frappe.throw("Customer must be verified before proceeding")

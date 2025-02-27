@@ -60,6 +60,7 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             customer.customer_name = customer_name  
             customer.mobile_no = mobile_no
             customer.custom_alternate_number = custom_alternate_number
+            customer.custom_customer_verified = 1
             customer.tax_category = "In-State" 
             customer.insert(ignore_permissions=True)
             # create_alternate_contact(customer.name)
