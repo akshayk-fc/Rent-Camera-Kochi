@@ -68,7 +68,7 @@ function send_otp_and_show_dialog(frm, new_mobile_no, is_primary_mobile_no) {
         },
         callback: function(response) {
             if (response.message.success) {
-                frappe.msgprint(__('OTP sent successfully to ') + new_mobile_no);
+                frappe.show_alert(__('OTP sent successfully to ') + new_mobile_no);
                 show_otp_dialog(frm, new_mobile_no, is_primary_mobile_no); // Show the OTP dialog after sending OTP
             } else {
                 frappe.msgprint(__('Failed to send OTP: ') + response.message.message);

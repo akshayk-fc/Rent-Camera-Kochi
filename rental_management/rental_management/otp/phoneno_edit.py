@@ -106,7 +106,7 @@ def update_customer_alternate_contact(contact_name, new_mobile_no, is_primary_mo
         customer.save()
         frappe.db.commit()
 
-        return {"success": True, "message": "Customer primary contact updated successfully."}
+        return {"success": True, "message": "Customer alternate contact updated successfully."}
 
     except Exception as e:
         frappe.log_error(f"Error in update_customer_primary_contact: {str(e)}")
