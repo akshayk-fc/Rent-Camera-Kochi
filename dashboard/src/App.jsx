@@ -14,12 +14,14 @@ import {
   getCameraList,
   getItemAvailability,
   searchItems,
+  getItemWarehouse,
 } from "./services/api.jsx";
 
 function App() {
   const [selectedBrands, setSelectedBrands] = useState("");
   const [filterBrands, setfilterBrands] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
   const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
     useState(true);
@@ -227,6 +229,12 @@ function App() {
         filters.brand_id = selectedBrands;
         setCurrentPage(1);
       }
+
+      if (selectedWarehouse) {
+        filters.warehouses = selectedWarehouse;
+        setCurrentPage(1);
+      }
+
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
 
       let cameraListData = { items: [] };
@@ -265,6 +273,12 @@ function App() {
         }, {});
       }
 
+      const warehouseData = await getItemWarehouse();
+      let warehouseMap = {};
+      warehouseData.forEach((item) => {
+        warehouseMap[item.item_code] = item.qty_in_warehouse;
+      });
+
       const formattedData = filteredItems.map((item) => ({
         id: item.item_id || item.name,
         brand: item.brand_name || item.brand,
@@ -277,7 +291,9 @@ function App() {
         price_list: item.price_list_name || "N/A",
         image: item.item_image || "",
         description: item.item_description || "No description available",
+        warehouses: warehouseMap[item.item_name] || [],
       }));
+      
 
       setCameras(formattedData);
 
@@ -301,6 +317,7 @@ function App() {
     rentalItemsForCameraList,
     selectedCategory,
     selectedBrands,
+    selectedWarehouse,
     selectedPriceList,
     currentPage,
     pickupDate,
@@ -419,9 +436,10 @@ function App() {
             <div className="col-span-12 sm:col-span-3">
               {isComponentSidenavVisible && (
                 <SideNav
-                  onFiltersChange={(category, brand) => {
+                  onFiltersChange={(category, brand, warehouse) => {
                     setSelectedCategory(category);
                     setSelectedBrands(brand);
+                    setSelectedWarehouse(warehouse);
                   }}
                   onTabChange={handleTabChange}
                   selectedCategory={selectedCategory}
@@ -448,6 +466,8 @@ function App() {
                   setfilterBrands={setfilterBrands}
                   filterBrands={filterBrands}
                   setCurrentPageBooking={setCurrentPageBooking}
+                  setSelectedWarehouse={setSelectedWarehouse}
+                  selectedWarehouse={selectedWarehouse}
                 />
               )}
             </div>

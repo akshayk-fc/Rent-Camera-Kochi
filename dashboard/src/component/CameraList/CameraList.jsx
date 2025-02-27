@@ -95,8 +95,6 @@ const CameraList = ({
 
   const toggleSort = () => setIsSortActive(!isSortActive);
 
-
-
   const openModal = async (camera) => {
     if (camera.status.toLowerCase() === "reserved") {
       setSelectedItemName(camera.name);
@@ -158,20 +156,20 @@ const CameraList = ({
       const draftQuotationsResponse = await getCustomerDraftQuotations(
         selectedCustomer
       );
-  
+
       const existingQuotationItems =
         draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
           quotation.custom_rental_items.map((item) => item.item_name)
         ) || [];
-  
-      const itemExistsInDraftQuotations = existingQuotationItems.includes(camera.id);
-  
+
+      const itemExistsInDraftQuotations = existingQuotationItems.includes(
+        camera.id
+      );
+
       if (itemExistsInDraftQuotations) {
         addToast("This item already exists in your cart.", "error");
         return;
-      }
-
-      else if (bundleData) {
+      } else if (bundleData) {
         setSelectedCamera({ ...camera, bundleData });
         setHasProductBundle(true);
       } else {
@@ -196,7 +194,7 @@ const CameraList = ({
         // const draftQuotationsResponse = await getCustomerDraftQuotations(
         //   selectedCustomer
         // );
-      
+
         // const existingQuotationItems =
         // draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
         //   quotation.custom_rental_items.map((item) => item.item_name)
@@ -344,8 +342,7 @@ const CameraList = ({
     setIsCartOpen(true);
   };
 
-  const closeCart = () => 
-    setIsCartOpen(false);
+  const closeCart = () => setIsCartOpen(false);
 
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -571,12 +568,31 @@ const CameraList = ({
                         >
                           {camera.status}
                         </p>
-                        <p className="text-xs mt-[1px] font-[370]">
+                        <p className="text-xs mt-[1px] font-[370] mb-1">
+                          {pickupDate &&
+                          actual_returnDate &&
+                          camera.status === "Available" ? (
+                            camera.warehouses.length > 0 ? (
+                              <>
+                                Warehouse:{" "}
+                                <strong>
+                                  {camera.warehouses[0].warehouse}
+                                </strong>
+                              </>
+                            ) : (
+                              <>&nbsp;</> // This ensures an empty space without altering the design
+                            )
+                          ) : (
+                            <>&nbsp;</>
+                          )}
+                        </p>
+
+                        <p className="text-xs mt-[1px] font-[370] mb-1">
                           {camera.price_list} <strong>Rs {camera.price}</strong>
                         </p>
                       </div>
-                      <div className="flex items-center justify-end h-[40px] mt-[-35px]">
-                        <div className="flex items-center justify-center mt-2 mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2">
+                      <div className="flex items-center justify-end h-[40px] mt-[-32px]">
+                        <div className="flex items-center justify-center mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2">
                           <span className="text-sm">
                             {camera.price_list}:
                             <strong className="font-bold text-[15px]">

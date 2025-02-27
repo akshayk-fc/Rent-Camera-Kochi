@@ -14,7 +14,8 @@ import {
   VITE_PUBLIC_ADDITONAL_DISCOUNT,
   VITE_PUBLIC_SINGLE_CART,
   VITE_PUBLIC_SEARCH_ITEM,
-  VITE_PUBLIC_CREATE_PAYMENT_ENTRY
+  VITE_PUBLIC_CREATE_PAYMENT_ENTRY,
+  VITE_PUBLIC_ITEM_WAREHOUSE
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -239,6 +240,19 @@ export const getCustomerLists = async () => {
     throw error;
   }
 }; 
+
+export const getItemWarehouse = async () => {
+  try {
+    const response = await axios.get(
+      `${VITE_PUBLIC_ITEM_WAREHOUSE}.item_qty_in_warehouse`
+    );
+    console.log("getItemWarehouse", response.data.data)
+    return response.data.data;
+  } catch (error) {
+    console.error("Error fetching Item warehouse:", error);
+    throw error;
+  }
+}
 
 export const getPriceListQty = async (
   item_code,
