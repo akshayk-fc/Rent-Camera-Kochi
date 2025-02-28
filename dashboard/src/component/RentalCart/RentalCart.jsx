@@ -266,10 +266,10 @@ function RentalCart({
             );
             setMainCartItems([]);
 
-            // const salesOrderName = submitResponse.message.sales_order_name;
-            const salesInvoiceName = submitResponse.message.sales_invoice_name;
-            if (salesInvoiceName) {
-              const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_URL}/${salesInvoiceName}`;
+            const salesOrderName = submitResponse.message.sales_order_name;
+            // const salesInvoiceName = submitResponse.message.sales_invoice_name;
+            if (salesOrderName) {
+              const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
               window.location.href = redirectUrl;
             } else {
               addToast("Sales order name not found in the response.", "error");
