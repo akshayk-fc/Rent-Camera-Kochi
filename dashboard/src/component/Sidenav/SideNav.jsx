@@ -321,7 +321,7 @@ const SideNav = ({
               <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
                 <label
                   htmlFor="pickup"
-                  className="text-gray-700 bg-[#F5C725] pl-2 py-3 w-full max-w-[100px] rounded-lg "
+                  className="text-gray-700 bg-[#F5C725] pl-2 py-3 w-full max-w-[130px] rounded-lg "
                 >
                   PICKUP
                 </label>
