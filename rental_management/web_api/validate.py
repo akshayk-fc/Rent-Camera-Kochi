@@ -1,4 +1,6 @@
 import frappe
+from frappe import _
+
 
 @frappe.whitelist()
 def warehouse_validate(doc, method=None):
@@ -63,3 +65,30 @@ def validate_item_warehouse(item_code=None, warehouse=None):
 def validate_customer_verification(doc,method=None):
     if not doc.custom_customer_verified:
         frappe.throw("Customer must be verified before proceeding")
+
+
+@frappe.whitelist()
+def get_user_default_warehouse():
+    try:
+        user = frappe.session.user
+        
+        default_warehouse = frappe.db.get_value(
+            "User Permission",
+            {"user": user, "allow": "Warehouse", "is_default": 1},
+            "for_value"
+        )
+
+        if default_warehouse:
+            return default_warehouse
+        
+        warehouse = frappe.db.get_value(
+            "User Permission",
+            {"user": user, "allow": "Warehouse"},
+            "for_value"
+        )
+
+        return warehouse or None
+
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "Get User Warehouse Error")
+        return {"error": f"An error occurred: {str(e)}"}
