@@ -100,6 +100,3 @@ def single_cart(customer=None, itemsToDelete=None):
 
 
 
-
-
-

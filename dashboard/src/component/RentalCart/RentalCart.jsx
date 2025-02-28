@@ -372,42 +372,126 @@ function RentalCart({
   };
 
 
-//handle delete
-  const handleDelete = async (item, isSubitem = false) => {
+
+  // const handleDelete = async (item, isSubitem = false) => {
+  //   console.log("hai")
+  //   console.log("ancjl",mainCartItems)
+  //   let itemsToDelete = [];
   
+  //   if (isSubitem) {
+      
+  //     itemsToDelete = [{ rental_item_id: item.bundle_item_code, isSubitem: true }];
+  //     console.log(itemsToDelete,"items to delte subitems")
+  //   } else {
+      
+  //     const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code) || [];
+  //     itemsToDelete = [
+  //       { rental_item_id: item.id, isSubitem: false }, 
+  //       ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
+  //     ];
+  //     console.log("bundleitem to delete",itemsToDelete)
+  //   }
+  
+  //   if (itemsToDelete.length > 0) {
+  //       try {
+  //           const csrfToken = getCSRFToken();
+  //           const response = await axios.post(
+  //               VITE_PUBLIC_SINGLE_CART,
+  //               { customer: selectedCustomer, itemsToDelete },
+  //               { headers: { "X-Frappe-CSRF-Token": csrfToken,"Content-Type": "application/json", "Accept": "application/json"} }
+                
+  //           );
+  //           console.log("response",response)
+  
+  //           if (response.status === 200) {
+  //               let updatedCart;
+  
+  //               if (isSubitem) {
+  //                   updatedCart = mainCartItems.map(cartItem => {
+  //                       if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code)) {
+  //                           return {
+  //                               ...cartItem,
+  //                               bundleItems: cartItem.bundleItems.filter(subItem => subItem.bundle_item_code !== item.bundle_item_code)
+  //                           };
+  //                       }
+  //                       return cartItem;
+  //                   });
+  //               } else {
+  //                   // Remove main item and all its subitems
+  //                   updatedCart = mainCartItems.filter(cartItem => 
+  //                       !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id)
+  //                   );
+  //               }
+  
+  //               setMainCartItems(updatedCart);
+  //               console.log(mainCartItems,":knfjqeh")
+  //               // console.log("Deleted:", item.bundle_item_code || item.name, "individually from frontend & backend");
+  //           } else {
+  //               // console.error(" Backend deletion failed:", response.data.message);
+  //           }
+  //       } catch (error) {
+  //           // console.error("Error sending delete request:", error);
+  //       }
+  //   } else {
+  //       // console.log("No matching item found for deletion!");
+  //   }
+  // };
+
+
+
+  const handleDelete = async (item, isSubitem = false) => {
 
     let itemsToDelete = [];
-  
+    console.log(item.rental_item_id)
+    console.log(item)
     if (isSubitem) {
-      
-      itemsToDelete = [{ rental_item_id: item.bundle_item_code, isSubitem: true }];
+        itemsToDelete = [{ rental_item_id: item.bundle_item_code || item.rental_item_id, isSubitem: true }];
+        console.log(itemsToDelete, "items to delete subitems");
     } else {
-      
-      const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code) || [];
-      itemsToDelete = [
-        { rental_item_id: item.id, isSubitem: false }, 
-        ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
-      ];
+        // const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code || item.rental_item_id) || [];
+        // itemsToDelete = [
+        //     { rental_item_id: item.id || item.rental_item_id, isSubitem: false }, 
+        //     ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
+        // ];
+        itemsToDelete = [{ rental_item_id: item.id || item.rental_item_id, isSubitem: false }];
+
+        // Collect subitems from `subitems` array if it exists
+        if (item.subitems && Array.isArray(item.subitems)) {
+            item.subitems.forEach(subitem => {
+                itemsToDelete.push({ rental_item_id: subitem.rental_item_id, isSubitem: true });
+            });
+        }
+    
+        // Collect bundle item codes from `bundleItems` array if it exists
+        const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code || item.rental_item_id) || [];
+        bundleItemCodes.forEach(code => {
+            itemsToDelete.push({ rental_item_id: code, isSubitem: true });
+        });
+        console.log("bundle items to delete", itemsToDelete);
     }
-  
+
     if (itemsToDelete.length > 0) {
         try {
             const csrfToken = getCSRFToken();
             const response = await axios.post(
                 VITE_PUBLIC_SINGLE_CART,
                 { customer: selectedCustomer, itemsToDelete },
-                { headers: { "X-Frappe-CSRF-Token": csrfToken } }
+                { headers: { "X-Frappe-CSRF-Token": csrfToken, "Content-Type": "application/json", "Accept": "application/json" } }
             );
-  
+            console.log("response", response);
+
             if (response.status === 200) {
                 let updatedCart;
-  
+
                 if (isSubitem) {
                     updatedCart = mainCartItems.map(cartItem => {
-                        if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code)) {
+                        if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code || subItem.rental_item_id === item.rental_item_id)) {
                             return {
                                 ...cartItem,
-                                bundleItems: cartItem.bundleItems.filter(subItem => subItem.bundle_item_code !== item.bundle_item_code)
+                                bundleItems: cartItem.bundleItems.filter(subItem => 
+                                    // Remove only the specific subitem that matches the deleted subitem
+                                    !(subItem.bundle_item_code === item.bundle_item_code && subItem.rental_item_id === item.rental_item_id)
+                                )
                             };
                         }
                         return cartItem;
@@ -415,22 +499,26 @@ function RentalCart({
                 } else {
                     // Remove main item and all its subitems
                     updatedCart = mainCartItems.filter(cartItem => 
-                        !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id)
+                        !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id || deletedItem.rental_item_id === cartItem.rental_item_id)
                     );
                 }
-  
+
                 setMainCartItems(updatedCart);
-                // console.log("Deleted:", item.bundle_item_code || item.name, "individually from frontend & backend");
+                console.log(mainCartItems, ": updated cart items");
             } else {
-                // console.error(" Backend deletion failed:", response.data.message);
+                console.error("Backend deletion failed:", response.data.message);
             }
         } catch (error) {
-            // console.error("Error sending delete request:", error);
+            console.error("Error sending delete request:", error);
         }
     } else {
-        // console.log("No matching item found for deletion!");
+        console.log("No matching item found for deletion!");
     }
-  };
+};
+
+
+
+
   
   useEffect(() => {
   }, [mainCartItems]);
