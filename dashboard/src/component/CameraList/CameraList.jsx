@@ -121,16 +121,22 @@ const CameraList = ({
 
     const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
     const { quantity, totalRate } = cameraData;
-    
-    if (pickupDate && returnDate && new Date(pickupDate).getTime() === new Date(returnDate).getTime()) {
-      addToast("Pickup date and return date cannot be the same.", "error");
+
+    if (
+      pickupDate &&
+      returnDate &&
+      new Date(pickupDate).getTime() === new Date(returnDate).getTime()
+    ) {
+      addToast(
+        "Return date and time must be later than Pickup date and time.",
+        "error"
+      );
       return;
     }
     if (!selectedCustomer) {
       addToast("Please select a customer before adding to the cart.", "error");
       return;
     }
-
 
     if (!quantity || quantity <= 0) {
       addToast(
@@ -481,8 +487,13 @@ const CameraList = ({
             ) : ( */}
             <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
               {priceLists
-                .filter(
-                  (priceList) =>
+                .filter((priceList) => {
+                  const diffHours =
+                    pickupDate && returnDate
+                      ? dayjs(returnDate).diff(dayjs(pickupDate), "hour")
+                      : 0;
+
+                  return (
                     priceList.enabled === 1 &&
                     !(
                       isMoreThanOneDay() &&
@@ -490,7 +501,8 @@ const CameraList = ({
                         priceList.price_list_name.toLowerCase()
                       )
                     )
-                )
+                  );
+                })
                 .map((priceList) => (
                   <button
                     key={priceList.price_list_name}
@@ -498,8 +510,7 @@ const CameraList = ({
                       handlePriceListChange(priceList.price_list_name)
                     }
                     className={`text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px] ${
-                      selectedPriceList === priceList.price_list_name ||
-                      priceList.price_list_name === defaultPriceList
+                      selectedPriceList === priceList.price_list_name
                         ? "bg-[#F5C725]"
                         : ""
                     }`}
