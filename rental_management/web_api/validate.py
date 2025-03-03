@@ -31,9 +31,10 @@ def validate_item_warehouse(item_code=None, warehouse=None):
                 filters["item_code"] = item_code
             if warehouse:
                 filters["warehouse"] = warehouse
+            filters["actual_qty"] = [">", 0]
             results = frappe.get_all("Bin", filters=filters, fields=["item_code", "warehouse", "actual_qty"])
         else:
-            results = frappe.get_all("Bin", fields=["item_code", "warehouse", "actual_qty"])
+            results = frappe.get_all("Bin",filters={"actual_qty":[">",0]}, fields=["item_code", "warehouse", "actual_qty"])
 
 
         combined_results = {}
