@@ -1,5 +1,5 @@
 import frappe
-
+@frappe.whitelist(allow_guest=True)
 def cancel_single_booking_entry(booking_entry_name):
     """
     Cancel a single booking entry and its associated records.
@@ -21,15 +21,23 @@ def cancel_single_booking_entry(booking_entry_name):
         )
 
         # Cancel payment entries if they exist
+        # for payment_entry in payment_entries:
+        #     payment_entry_doc = frappe.get_doc('Payment Entry', payment_entry['name'])
+        #     if payment_entry_doc.docstatus == 1:  # Ensure it's submitted before canceling
+        #         payment_entry_doc.cancel()
+        #         frappe.db.set_value('Payment Entry', payment_entry['name'], 'docstatus', 2)
+        #     result['payment_entries'].append({
+        #         'name': payment_entry['name'],
+        #         'status': 'Canceled'
+        #     })
+
         for payment_entry in payment_entries:
-            payment_entry_doc = frappe.get_doc('Payment Entry', payment_entry['name'])
-            if payment_entry_doc.docstatus == 1:  # Ensure it's submitted before canceling
-                payment_entry_doc.cancel()
-                frappe.db.set_value('Payment Entry', payment_entry['name'], 'docstatus', 2)
+            frappe.db.set_value('Payment Entry', payment_entry['name'], 'custom_booking_entry', None)
             result['payment_entries'].append({
                 'name': payment_entry['name'],
-                'status': 'Canceled'
+                'status': 'Unlinked'
             })
+
         if not payment_entries:
             result['payment_entries'].append({
                 'name': None,
@@ -45,7 +53,7 @@ def cancel_single_booking_entry(booking_entry_name):
 
         # Reload and update booking entry status
         booking_entry = frappe.get_doc('Booking Entry', booking_entry_name)
-        booking_entry.status = 'Returned'
+        booking_entry.status = 'Cancelled'
         booking_entry.docstatus = 2
         booking_entry.save()
         frappe.db.commit()
