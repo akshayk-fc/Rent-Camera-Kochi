@@ -92,7 +92,7 @@ def get_price_lists():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse=None, page=1, page_size=12):
+def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=12):
     filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
 
     child_groups = []
@@ -108,17 +108,15 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             SELECT name FROM item_group_hierarchy
         """, (category_id,), as_list=True)
 
-        child_groups = [group[0] for child_groups in child_groups]
+        child_groups = [group[0] for group in child_groups]
         if child_groups:
             placeholders = ", ".join(["%s"] * len(child_groups))
             filters.append(f"i.item_group IN ({placeholders})")
 
     if brand_id:
-        filters.append("b.name = %s")  # Brand filter
+        filters.append("i.brand = %s")
     if price_list_id:
         filters.append("ip.price_list = %s")
-    if warehouse:
-        filters.append("bn.warehouse = %s")  # Apply warehouse filter to tabBin table
 
     where_clause = " AND ".join(filters)
     args = []
@@ -128,8 +126,6 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
         args.append(brand_id)
     if price_list_id:
         args.append(price_list_id)
-    if warehouse:
-        args.append(warehouse)
 
     try:
         page = int(page)
@@ -152,21 +148,17 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             ip.price_list_rate AS price,
             pl.price_list_name,
             b.name AS brand_name,
-            ig.name AS category_name,
-            bn.warehouse AS warehouse_name,  
-            bn.actual_qty AS available_quantity  
+            ig.name AS category_name
         FROM 
-            tabItem i
+            `tabItem` i
         LEFT JOIN 
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
         LEFT JOIN 
-            tabBrand b ON b.name = i.brand
+            `tabBrand` b ON b.name = i.brand
         LEFT JOIN 
             `tabItem Group` ig ON ig.name = i.item_group
-        LEFT JOIN 
-            tabBin bn ON bn.item_code = i.name  -- Changed alias from b to bn
         WHERE 
             {where_clause}
         ORDER BY 
@@ -181,13 +173,11 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
         SELECT 
             COUNT(*) AS total_count
         FROM 
-            tabItem i
+            `tabItem` i
         LEFT JOIN 
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
-        LEFT JOIN 
-            tabBin bn ON bn.item_code = i.name  -- Changed alias from b to bn
         WHERE 
             {where_clause}
     """
@@ -205,48 +195,6 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             "total_pages": total_pages,
         },
     }
-
-
-
-def validate_item_warehouse(item_code=None, warehouse=None):
-    try:
-        # Sample data
-        if item_code or warehouse:
-            filters = {}
-            if item_code:
-                filters["item_code"] = item_code
-            if warehouse:
-                filters["warehouse"] = warehouse
-            filters["actual_qty"] = [">", 0]
-            results = frappe.get_all("Bin", filters=filters, fields=["item_code", "warehouse", "actual_qty"])
-        else:
-            results = frappe.get_all("Bin",filters={"actual_qty":[">",0]}, fields=["item_code", "warehouse", "actual_qty"])
-
-
-        combined_results = {}
-
-        # Process each result
-        for result in results:
-            item_code = result["item_code"]
-            warehouse_info = {"warehouse": result["warehouse"], "actual_qty": result["actual_qty"]}
-
-            if item_code not in combined_results:
-                combined_results[item_code] = {
-                    "item_code": item_code,
-                    "qty_in_warehouse": []
-                }
-
-            combined_results[item_code]["qty_in_warehouse"].append(warehouse_info)
-
-        # Convert combined results to a list
-        combined_results_list = list(combined_results.values())
-
-        return combined_results_list
-
-
-    except Exception as e:
-        frappe.log_error(frappe.get_traceback(), "Validate Item Warehouse Error")
-        return {"error": f"An error occurred: {str(e)}"}
 
 
 
