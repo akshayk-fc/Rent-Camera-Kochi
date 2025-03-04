@@ -7,7 +7,7 @@ frappe.listview_settings['Customer'] = {refresh: function(listview) {
     },
 
     onload: function(listview) {
-        listview.page.add_inner_button(__('Customer Verification'), function() {
+        listview.page.add_inner_button(__('Create Customer'), function() {
             let otpTimerInterval, altOtpTimerInterval;
 
             function startOTPTimer(timerField, callback) {

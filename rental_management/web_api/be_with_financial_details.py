@@ -28,6 +28,8 @@ def get_booking_entries_with_financial_details():
            `tabSales Invoice` si
        ON
            si.custom_booking_entry = be.name
+       WHERE
+           be.status != 'Cancelled' 
        ORDER BY
            be.name, si.posting_date ASC
    """
