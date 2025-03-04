@@ -15,7 +15,6 @@ import {
   getItemAvailability,
   searchItems,
   getItemWarehouse,
-  getProductBundleList,
 } from "./services/api.jsx";
 
 function App() {
@@ -57,7 +56,6 @@ function App() {
   const [allBookingData, setAllBookingData] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPageBooking, setCurrentPageBooking] = useState(1);
-  const [itemsState, setItemsState] = useState([]);
   const [defaultPriceList, setDefaultPriceList] = useState(null);
 
   const addToast = (text, type) => {
@@ -112,7 +110,6 @@ function App() {
           item.bundleItems?.map((bundleItem) => ({
             item_code: bundleItem.bundle_item_code,
             quantity: quantity,
-            stock_quantity: bundleItem.stock_quantity || 0,
           })) || [],
       };
     });
@@ -229,16 +226,18 @@ function App() {
     setLoading(true);
     try {
       const filters = {};
-
       if (selectedCategory) {
         filters.category_id = selectedCategory;
+        setCurrentPage(1);
       }
       if (selectedBrands) {
         filters.brand_id = selectedBrands;
+        setCurrentPage(1);
       }
 
       if (selectedWarehouse) {
-        filters.warehouse = selectedWarehouse;
+        filters.warehouses = selectedWarehouse;
+        setCurrentPage(1);
       }
 
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
@@ -255,17 +254,6 @@ function App() {
           page_size: pageSize,
         });
       }
-
-      const productBundleData = await getProductBundleList();
-      const productBundles = productBundleData.message || [];
-
-      // Map bundles for quick lookup
-      const bundleMap = productBundles.reduce((acc, bundle) => {
-        if (bundle.items && bundle.items.length > 0) {
-          acc[bundle.bundle_id] = bundle.items[0].bundle_item_code; // Store first bundle item code
-        }
-        return acc;
-      }, {});
 
       const filteredItems = rentalItemsForCameraList.length
         ? cameraListData.items.filter((item) =>
@@ -290,37 +278,26 @@ function App() {
         }, {});
       }
 
-      let formattedData = filteredItems.map((item) => {
-        let warehouse = item.warehouse_name; // Default warehouse from camera item
-
-        if (bundleMap[item.item_id]) {
-          const bundleItemCode = bundleMap[item.item_id];
-
-          // Find warehouse from the product bundles
-          const matchedBundle = productBundles.find(
-            (bundle) => bundle.bundle_id === item.item_id
-          );
-
-          if (bundleItemCode && matchedBundle.items.length > 0) {
-            warehouse = matchedBundle.items[0].warehouse_name;
-          }
-        }
-
-        return {
-          id: item.item_id || item.name,
-          brand: item.brand_name || item.brand,
-          name: item.item_name || item.name,
-          status:
-            pickupDate && actual_returnDate
-              ? availabilityMap[item.item_name] || "Available"
-              : "Available",
-          price: item.price || 0,
-          price_list: item.price_list_name || "N/A",
-          image: item.item_image || "",
-          description: item.item_description || "No description available",
-          warehouses: warehouse, // Updated warehouse value
-        };
+      const warehouseData = await getItemWarehouse();
+      let warehouseMap = {};
+      warehouseData.forEach((item) => {
+        warehouseMap[item.item_code] = item.qty_in_warehouse;
       });
+
+      const formattedData = filteredItems.map((item) => ({
+        id: item.item_id || item.name,
+        brand: item.brand_name || item.brand,
+        name: item.item_name || item.name,
+        status:
+          pickupDate && actual_returnDate
+            ? availabilityMap[item.item_name] || "Available"
+            : "Available",
+        price: item.price || 0,
+        price_list: item.price_list_name || "N/A",
+        image: item.item_image || "",
+        description: item.item_description || "No description available",
+        warehouses: warehouseMap[item.item_name] || [],
+      }));
 
       setCameras(formattedData);
 
@@ -384,7 +361,7 @@ function App() {
         addToast("Pickup date cannot be after return date.", "error");
         return;
       }
-
+    
       setPickupDate(date);
     } else if (type === "return") {
       if (pickupDate && date < pickupDate) {
@@ -463,6 +440,8 @@ function App() {
     }
   }, [selectedCustomer]);
 
+  console.log("mainCartItems", mainCartItems);
+
   const handleClearFilter = () => {
     setPickupDate(null);
     setReturnDate(null);
@@ -474,7 +453,6 @@ function App() {
     setFilterCustomer("");
     setfilterBrands("");
     setFinancialData(allBookingData);
-    setSelectedWarehouse("");
   };
 
   return (
@@ -528,8 +506,6 @@ function App() {
                   setCurrentPageBooking={setCurrentPageBooking}
                   setSelectedWarehouse={setSelectedWarehouse}
                   selectedWarehouse={selectedWarehouse}
-                  fetchData={fetchData}
-                  setCurrentPage={setCurrentPage}
                 />
               )}
             </div>
@@ -575,8 +551,6 @@ function App() {
                   isMoreThanOneDay={isMoreThanOneDay}
                   getDefaultPriceList={getDefaultPriceList}
                   setDefaultPriceList={setDefaultPriceList}
-                  itemsState={itemsState}
-                  setItemsState={setItemsState}
                 />
               ) : (
                 <CardList

@@ -80,20 +80,16 @@ def get_user_default_warehouse():
         )
 
         if default_warehouse:
-            return {"warehouse_name": default_warehouse}
+            return default_warehouse
         
-        permitted_warehouses = frappe.get_all(
+        warehouse = frappe.db.get_value(
             "User Permission",
-            filters={"user": user, "allow": "Warehouse"},
-            pluck="for_value"
+            {"user": user, "allow": "Warehouse"},
+            "for_value"
         )
 
-        if permitted_warehouses:
-            return [{"warehouse_name": warehouse} for warehouse in permitted_warehouses]
-
-        return None
+        return warehouse or None
 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Get User Warehouse Error")
         return {"error": f"An error occurred: {str(e)}"}
-
