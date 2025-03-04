@@ -156,6 +156,8 @@ doctype_js = {
 # 	}
 # }
 doc_events = {
+    
+
     "Contact": {
         "validate":"rental_management.rental_management.contact.validate_contact_name",
         "on_update": "rental_management.rental_management.contact.contact_sync",
@@ -173,7 +175,7 @@ doc_events = {
         "on_submit":"rental_management.web_api.Updatestatus.update_booking_entry_status",
         "before_submit":"rental_management.web_api.Updatestatus.create_stock_entry_on_sales_invoice_submit",
         "validate":"rental_management.web_api.validate.sales_invoice_validate",
-        "before_save": "rental_management.rental_management.custom_sales_invoice.fetch_booking_details"
+        "after_save": "rental_management.rental_management.custom_sales_invoice.fetch_booking_details"
         },
     "Warehouse": {
         "validate": "rental_management.web_api.validate.warehouse_validate"
