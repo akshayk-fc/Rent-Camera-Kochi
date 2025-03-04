@@ -1,4 +1,11 @@
-frappe.listview_settings['Customer'] = {
+frappe.listview_settings['Customer'] = {refresh: function(listview) {
+    listview.page.wrapper.find('.btn-primary').each(function() {
+        if ($(this).text().trim() === "Add Customer") {
+            $(this).hide();
+        }
+    });
+    },
+
     onload: function(listview) {
         listview.page.add_inner_button(__('Customer Verification'), function() {
             let otpTimerInterval, altOtpTimerInterval;
@@ -44,7 +51,7 @@ frappe.listview_settings['Customer'] = {
             function validatePhoneNumbers() {
                 let data = dialog.get_values();
                 if (data.mobile_no && data.custom_alternate_number && data.mobile_no === data.custom_alternate_number) {
-                    frappe.msgprint(__('Mobile Number and Alternative Mobile Number cannot be the same.'));
+                    frappe.show_alert(__('Mobile Number and Alternative Mobile Number cannot be the same.'));
                     return false;
                 }
                 return true;
@@ -55,7 +62,7 @@ frappe.listview_settings['Customer'] = {
 
                 let data = dialog.get_values();
                 if (!data.mobile_no) {
-                    frappe.msgprint(__('Please enter Mobile Number.'));
+                    frappe.show_alert(__('Please enter Mobile Number.'));
                     return;
                 }
                 frappe.call({
@@ -63,7 +70,7 @@ frappe.listview_settings['Customer'] = {
                     args: { mobile_no: data.mobile_no, action: "send_otp" },
                     callback: function(r) {
                         if (r.message.success) {
-                            frappe.msgprint(r.message.message);
+                            frappe.show_alert(r.message.message);
                             dialog.set_df_property('otp', 'hidden', 0);
                             dialog.set_df_property('otp_timer', 'hidden', 0);
                             dialog.set_df_property('verify_otp', 'hidden', 0);
@@ -73,7 +80,7 @@ frappe.listview_settings['Customer'] = {
                             clearInterval(otpTimerInterval);
                             otpTimerInterval = startOTPTimer(timerField);
                         } else {
-                            frappe.msgprint(r.message.message);
+                            frappe.show_alert(r.message.message);
                         }
                         dialog.refresh();
                     }
@@ -85,7 +92,7 @@ frappe.listview_settings['Customer'] = {
 
                 let data = dialog.get_values();
                 if (!data.custom_alternate_number) {
-                    frappe.msgprint(__('Please enter Alternative Mobile Number.'));
+                    frappe.show_alert(__('Please enter Alternative Mobile Number.'));
                     return;
                 }
                 frappe.call({
@@ -93,7 +100,7 @@ frappe.listview_settings['Customer'] = {
                     args: { mobile_no: data.custom_alternate_number, action: "send_otp" },
                     callback: function(r) {
                         if (r.message.success) {
-                            frappe.msgprint(r.message.message);
+                            frappe.show_alert(r.message.message);
                             dialog.set_df_property('alt_otp', 'hidden', 0);
                             dialog.set_df_property('alt_otp_timer', 'hidden', 0);
                             dialog.set_df_property('verify_alt_otp', 'hidden', 0);
@@ -103,7 +110,7 @@ frappe.listview_settings['Customer'] = {
                             clearInterval(altOtpTimerInterval);
                             altOtpTimerInterval = startOTPTimer(timerField);
                         } else {
-                            frappe.msgprint(r.message.message);
+                            frappe.show_alert(r.message.message);
                         }
                         dialog.refresh();
                     }
@@ -115,7 +122,7 @@ frappe.listview_settings['Customer'] = {
                 let mobile_no = dialog.get_value('mobile_no');
             
                 if (!otp) {
-                    frappe.msgprint(__('OTP cannot be empty. Please enter the OTP.'));
+                    frappe.show_alert(__('OTP cannot be empty. Please enter the OTP.'));
                     return;
                 }
             
@@ -124,9 +131,9 @@ frappe.listview_settings['Customer'] = {
                     args: { mobile_no: mobile_no, otp_value: otp, action: "verify_otp" },
                     callback: function(r) {
                         if (!r.message.success) {
-                            frappe.msgprint(r.message.message);
+                            frappe.show_alert(r.message.message);
                         } else {
-                            frappe.msgprint(__('OTP Verified Successfully!'));
+                            frappe.show_alert(__('OTP Verified Successfully!'));
                             dialog.set_df_property('custom_alternate_number', 'hidden', 0);
                             dialog.set_df_property('send_alt_otp', 'hidden', 0);
                             
@@ -144,7 +151,7 @@ frappe.listview_settings['Customer'] = {
                 let custom_alternate_number = dialog.get_value('custom_alternate_number');
             
                 if (!alt_otp) {
-                    frappe.msgprint(__('Alternative OTP cannot be empty. Please enter the OTP.'));
+                    frappe.show_alert(__('Alternative OTP cannot be empty. Please enter the OTP.'));
                     return;
                 }
             
@@ -153,9 +160,9 @@ frappe.listview_settings['Customer'] = {
                     args: { mobile_no: custom_alternate_number, otp_value: alt_otp, action: "verify_otp" },
                     callback: function(r) {
                         if (!r.message.success) {
-                            frappe.msgprint(r.message.message);
+                            frappe.show_alert(r.message.message);
                         } else {
-                            frappe.msgprint(__('Alternative OTP Verified Successfully!'));
+                            frappe.show_alert(__('Alternative OTP Verified Successfully!'));
                             dialog.set_df_property('save_details', 'hidden', 0);
                             clearInterval(altOtpTimerInterval);
                             let timerField = dialog.get_field('alt_otp_timer');
@@ -171,7 +178,7 @@ frappe.listview_settings['Customer'] = {
                 if (!validatePhoneNumbers()) return;
 
                 if (!data.otp || !data.alt_otp) {
-                    frappe.msgprint(__('Both OTPs must be verified to save customer.'));
+                    frappe.show_alert(__('Both OTPs must be verified to save customer.'));
                     return;
                 }
 
