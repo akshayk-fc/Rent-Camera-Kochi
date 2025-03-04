@@ -4,7 +4,6 @@ import {
   getCustomerLists,
   getCategories,
   getWarehouseList,
-  getUserWarehouse
 } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
@@ -53,7 +52,6 @@ const SideNav = ({
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
-  const [userWarehouse, setUserWarehouse] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
@@ -96,18 +94,6 @@ const SideNav = ({
       }
     };
 
-    const fetchUserWarehouse = async () => {
-      try {
-        const response = await getUserWarehouse();
-        const formattedDate = response.map((userWarehouse) => ({
-          id: userWarehouse.warehouse_name
-        }));
-        setUserWarehouse(formattedDate);
-      } catch (error) {
-        console.error("Failed to fetch user warehouse", error);
-      }
-    }
-
     const fetchCustomers = async () => {
       try {
         const response = await getCustomerLists();
@@ -138,9 +124,8 @@ const SideNav = ({
 
     fetchBrands();
     fetchCustomers();
-    fetchWarehouses();
-    fetchUserWarehouse()
     fetchCategories();
+    fetchWarehouses();
   }, []);
 
   const filteredCustomers = customers.filter(
