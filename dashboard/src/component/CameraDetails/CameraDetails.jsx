@@ -2,15 +2,21 @@ import { useEffect, useState } from "react";
 import { LuImage } from "react-icons/lu";
 import { IoMdClose } from "react-icons/io";
 
-function CameraDetails({ camera, onClose, onAddToCart }) {
+function CameraDetails({
+  camera,
+  onClose,
+  onAddToCart,
+  itemsState,
+  setItemsState,
+}) {
   const { bundleData } = camera;
-  const [itemsState, setItemsState] = useState([]);
 
   useEffect(() => {
     if (camera?.bundleData?.items) {
       const initialState = camera.bundleData.items.map((item, index) => ({
         ...item,
         checked: index === 0 || item.item_quantity > 0,
+        maxQuantity: item.item_quantity
       }));
       setItemsState(initialState);
     }
@@ -28,8 +34,32 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
     });
   };
 
+  const handleQuantityChange = (index, newQuantity) => {
+    setItemsState((prevState) => {
+      const updatedState = [...prevState];
+      const maxQuantity = updatedState[index].maxQuantity; // Get original max from backend
+
+      // Ensure quantity stays within valid range
+      newQuantity = Math.max(0, Math.min(newQuantity, maxQuantity));
+
+      updatedState[index] = {
+        ...updatedState[index],
+        item_quantity: newQuantity,
+        checked: newQuantity > 0 || index === 0, // First item remains checked
+      };
+
+      return updatedState;
+    });
+  };
+
   const handleAddToCart = () => {
-    const checkedItems = itemsState.filter((item) => item.checked);
+
+    const checkedItems = itemsState
+    .filter((item) => item.checked)
+    .map((item) => ({
+      ...item,
+      stock_quantity: item.item_quantity, 
+    }));
 
     const updatedCamera = {
       ...camera,
@@ -43,7 +73,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
   return (
     <div className="fixed inset-0 bg-black/20 flex justify-center items-center z-50">
       <div
-        className="bg-white p-4 sm:p-6 rounded-lg max-w-[600px] w-[100%] text-center relative shadow-lg"
+        className="bg-white p-4 sm:p-6 rounded-lg w-auto text-center relative shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -57,7 +87,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
             <div className="flex-[1.5] border-r border-[#F5C725] pr-0 text-left">
               <div className="flex flex-col items-start gap--1">
                 <strong className="text-[25px] mb-1">{camera.brand}</strong>
-                <p className="text-[25px] m-0">{camera.name}</p>
+                <p className="text-[25px] mr-1">{camera.name}</p>
                 <p
                   className={`text-[14px] mt-[-5px] font-bold ${
                     camera.status.toLowerCase() === "available"
@@ -83,7 +113,7 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                 {itemsState.map((item, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between border border-[#F5C725] rounded-md mb-2 w-[250px] pr-2"
+                    className="flex items-center justify-between border border-[#F5C725] rounded-md mb-2 w-auto pr-2"
                   >
                     {/* Left End - LuImage + Item Name */}
                     <div className="flex items-center space-x-2">
@@ -106,8 +136,23 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
                         disabled={index === 0}
                         onChange={() => handleCheckboxChange(index)}
                       />
+                      <input
+                        type="number"
+                        className="text-[12px] text-[#333] font-semibold w-[50px] border border-gray-300 rounded-md text-center"
+                        value={item.item_quantity}
+                        min="0"
+                        readOnly={index === 0}
+                        max={item.maxQuantity}
+                        onChange={(e) =>
+                          handleQuantityChange(
+                            index,
+                            parseInt(e.target.value, 10) || 0
+                          )
+                        }
+                      />
+
                       <span className="text-[12px] text-[#333] font-semibold">
-                        {item.item_quantity} Nos
+                        Nos
                       </span>
                     </div>
                   </div>
