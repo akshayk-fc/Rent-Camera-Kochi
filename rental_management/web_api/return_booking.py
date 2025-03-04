@@ -180,17 +180,20 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         return{
             "message": "No items to return."
         }
- 
+  
 # function to filter warehouses
 @frappe.whitelist(allow_guest=True)
 def get_filtered_warehouses():
     warehouses = frappe.get_all(
         "Warehouse",
         filters={"custom_ecommerce_warehouse": 1},
-        fields=["name"],
-        pluck='name'
+        fields=["name"]
     )
-    return {"status_code": 200, "warehouses": warehouses}
+
+    warehouse_list = [{"warehouse_id": warehouse["name"],"warehouse": warehouse["name"]} for warehouse in warehouses]
+
+    return {"status_code": 200, "warehouses": warehouse_list}
+
 
 # function to update customer blacklist or yellowlist
 def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, remarks=None):

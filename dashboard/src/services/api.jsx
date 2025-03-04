@@ -246,10 +246,21 @@ export const getItemWarehouse = async () => {
     const response = await axios.get(
       `${VITE_PUBLIC_ITEM_WAREHOUSE}.item_qty_in_warehouse`
     );
-    console.log("getItemWarehouse", response.data.data)
     return response.data.data;
   } catch (error) {
     console.error("Error fetching Item warehouse:", error);
+    throw error;
+  }
+}
+
+export const getUserWarehouse = async () => {
+  try {
+    const response = await axios.get(
+      `${VITE_PUBLIC_ITEM_WAREHOUSE}.get_user_default_warehouse`
+    );
+    return response.data.message;
+  } catch (error) {
+    console.error("Error fetching user warehouse:", error);
     throw error;
   }
 }
@@ -267,7 +278,7 @@ export const getPriceListQty = async (
       pickup_date,
       return_date,
     });
- 
+  
     const csrfToken = document.cookie
       .split(";")
       .find((row) => row.trim().startsWith("csrftoken="));
@@ -750,4 +761,3 @@ export const rentalReturnBooking = async (
     throw error;
   }
 };
-
