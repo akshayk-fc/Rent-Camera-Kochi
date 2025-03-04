@@ -142,7 +142,7 @@ const SideNav = ({
   const handleFilterCustomer = (customerName) => {
     setFilterCustomer(customerName);
     setIsDropdownOpen(false);
-
+ 
     if (customerName) {
       setCurrentPageBooking(1);
       const filteredData = allBookingData.filter(

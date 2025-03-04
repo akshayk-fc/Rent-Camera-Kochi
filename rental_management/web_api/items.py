@@ -208,47 +208,6 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
 
 
 
-def validate_item_warehouse(item_code=None, warehouse=None):
-    try:
-        # Sample data
-        if item_code or warehouse:
-            filters = {}
-            if item_code:
-                filters["item_code"] = item_code
-            if warehouse:
-                filters["warehouse"] = warehouse
-            filters["actual_qty"] = [">", 0]
-            results = frappe.get_all("Bin", filters=filters, fields=["item_code", "warehouse", "actual_qty"])
-        else:
-            results = frappe.get_all("Bin",filters={"actual_qty":[">",0]}, fields=["item_code", "warehouse", "actual_qty"])
-
-
-        combined_results = {}
-
-        # Process each result
-        for result in results:
-            item_code = result["item_code"]
-            warehouse_info = {"warehouse": result["warehouse"], "actual_qty": result["actual_qty"]}
-
-            if item_code not in combined_results:
-                combined_results[item_code] = {
-                    "item_code": item_code,
-                    "qty_in_warehouse": []
-                }
-
-            combined_results[item_code]["qty_in_warehouse"].append(warehouse_info)
-
-        # Convert combined results to a list
-        combined_results_list = list(combined_results.values())
-
-        return combined_results_list
-
-
-    except Exception as e:
-        frappe.log_error(frappe.get_traceback(), "Validate Item Warehouse Error")
-        return {"error": f"An error occurred: {str(e)}"}
-
-
 
 
 @frappe.whitelist(allow_guest=True)
