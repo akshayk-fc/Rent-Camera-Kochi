@@ -30,7 +30,7 @@ def otp_for_new_phoneno(mobile_no=None, action=None):
         return {"success": False, "message": str(e)}
 
 @frappe.whitelist()
-def otp_verify_new_phoneno(mobile_no=None, action=None, otp_value=None):
+def otp_verify_new_phoneno(mobile_no=None, action=None, otp_value=None):   
     try:
         if not otp_value:
             return {"success": False, "message": "OTP cannot be empty. Please enter the OTP."}
@@ -73,6 +73,7 @@ def update_customer_primary_contact(contact_name, new_mobile_no, is_primary_mobi
         # Update the customer_primary_contact field
         customer.mobile_no = new_mobile_no
         customer.save(ignore_permissions=True)
+        customer.reload()
         frappe.db.commit()
 
         return {"success": True, "message": "Customer primary contact updated successfully."}
