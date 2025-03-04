@@ -50,7 +50,7 @@ function CameraDetails({
 
       return updatedState;
     });
-  };  
+  };    
 
   const handleAddToCart = () => {
 
