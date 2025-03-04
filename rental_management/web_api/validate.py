@@ -21,7 +21,7 @@ def item_qty_in_warehouse(item_code=None, warehouse=None):
     else:
         frappe.local.response['status_code'] = 200
         frappe.local.response['data'] = data
-
+ 
 def validate_item_warehouse(item_code=None, warehouse=None):
     try:
         # Sample data
@@ -36,7 +36,7 @@ def validate_item_warehouse(item_code=None, warehouse=None):
         else:
             results = frappe.get_all("Bin",filters={"actual_qty":[">",0]}, fields=["item_code", "warehouse", "actual_qty"])
 
-
+ 
         combined_results = {}
 
         # Process each result
@@ -80,15 +80,18 @@ def get_user_default_warehouse():
         )
 
         if default_warehouse:
-            return default_warehouse
+            return {"warehouse_name": default_warehouse}
         
-        warehouse = frappe.db.get_value(
+        permitted_warehouses = frappe.get_all(
             "User Permission",
-            {"user": user, "allow": "Warehouse"},
-            "for_value"
+            filters={"user": user, "allow": "Warehouse"},
+            pluck="for_value"
         )
 
-        return warehouse or None
+        if permitted_warehouses:
+            return [{"warehouse_name": warehouse} for warehouse in permitted_warehouses]
+
+        return None
 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Get User Warehouse Error")

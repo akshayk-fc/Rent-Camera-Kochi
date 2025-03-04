@@ -92,7 +92,7 @@ def get_price_lists():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=12):
+def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse=None, page=1, page_size=12):
     filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
 
     child_groups = []
@@ -108,15 +108,17 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             SELECT name FROM item_group_hierarchy
         """, (category_id,), as_list=True)
 
-        child_groups = [group[0] for group in child_groups]
+        child_groups = [group[0] for child_groups in child_groups]
         if child_groups:
             placeholders = ", ".join(["%s"] * len(child_groups))
             filters.append(f"i.item_group IN ({placeholders})")
 
     if brand_id:
-        filters.append("i.brand = %s")
+        filters.append("b.name = %s")  # Brand filter
     if price_list_id:
         filters.append("ip.price_list = %s")
+    if warehouse:
+        filters.append("bn.warehouse = %s")  # Apply warehouse filter to tabBin table
 
     where_clause = " AND ".join(filters)
     args = []
@@ -126,6 +128,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
         args.append(brand_id)
     if price_list_id:
         args.append(price_list_id)
+    if warehouse:
+        args.append(warehouse)
 
     try:
         page = int(page)
@@ -148,7 +152,9 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             ip.price_list_rate AS price,
             pl.price_list_name,
             b.name AS brand_name,
-            ig.name AS category_name
+            ig.name AS category_name,
+            bn.warehouse AS warehouse_name,  
+            bn.actual_qty AS available_quantity  
         FROM 
             `tabItem` i
         LEFT JOIN 
@@ -159,6 +165,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabBrand` b ON b.name = i.brand
         LEFT JOIN 
             `tabItem Group` ig ON ig.name = i.item_group
+        LEFT JOIN 
+            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from `b` to `bn`
         WHERE 
             {where_clause}
         ORDER BY 
@@ -178,6 +186,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
+        LEFT JOIN 
+            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from `b` to `bn`
         WHERE 
             {where_clause}
     """
