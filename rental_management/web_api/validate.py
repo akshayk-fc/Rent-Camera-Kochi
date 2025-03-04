@@ -21,7 +21,7 @@ def item_qty_in_warehouse(item_code=None, warehouse=None):
     else:
         frappe.local.response['status_code'] = 200
         frappe.local.response['data'] = data
-
+ 
 def validate_item_warehouse(item_code=None, warehouse=None):
     try:
         # Sample data

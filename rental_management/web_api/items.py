@@ -159,6 +159,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabBrand` b ON b.name = i.brand
         LEFT JOIN 
             `tabItem Group` ig ON ig.name = i.item_group
+        LEFT JOIN 
+            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from `b` to `bn`
         WHERE 
             {where_clause}
         ORDER BY 
@@ -178,6 +180,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
+        LEFT JOIN 
+            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from `b` to `bn`
         WHERE 
             {where_clause}
     """

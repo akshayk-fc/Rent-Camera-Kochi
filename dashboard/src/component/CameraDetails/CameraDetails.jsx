@@ -28,6 +28,24 @@ function CameraDetails({ camera, onClose, onAddToCart }) {
     });
   };
 
+  const handleQuantityChange = (index, newQuantity) => {
+    setItemsState((prevState) => {
+      const updatedState = [...prevState];
+      const maxQuantity = updatedState[index].maxQuantity; // Get original max from backend
+
+      // Ensure quantity stays within valid range
+      newQuantity = Math.max(0, Math.min(newQuantity, maxQuantity));
+
+      updatedState[index] = {
+        ...updatedState[index],
+        item_quantity: newQuantity,
+        checked: newQuantity > 0 || index === 0, // First item remains checked
+      };
+
+      return updatedState;
+    });
+  };    
+
   const handleAddToCart = () => {
     const checkedItems = itemsState.filter((item) => item.checked);
 

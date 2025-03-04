@@ -597,7 +597,7 @@ const CameraList = ({
                               ? "text-[#FF0F00]"
                               : "text-gray-500"
                           }`}
-                        >
+                        > 
                           {camera.status}
                         </p>
                         <p className="text-xs mt-[1px] font-[370] mb-1">
