@@ -182,6 +182,7 @@ function App() {
       setCurrentPage(newPage);
     }
   }; 
+  
 
   useEffect(() => {
     setDateFieldDisabled(mainCartItems.length > 0);

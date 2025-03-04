@@ -154,6 +154,7 @@ const SideNav = ({
     }
   };
 
+  
   const filteredBrands = brands.filter((brand) =>
     brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
   );

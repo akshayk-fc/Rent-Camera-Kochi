@@ -278,7 +278,7 @@ export const getPriceListQty = async (
       pickup_date,
       return_date,
     });
- 
+  
     const csrfToken = document.cookie
       .split(";")
       .find((row) => row.trim().startsWith("csrftoken="));

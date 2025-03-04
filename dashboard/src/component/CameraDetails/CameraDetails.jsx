@@ -20,7 +20,7 @@ function CameraDetails({
       }));
       setItemsState(initialState);
     }
-  }, [camera]);
+  }, [camera]);  
 
   const handleCheckboxChange = (index) => {
     setItemsState((prevState) => {

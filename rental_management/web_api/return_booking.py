@@ -180,7 +180,7 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         return{
             "message": "No items to return."
         }
- 
+  
 # function to filter warehouses
 @frappe.whitelist(allow_guest=True)
 def get_filtered_warehouses():
