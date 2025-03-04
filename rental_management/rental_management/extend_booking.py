@@ -386,36 +386,74 @@ def process_quotation(quotation_name, booking_entry_id):
         frappe.db.commit()
 
         # --- Create Sales Invoice ---
+        # sales_invoice = frappe.new_doc("Sales Invoice")
+        # sales_invoice.customer = quotation.party_name
+        # sales_invoice.due_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
+        # sales_invoice.custom_rental_from_date = quotation.custom_rental_from_date
+        # sales_invoice.custom_rental_to_date = quotation.custom_rental_to_date
+        # sales_invoice.custom_actual_to_date_ = quotation.custom_actual_to_date
+        # sales_invoice.custom_is_extended = 1 #newline
+        # sales_invoice.custom_booking_entry = booking_entry_id #newline
+
+
+        # # Add items from Quotation to Sales Invoice
+        # for item in quotation.custom_rental_items:
+        #     sales_invoice.append("custom_rental_items", {
+        #         "rental_item_id": item.rental_item_id,
+        #         "item_name": item.item_name,
+        #         "quantity": item.quantity,
+        #         "pricelist_name": item.pricelist_name,
+        #         "price": item.price,
+        #         "amount": item.amount
+        #     })
+            
+        # for item in quotation.items:
+        #     sales_invoice.append("items", {
+        #         "item_code": item.item_code,
+        #         "qty": item.qty,
+        #         "rate": item.rate,
+        #         "amount": item.amount
+        #     })
+
+        # sales_invoice.insert(ignore_permissions=True)
+        # --- Create Sales Invoice ---
         sales_invoice = frappe.new_doc("Sales Invoice")
         sales_invoice.customer = quotation.party_name
         sales_invoice.due_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
         sales_invoice.custom_rental_from_date = quotation.custom_rental_from_date
         sales_invoice.custom_rental_to_date = quotation.custom_rental_to_date
         sales_invoice.custom_actual_to_date_ = quotation.custom_actual_to_date
-        sales_invoice.custom_is_extended = 1 #newline
-        sales_invoice.custom_booking_entry = booking_entry_id #newline
+        sales_invoice.custom_is_extended = 1  
+        sales_invoice.custom_booking_entry = booking_entry_id  
 
+        added_items = set()
 
-        # Add items from Quotation to Sales Invoice
+        # Add rental items from Quotation to Sales Invoice
         for item in quotation.custom_rental_items:
-            sales_invoice.append("custom_rental_items", {
-                "rental_item_id": item.rental_item_id,
-                "item_name": item.item_name,
-                "quantity": item.quantity,
-                "pricelist_name": item.pricelist_name,
-                "price": item.price,
-                "amount": item.amount
-            })
-            
+            if item.rental_item_id not in added_items:
+                sales_invoice.append("custom_rental_items", {
+                    "rental_item_id": item.rental_item_id,
+                    "item_name": item.item_name,
+                    "quantity": item.quantity,
+                    "pricelist_name": item.pricelist_name,
+                    "price": item.price,
+                    "amount": item.amount
+                })
+                added_items.add(item.rental_item_id) 
+
+        # Add items from Quotation to Sales Invoice (Preventing duplicates)
         for item in quotation.items:
-            sales_invoice.append("items", {
-                "item_code": item.item_code,
-                "qty": item.qty,
-                "rate": item.rate,
-                "amount": item.amount
-            })
+            if item.item_code not in added_items:
+                sales_invoice.append("items", {
+                    "item_code": item.item_code,
+                    "qty": item.qty,
+                    "rate": item.rate,
+                    "amount": item.amount
+                })
+                added_items.add(item.item_code) 
 
         sales_invoice.insert(ignore_permissions=True)
+
 
         # --- Update Booking Entry ---
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
