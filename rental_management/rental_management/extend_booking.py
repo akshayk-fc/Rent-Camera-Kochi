@@ -417,6 +417,7 @@ def process_quotation(quotation_name, booking_entry_id):
 
         # sales_invoice.insert(ignore_permissions=True)
         # --- Create Sales Invoice ---
+        # --- Create Sales Invoice ---
         sales_invoice = frappe.new_doc("Sales Invoice")
         sales_invoice.customer = quotation.party_name
         sales_invoice.due_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
@@ -426,33 +427,49 @@ def process_quotation(quotation_name, booking_entry_id):
         sales_invoice.custom_is_extended = 1  
         sales_invoice.custom_booking_entry = booking_entry_id  
 
-        added_items = set()
+        # Dictionary to store unique items and sum quantities & amounts
+        rental_item_map = {}
+        item_map = {}
 
-        # Add rental items from Quotation to Sales Invoice
+        # Process rental items
         for item in quotation.custom_rental_items:
-            if item.rental_item_id not in added_items:
-                sales_invoice.append("custom_rental_items", {
+            if item.rental_item_id in rental_item_map:
+                rental_item_map[item.rental_item_id]["quantity"] += item.quantity
+                rental_item_map[item.rental_item_id]["amount"] += item.amount
+            else:
+                rental_item_map[item.rental_item_id] = {
                     "rental_item_id": item.rental_item_id,
                     "item_name": item.item_name,
                     "quantity": item.quantity,
                     "pricelist_name": item.pricelist_name,
                     "price": item.price,
                     "amount": item.amount
-                })
-                added_items.add(item.rental_item_id) 
+                }
 
-        # Add items from Quotation to Sales Invoice (Preventing duplicates)
+        # Process standard items
         for item in quotation.items:
-            if item.item_code not in added_items:
-                sales_invoice.append("items", {
+            if item.item_code in item_map:
+                item_map[item.item_code]["qty"] += item.qty
+                item_map[item.item_code]["amount"] += item.amount
+            else:
+                item_map[item.item_code] = {
                     "item_code": item.item_code,
                     "qty": item.qty,
                     "rate": item.rate,
                     "amount": item.amount
-                })
-                added_items.add(item.item_code) 
+                }
 
+        # Append consolidated rental items
+        for rental_item in rental_item_map.values():
+            sales_invoice.append("custom_rental_items", rental_item)
+
+        # Append consolidated standard items
+        for item in item_map.values():
+            sales_invoice.append("items", item)
+
+        # Insert and commit the Sales Invoice
         sales_invoice.insert(ignore_permissions=True)
+
 
 
         # --- Update Booking Entry ---
