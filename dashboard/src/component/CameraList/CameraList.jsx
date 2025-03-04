@@ -54,8 +54,6 @@ const CameraList = ({
   isMoreThanOneDay,
   getDefaultPriceList,
   setDefaultPriceList,
-  itemsState,
-  setItemsState,
 }) => {
   const [activeTab, setActiveTab] = useState("grid");
   const [priceLists, setPriceLists] = useState([]);
@@ -364,7 +362,6 @@ const CameraList = ({
       amount: totalRate,
       item_name: camera.name,
     };
-    console.log("bundleItems", camera.bundleItems);
 
     setCartItems([newItem]);
     setIsCartOpen(true);
@@ -605,10 +602,17 @@ const CameraList = ({
                           {camera.status}
                         </p>
                         <p className="text-xs mt-[1px] font-[370] mb-1">
-                          {camera.warehouses ? (
-                            <>
-                              Warehouse: <strong>{camera.warehouses}</strong>
-                            </>
+                          {camera.status === "Available" ? (
+                            camera.warehouses.length > 0 ? (
+                              <>
+                                Warehouse:{" "}
+                                <strong>
+                                  {camera.warehouses[0].warehouse}
+                                </strong>
+                              </>
+                            ) : (
+                              <>&nbsp;</> // This ensures an empty space without altering the design
+                            )
                           ) : (
                             <>&nbsp;</>
                           )}
@@ -641,8 +645,6 @@ const CameraList = ({
                   camera={selectedCamera}
                   onClose={closeModal}
                   onAddToCart={addToCart}
-                  itemsState={itemsState}
-                  setItemsState={setItemsState}
                 />
               )}
 
