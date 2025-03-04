@@ -4,7 +4,6 @@ import {
   getCustomerLists,
   getCategories,
   getWarehouseList,
-  getUserWarehouse
 } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
@@ -44,8 +43,6 @@ const SideNav = ({
   setCurrentPageBooking,
   setSelectedWarehouse,
   selectedWarehouse,
-  fetchData,
-  setCurrentPage,
 }) => {
   const [extendpickupDate, setExtendPickupDate] = useState(null);
   const [extendreturnDate, setExtendReturnDate] = useState(null);
@@ -53,7 +50,6 @@ const SideNav = ({
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
-  const [userWarehouse, setUserWarehouse] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
@@ -85,29 +81,17 @@ const SideNav = ({
 
     const fetchWarehouses = async () => {
       try {
-        const response = await getWarehouseList();
-        const formattedDate = response.map((warehouse_data) => ({
-          id: warehouse_data.warehouse_id,
-          warehouse_name: warehouse_data.warehouse
-        }));
-        setWarehouses(formattedDate);
+        const warehouseList = await getWarehouseList();
+        setWarehouses(
+          warehouseList.map((warehouse, index) => ({
+            id: index, // Assign an index as id
+            name: warehouse,
+          }))
+        );
       } catch (error) {
         console.error("Failed to fetch warehouses:", error);
       }
     };
-
-    const fetchUserWarehouse = async () => {
-      try {
-        const response = await getUserWarehouse();
-        const formattedDate = response.map((userWarehouse) => ({
-          id: userWarehouse.warehouse_name
-        }));
-        setUserWarehouse(formattedDate);
-      } catch (error) {
-        console.error("Failed to fetch user warehouse", error);
-      }
-    }
-
     const fetchCustomers = async () => {
       try {
         const response = await getCustomerLists();
@@ -138,9 +122,8 @@ const SideNav = ({
 
     fetchBrands();
     fetchCustomers();
-    fetchWarehouses();
-    fetchUserWarehouse()
     fetchCategories();
+    fetchWarehouses();
   }, []);
 
   const filteredCustomers = customers.filter(
@@ -174,14 +157,15 @@ const SideNav = ({
   );
 
   const filteredWarehouses = warehouses.filter((warehouse) =>
-    warehouse.warehouse_name.toLowerCase().includes(warehouseSearchTerm.toLowerCase())
+    warehouse.name.toLowerCase().includes(warehouseSearchTerm.toLowerCase())
   );
 
   const handleSelectWarehouse = (warehouseName) => {
     setSelectedWarehouse(warehouseName);
     setIsWarehouseDropdownOpen(false);
-    setCurrentPage(1);
   };
+
+  console.log("warehouses", warehouses);
 
   const filteredCategories = categories.filter((category) =>
     category.name.toLowerCase().includes(categorySearchTerm.toLowerCase())
@@ -190,8 +174,8 @@ const SideNav = ({
   const handleSelectBrand = (brandName) => {
     setSelectedBrands(brandName);
     setIsBrandDropdownOpen(false);
-    setCurrentPage(1);
   };
+  
 
   const handleFilterBrand = (brandName) => {
     setfilterBrands(brandName);
@@ -211,7 +195,6 @@ const SideNav = ({
   const handleSelectCategory = (categoryName) => {
     setSelectedCategory(categoryName);
     setIsCategoryDropdownOpen(false);
-    setCurrentPage(1);
   };
 
   const addCustomer = () => {
@@ -536,7 +519,7 @@ const SideNav = ({
                 </div>
               )}
 
-              <div className="mb-2">
+              {/* <div className="mb-2">
                 <label htmlFor="warehouse" className="block text-gray-700">
                   WAREHOUSE
                 </label>
@@ -563,9 +546,11 @@ const SideNav = ({
                           <li
                             key={warehouse.id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                            onClick={() => handleSelectWarehouse(warehouse.warehouse_name)}
+                            onClick={() =>
+                              handleSelectWarehouse(warehouse.name)
+                            }
                           >
-                            {warehouse.warehouse_name}
+                            {warehouse.name}
                           </li>
                         ))}
                         {filteredWarehouses.length === 0 && (
@@ -577,7 +562,7 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
-              </div>
+              </div> */}
 
               {/* <div className="mb-2">
                 <label htmlFor="discountAmount" className="block text-gray-700">
