@@ -54,16 +54,17 @@ def fetch_booking_details(doc, method):
         frappe.throw(f"Booking Entry {doc.custom_booking_entry} not found.")
     doc.booking_details_sal = []
 
-    for row in booking_entry.rental_items:
-        doc.append("custom_rental_items", {  
-            "rental_item_id": row.rental_item_id,
-            "item_name": row.item_name,
-            "pricelist_name": row.pricelist_name,
-            "price": row.price,
-            "stock_quantity": row.stock_quantity,
-            "quantity": row.quantity,
-            "amount": row.amount
-        })
+    if not doc.custom_rental_items:
+        for row in booking_entry.rental_items:
+            doc.append("custom_rental_items", {  
+                "rental_item_id": row.rental_item_id,
+                "item_name": row.item_name,
+                "pricelist_name": row.pricelist_name,
+                "price": row.price,
+                "stock_quantity": row.stock_quantity,
+                "quantity": row.quantity,
+                "amount": row.amount
+            })
 
 
 
