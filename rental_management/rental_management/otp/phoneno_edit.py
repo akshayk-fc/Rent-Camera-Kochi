@@ -51,65 +51,94 @@ def otp_verify_new_phoneno(mobile_no=None, action=None, otp_value=None):
         frappe.log_error(frappe.get_traceback(), "OTP Verification Error")
         return {"success": False, "message": str(e)}
 
+# @frappe.whitelist()
+# def update_customer_primary_contact(contact_name, new_mobile_no, is_primary_mobile_no=None):
+#     """
+#     Update the customer_primary_contact field in the Customer document.
+#     """
+#     try:
+#         # Fetch the Contact document
+#         contact = frappe.get_doc("Contact", contact_name)
+
+#         # Find the linked Customer document
+#         customer_link = frappe.db.get_value("Dynamic Link", 
+#             {"parenttype": "Contact", "link_doctype": "Customer", "parent": contact_name}, "link_name")
+
+#         if not customer_link:
+#             return {"success": False, "message": "No linked Customer found for this Contact."}
+
+#         # Fetch the Customer document
+#         customer = frappe.get_doc("Customer", customer_link)
+
+#         # Update the customer_primary_contact field
+#         customer.mobile_no = new_mobile_no
+#         customer.save(ignore_permissions=True)
+#         customer.reload()
+#         frappe.db.commit()
+
+#         return {"success": True, "message": "Customer primary contact updated successfully."}
+
+#     except Exception as e:
+#         frappe.log_error(f"Error in update_customer_primary_contact: {str(e)}")
+#         return {"success": False, "message": f"An error occurred: {str(e)}"}
+
+# @frappe.whitelist()
+# def update_customer_alternate_contact(contact_name, new_mobile_no, is_primary_mobile_no=None):
+#     """
+#     Update the customer_primary_contact field in the Customer document.
+#     """
+#     try:
+#         # Fetch the Contact document
+#         contact = frappe.get_doc("Contact", contact_name)
+
+#         # Find the linked Customer document
+#         customer_link = frappe.db.get_value("Dynamic Link", 
+#             {"parenttype": "Contact", "link_doctype": "Customer", "parent": contact_name}, "link_name")
+
+#         if not customer_link:
+#             return {"success": False, "message": "No linked Customer found for this Contact."}
+
+#         # Fetch the Customer document
+#         customer = frappe.get_doc("Customer", customer_link)
+#         # Update the customer_primary_contact field
+#         print(customer)
+#         customer.custom_alternate_number = new_mobile_no
+#         customer.flags.ignore_permissions = True
+#         customer.save()
+#         frappe.db.commit()
+
+#         return {"success": True, "message": "Customer alternate contact updated successfully."}
+
+#     except Exception as e:
+#         frappe.log_error(f"Error in update_customer_primary_contact: {str(e)}")
+#         return {"success": False, "message": f"An error occurred: {str(e)}"}
+
 @frappe.whitelist()
-def update_customer_primary_contact(contact_name, new_mobile_no, is_primary_mobile_no=None):
-    """
-    Update the customer_primary_contact field in the Customer document.
-    """
+def update_customer_contact(contact_name,new_mobile_no):
     try:
-        # Fetch the Contact document
-        contact = frappe.get_doc("Contact", contact_name)
 
-        # Find the linked Customer document
-        customer_link = frappe.db.get_value("Dynamic Link", 
-            {"parenttype": "Contact", "link_doctype": "Customer", "parent": contact_name}, "link_name")
-
+        contact=frappe.get_doc("Contact",contact_name)
+        customer_link = frappe.db.get_value("Dynamic Link", {"parenttype": "Contact", "link_doctype": "Customer", "parent": contact.name}, "link_name")
         if not customer_link:
-            return {"success": False, "message": "No linked Customer found for this Contact."}
+                return {"success": False, "message": "No linked Customer found for this Contact."}
+        if contact.is_primary_contact:
+            customer=frappe.get_doc('Customer',customer_link)
+            customer.mobile_no = new_mobile_no
+            customer.save(ignore_permissions=True)
+            frappe.db.commit()
+            return {"success": True, "message": "Customer primary contact updated successfully."}
 
-        # Fetch the Customer document
-        customer = frappe.get_doc("Customer", customer_link)
+        else:
+            customer=frappe.get_doc("Customer",customer_link)
+            customer.custom_alternate_number = new_mobile_no
+            customer.save(ignore_permissions=True)
+            frappe.db.commit()   
+            return {"success": True, "message": "Customer alternate contact updated successfully."}
 
-        # Update the customer_primary_contact field
-        customer.mobile_no = new_mobile_no
-        customer.save(ignore_permissions=True)
-        customer.reload()
-        frappe.db.commit()
-
-        return {"success": True, "message": "Customer primary contact updated successfully."}
-
+     
     except Exception as e:
         frappe.log_error(f"Error in update_customer_primary_contact: {str(e)}")
         return {"success": False, "message": f"An error occurred: {str(e)}"}
 
-@frappe.whitelist()
-def update_customer_alternate_contact(contact_name, new_mobile_no, is_primary_mobile_no=None):
-    """
-    Update the customer_primary_contact field in the Customer document.
-    """
-    try:
-        # Fetch the Contact document
-        contact = frappe.get_doc("Contact", contact_name)
 
-        # Find the linked Customer document
-        customer_link = frappe.db.get_value("Dynamic Link", 
-            {"parenttype": "Contact", "link_doctype": "Customer", "parent": contact_name}, "link_name")
-
-        if not customer_link:
-            return {"success": False, "message": "No linked Customer found for this Contact."}
-
-        # Fetch the Customer document
-        customer = frappe.get_doc("Customer", customer_link)
-        # Update the customer_primary_contact field
-        print(customer)
-        customer.custom_alternate_number = new_mobile_no
-        customer.flags.ignore_permissions = True
-        customer.save()
-        frappe.db.commit()
-
-        return {"success": True, "message": "Customer alternate contact updated successfully."}
-
-    except Exception as e:
-        frappe.log_error(f"Error in update_customer_primary_contact: {str(e)}")
-        return {"success": False, "message": f"An error occurred: {str(e)}"}
 

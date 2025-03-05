@@ -2064,7 +2064,7 @@
   "docstatus": 0,
   "doctype": "Custom Field",
   "dt": "Customer",
-  "fetch_from": "customer_primary_contact.mobile_no",
+  "fetch_from": "",
   "fetch_if_empty": 0,
   "fieldname": "custom_alternate_number",
   "fieldtype": "Data",
