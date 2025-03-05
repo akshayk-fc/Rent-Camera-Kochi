@@ -60,10 +60,14 @@ function ReturnOrderPopup({
   useEffect(() => {
     const fetchWarehouses = async () => {
       try {
-        const data = await getWarehouseList();
-        setWarehouses(data);
+        const response = await getWarehouseList();
+        const formattedDate = response.map((warehouse_data) => ({
+          id: warehouse_data.warehouse_id,
+          warehouse_name: warehouse_data.warehouse
+        }));
+        setWarehouses(formattedDate);
       } catch (error) {
-        console.error("Error fetching warehouses:", error);
+        console.error("Failed to fetch warehouses:", error);
       }
     };
 
@@ -358,7 +362,7 @@ function ReturnOrderPopup({
                                   key={wIndex}
                                   value={warehouse.warehouse_name}
                                 >
-                                  {warehouse}
+                                  {warehouse.warehouse_name}
                                 </option>
                               ))}
                             </select>
