@@ -108,13 +108,13 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             SELECT name FROM item_group_hierarchy
         """, (category_id,), as_list=True)
 
-        child_groups = [group[0] for child_groups in child_groups]
+        child_groups = [group[0] for group in child_groups]
         if child_groups:
             placeholders = ", ".join(["%s"] * len(child_groups))
             filters.append(f"i.item_group IN ({placeholders})")
 
     if brand_id:
-        filters.append("b.name = %s")  # Brand filter
+        filters.append("i.brand = %s")  # Brand filter
     if price_list_id:
         filters.append("ip.price_list = %s")
     if warehouse:
@@ -166,7 +166,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
         LEFT JOIN 
             `tabItem Group` ig ON ig.name = i.item_group
         LEFT JOIN 
-            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from `b` to `bn`
+            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from b to bn
         WHERE 
             {where_clause}
         ORDER BY 
@@ -187,7 +187,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
         LEFT JOIN 
-            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from `b` to `bn`
+            `tabBin` bn ON bn.item_code = i.name  -- Changed alias from b to bn
         WHERE 
             {where_clause}
     """
@@ -205,7 +205,6 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             "total_pages": total_pages,
         },
     }
-
 
 
 
