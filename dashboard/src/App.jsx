@@ -319,7 +319,7 @@ function App() {
           price_list: item.price_list_name || "N/A",
           image: item.item_image || "",
           description: item.item_description || "No description available",
-          warehouses: warehouse, // Updated warehouse value
+          // warehouses: warehouse, // Updated warehouse value
         };
       });
 

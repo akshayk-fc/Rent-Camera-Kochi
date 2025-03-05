@@ -604,7 +604,7 @@ const CameraList = ({
                         
                           {camera.status}
                         </p>
-                        <p className="text-xs mt-[1px] font-[370] mb-1">
+                        {/* <p className="text-xs mt-[1px] font-[370] mb-1">
                           {camera.warehouses ? (
                             <>
                               Warehouse: <strong>{camera.warehouses}</strong>
@@ -612,7 +612,7 @@ const CameraList = ({
                           ) : (
                             <>&nbsp;</>
                           )}
-                        </p>
+                        </p> */}
 
                         <p className="text-xs mt-[1px] font-[370] mb-1">
                           {camera.price_list} <strong>Rs {camera.price}</strong>

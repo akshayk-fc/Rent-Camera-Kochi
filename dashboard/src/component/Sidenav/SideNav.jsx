@@ -159,9 +159,9 @@ const SideNav = ({
     brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
   );
 
-  const filteredWarehouses = warehouses.filter((warehouse) =>
-    warehouse.warehouse_name.toLowerCase().includes(warehouseSearchTerm.toLowerCase())
-  );
+  // const filteredWarehouses = warehouses.filter((warehouse) =>
+  //   warehouse.warehouse_name.toLowerCase().includes(warehouseSearchTerm.toLowerCase())
+  // );
 
   const handleSelectWarehouse = (warehouseName) => {
     setSelectedWarehouse(warehouseName);
@@ -522,6 +522,7 @@ const SideNav = ({
                 </div>
               )}
 
+              {/* {!forceAvailable && (
               <div className="mb-2">
                 <label htmlFor="warehouse" className="block text-gray-700">
                   WAREHOUSE
@@ -564,6 +565,7 @@ const SideNav = ({
                   )}
                 </div>
               </div>
+              )} */}
 
               {/* <div className="mb-2">
                 <label htmlFor="discountAmount" className="block text-gray-700">
