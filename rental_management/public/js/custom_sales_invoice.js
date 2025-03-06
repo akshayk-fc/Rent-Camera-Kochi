@@ -2,7 +2,7 @@ frappe.ui.form.on('Sales Invoice', {
     refresh: function (frm) {
         if (!frm.is_new() && frm.doc.docstatus === 0) {
             if (frm.doc.otp_verified) {
-                frm.page.set_primary_action('');  // Remove Submit button
+                frm.page.set_primary_action('');  
             } else {
                 frm.page.set_primary_action(__('Submit'), () => {
                     const hasClosedStatus = frm.doc.custom_rental_security_documents?.some(row => row.status === 'Closed');
@@ -25,11 +25,11 @@ function send_otp_request(frm) {
         args: { sales_invoice_id: frm.doc.name },
         callback: function(response) {
             if (response.message.status === "success") {
-                frappe.msgprint(response.message.message);
+                frappe.show_alert(response.message.message);
                 show_otp_dialog(frm);
                 frm.reload_doc(); 
             } else {
-                frappe.msgprint(__('Failed to send OTP.'));
+                frappe.show_alert(__('Failed to send OTP.'));
             }
         }
     });
@@ -47,7 +47,7 @@ function show_otp_dialog(frm) {
             let phone_number = customer_doc.mobile_no || customer_doc.phone;
 
             if (!phone_number) {
-                frappe.msgprint(__('Customer does not have a phone number.'));
+                frappe.show_alert(__('Customer does not have a phone number.'));
                 return;
             }
 
@@ -63,7 +63,7 @@ function show_otp_dialog(frm) {
                         click: function () {
                             let otp_value = dialog.get_value('otp');
                             if (!otp_value) {
-                                frappe.msgprint(__('Please enter the OTP.'));
+                                frappe.show_alert(__('Please enter the OTP.'));
                                 return;
                             }
                             verify_otp_code(phone_number, otp_value, frm, dialog);
@@ -83,13 +83,13 @@ function verify_otp_code(phone, otp, frm, dialog) {
         args: { phone: phone, otp: otp, sales_invoice_id: frm.doc.name },
         callback: function(response) {
             if (response.message.verified) {
-                frappe.msgprint(response.message.message);
+                frappe.show_alert(response.message.message);
                 frm.otp_verified = true;
                 dialog.hide();
                 frappe.validated = true;
                 frm.savesubmit(); 
             } else {
-                frappe.msgprint(__('Invalid OTP or Phone Number. Please try again.'));
+                frappe.show_alert(__('Invalid OTP or Phone Number. Please try again.'));
             }
         }
     });
