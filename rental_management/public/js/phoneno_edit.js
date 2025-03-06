@@ -14,25 +14,6 @@
 //     }
 // });
 
-// // function get_changed_phone_number(frm) {
-// //     // Compare current phone_nos with previous phone_nos
-// //     if (!frm.doc.phone_nos || !frm._previous_phone_nos) return null;
-
-// //     for (let i = 0; i < frm.doc.phone_nos.length; i++) {
-// //         let current_row = frm.doc.phone_nos[i];
-// //         let previous_row = frm._previous_phone_nos[i];
-
-// //         // If the row is new or the phone number has changed
-// //         if (!previous_row || current_row.phone !== previous_row.phone) {
-// //             return {
-// //                 phone: current_row.phone,
-// //                 is_primary_mobile_no: current_row.is_primary_mobile_no
-// //             }; // Return the changed phone number and is_primary_mobile_no status
-// //         }
-// //     }
-
-// //     return null; // No changes detected
-// // }
 
 // function get_changed_phone_number(frm) {
 //     // Compare current phone_nos with previous phone_nos
@@ -160,6 +141,7 @@
 //     dialog.show();
 // }
 
+
 frappe.ui.form.on('Contact', {
     setup: function(frm) {
         // Store the initial state of the phone_nos child table
@@ -171,7 +153,7 @@ frappe.ui.form.on('Contact', {
         let changed_phone = get_changed_phone_number(frm);
         if (changed_phone && !frm.otp_verified) {
             frappe.validated = false; // Prevent form submission
-            send_otp_and_show_dialog(frm, changed_phone.phone, changed_phone.is_primary_mobile_no);
+            send_otp_and_show_dialog(frm, changed_phone.phone);
         }
     }
 });
@@ -190,9 +172,8 @@ function get_changed_phone_number(frm) {
         // If the row is new or the phone number has changed
         if (!previous_row || current_row.phone !== previous_row.phone) {
             return {
-                phone: current_row.phone,
-                is_primary_mobile_no: current_row.is_primary_mobile_no
-            }; // Return the changed phone number and is_primary_mobile_no status
+                phone: current_row.phone
+            }; // Return the changed phone number
         }
     }
 
@@ -200,7 +181,7 @@ function get_changed_phone_number(frm) {
     return null; // No changes detected
 }
 
-function send_otp_and_show_dialog(frm, new_mobile_no, is_primary_mobile_no) {
+function send_otp_and_show_dialog(frm, new_mobile_no) {
     // Call the server-side function to send OTP
     frappe.call({
         method: 'rental_management.rental_management.otp.phoneno_edit.otp_for_new_phoneno',
@@ -209,20 +190,17 @@ function send_otp_and_show_dialog(frm, new_mobile_no, is_primary_mobile_no) {
             action: 'send_otp'
         },
         callback: function(response) {
-            if (response.message && response.message.success) {
+            if (response.message.success) {
                 frappe.show_alert(__('OTP sent successfully to ') + new_mobile_no);
-                show_otp_dialog(frm, new_mobile_no, is_primary_mobile_no); // Show the OTP dialog after sending OTP
+                show_otp_dialog(frm, new_mobile_no); // Show the OTP dialog after sending OTP
             } else {
-                frappe.msgprint(__('Failed to send OTP: ') + (response.message ? response.message.message : 'Unknown error'));
+                frappe.msgprint(__('Failed to send OTP: ') + response.message.message);
             }
-        },
-        error: function(err) {
-            frappe.msgprint(__('Error sending OTP: ') + err.message);
         }
     });
 }
 
-function show_otp_dialog(frm, new_mobile_no, is_primary_mobile_no) {
+function show_otp_dialog(frm, new_mobile_no) {
     let dialog = new frappe.ui.Dialog({
         title: __('OTP Verification'),
         fields: [
@@ -249,61 +227,29 @@ function show_otp_dialog(frm, new_mobile_no, is_primary_mobile_no) {
                             action: 'verify_otp'
                         },
                         callback: function(response) {
-                            if (response.message && response.message.success) {
+                            if (response.message.success) {
                                 frm.otp_verified = true; // Mark form as verified
 
-                                if (is_primary_mobile_no) {
-                                    // Update the Customer's primary contact
-                                    frappe.call({
-                                        method: 'rental_management.rental_management.otp.phoneno_edit.update_customer_primary_contact',
-                                        args: {
-                                            contact_name: frm.doc.name,
-                                            new_mobile_no: new_mobile_no,
-                                            is_primary_mobile_no: is_primary_mobile_no 
-                                        },
-                                        callback: function(response) {
-                                            if (response.message && response.message.success) {
-                                                frappe.msgprint(__('Customer primary contact updated successfully.'));
-                                                dialog.hide();
-                                                frm.reload_doc();
-                                                frm.save(); // Proceed with saving
-                                            } else {
-                                                frappe.msgprint(__('Failed to update customer primary contact: ') + (response.message ? response.message.message : 'Unknown error'));
-                                            }
-                                        },
-                                        error: function(err) {
-                                            frappe.msgprint(__('Error updating primary contact: ') + err.message);
+                                // Call the combined function to update the contact
+                                frappe.call({
+                                    method: 'rental_management.rental_management.otp.phoneno_edit.update_customer_contact',
+                                    args: {
+                                        contact_name: frm.doc.name,
+                                        new_mobile_no: new_mobile_no
+                                    },
+                                    callback: function(response) {
+                                        if (response.message && response.message.success) {
+                                            frappe.msgprint(__('Customer contact updated successfully.'));
+                                            dialog.hide();
+                                            frm.save(); // Proceed with saving
+                                        } else {
+                                            frappe.msgprint(__('Failed to update customer contact: ') + response.message.message);
                                         }
-                                    });
-                                } else {
-                                    // If is_primary_mobile_no is not present, make another frappe.call
-                                    frappe.call({
-                                        method: 'rental_management.rental_management.otp.phoneno_edit.update_customer_alternate_contact',
-                                        args: {
-                                            contact_name: frm.doc.name,
-                                            new_mobile_no: new_mobile_no,
-                                            is_primary_mobile_no: is_primary_mobile_no
-                                        },
-                                        callback: function(response) {
-                                            if (response.message && response.message.success) {
-                                                frappe.msgprint(__('Non-primary mobile number handled successfully.'));
-                                                dialog.hide();
-                                                frm.save(); // Proceed with saving
-                                            } else {
-                                                frappe.msgprint(__('Failed to handle non-primary mobile number: ') + (response.message ? response.message.message : 'Unknown error'));
-                                            }
-                                        },
-                                        error: function(err) {
-                                            frappe.msgprint(__('Error handling non-primary mobile number: ') + err.message);
-                                        }
-                                    });
-                                }
+                                    }
+                                });
                             } else {
-                                frappe.msgprint(__('OTP Verification Failed: ') + (response.message ? response.message.message : 'Unknown error'));
+                                frappe.msgprint(__('OTP Verification Failed: ') + response.message.message);
                             }
-                        },
-                        error: function(err) {
-                            frappe.msgprint(__('Error verifying OTP: ') + err.message);
                         }
                     });
                 }
