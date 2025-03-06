@@ -310,26 +310,11 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             "total_pages": total_pages,
         },
     }
-
-
-
-
-
 @frappe.whitelist(allow_guest=True)
 def get_product_bundle_list():
-    # try:
-    #     page = int(page)
-    # except ValueError:
-    #     page = 1 
-    # try:
-    #     page_size = int(page_size)
-    # except ValueError:
-    #     page_size = 40  
-
-    # start = (page - 1) * page_size
-    # limit = page_size
     filters = []  
     where_clause = " AND ".join(filters) if filters else "1=1" 
+
     query = f"""
         SELECT 
             pb.name AS bundle_id,
@@ -340,7 +325,8 @@ def get_product_bundle_list():
             i.item_name AS bundle_item_name,
             bi.qty AS item_quantity,
             bi.uom AS item_uom,
-            bi.description AS item_description  -- Fetch item-specific description
+            bi.description AS item_description,
+            bi.custom_is_main_item  -- Fetch main item flag
         FROM 
             `tabProduct Bundle` pb
         LEFT JOIN 
@@ -354,8 +340,10 @@ def get_product_bundle_list():
         ORDER BY 
             pb.new_item_code ASC 
     """
+    
     raw_bundles = frappe.db.sql(query, as_dict=True)
     bundles = {}
+
     for row in raw_bundles:
         bundle_id = row['bundle_id']
         
@@ -366,16 +354,23 @@ def get_product_bundle_list():
                 'bundle_description': row['bundle_description'],
                 'items': []
             }
+
+        # Append item with main item flag
         bundles[bundle_id]['items'].append({
             'bundle_item_code': row['bundle_item_code'],
             'bundle_item_name': row['bundle_item_name'],
             'item_quantity': row['item_quantity'],
             'item_uom': row['item_uom'],
-            'item_description': row['item_description']  
+            'item_description': row['item_description'],
+            'is_main_item': row['custom_is_main_item'] or 0  # Default to 0 if None
         })
-    result = list(bundles.values())
 
-    return result
+    # Ensure main item appears first
+    for bundle in bundles.values():
+        bundle['items'].sort(key=lambda x: x['is_main_item'], reverse=True)
+
+    return list(bundles.values())
+
 
 
 @frappe.whitelist(allow_guest=True)
