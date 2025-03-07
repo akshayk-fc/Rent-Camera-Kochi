@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { format } from "date-fns";
 import Card from "./Card";
 import {
   getBeWithFinancialDetails,
   getBookingEntryStatus,
+  getRetunedItemStatus
 } from "../services/api";
 import Pagination from "./Pagination/Pagination.jsx";
 
@@ -15,13 +15,13 @@ const CardList = ({
   setAllBookingData,
   currentPage,
   setCurrentPage,
-  getCSRFToken,
+  extendpickupDate,
+  extendreturnDate,
+  isLoading,
+  setIsLoading,
   allBookingData,
-  setIsDropdownOpen,
-  setFilterCustomer,
 }) => {
   const [toDate, setToDate] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
   const itemsPerPage = 12;
 
   useEffect(() => {
@@ -30,30 +30,51 @@ const CardList = ({
         setIsLoading(true);
         const BookingData = await getBeWithFinancialDetails();
         const bookingStatusData = await getBookingEntryStatus();
-
+  
         const bookingStatusMap = new Map(
           bookingStatusData.booking_entries.map((entry) => [
             entry.name,
             entry.status,
           ])
         );
-
+  
+        const returnedItemsStatusPromises = BookingData.map(async (booking_detail) => {
+          const returnedStatus = await getRetunedItemStatus(booking_detail.booking_entry);
+          return { bookingId: booking_detail.booking_entry, returnedStatus };
+        });
+  
+        const returnedItemsStatusArray = await Promise.all(returnedItemsStatusPromises);
+        const returnedItemsMap = new Map(
+          returnedItemsStatusArray.map(({ bookingId, returnedStatus }) => [
+            bookingId,
+            returnedStatus?.rental_items || [],
+          ])
+        );
+  
         const formattedBookingData = (BookingData || [])
-          .map((booking_detail) => ({
-            id: booking_detail.booking_entry,
-            status: booking_detail.date_status,
-            customer_data: booking_detail.customer,
-            date: booking_detail.actual_to_date,
-            totalPrice: booking_detail.total_agreement_amount,
-            advanceAmount: booking_detail.amount_received,
-            balanceAmount: booking_detail.pending_amount,
-            itemName: booking_detail.rental_items[0]?.item_name,
-            rentalItems: booking_detail.rental_items,
-            bookingEntryStatus:
-              bookingStatusMap.get(booking_detail.booking_entry) || "Unknown",
-          }))
+          .map((booking_detail) => {
+            const rentalItems = booking_detail.rental_items.map((item) => {
+              const isReturned = returnedItemsMap
+                .get(booking_detail.booking_entry)
+                ?.some((retItem) => retItem.rental_item_id === item.item_name && retItem.returned_item === 1);
+              return { ...item, isReturned };
+            });
+  
+            return {
+              id: booking_detail.booking_entry,
+              status: booking_detail.date_status,
+              customer_data: booking_detail.customer,
+              date: new Date(booking_detail.actual_to_date),
+              totalPrice: booking_detail.total_agreement_amount,
+              advanceAmount: booking_detail.amount_received,
+              balanceAmount: booking_detail.pending_amount,
+              itemName: booking_detail.rental_items[0]?.item_name,
+              rentalItems,
+              bookingEntryStatus: bookingStatusMap.get(booking_detail.booking_entry) || "Unknown",
+            };
+          })
           .filter((booking) => booking.bookingEntryStatus !== "Reserved");
-
+  
         setFinancialData(formattedBookingData);
         setAllBookingData(formattedBookingData);
       } catch (error) {
@@ -62,8 +83,22 @@ const CardList = ({
         setIsLoading(false);
       }
     };
+  
     fetchBookingData();
   }, []);
+  
+
+  useEffect(() => {
+    if (!extendpickupDate || !extendreturnDate) return;
+  
+    const filteredData = allBookingData.filter((booking) => {
+      const bookingDate = new Date(booking.date);
+      return bookingDate >= new Date(extendpickupDate) && bookingDate <= new Date(extendreturnDate);
+    });
+  
+    setCurrentPage(1);
+    setFinancialData(filteredData);
+  }, [extendpickupDate, extendreturnDate, allBookingData]);
 
   const filteredData = financialData.filter(
     (data) =>
@@ -100,7 +135,7 @@ const CardList = ({
                 id={data.id}
                 status={data.status}
                 customer={data.customer_data}
-                date={data.date}
+                date={data.date ? new Date(data.date).toLocaleString() : "N/A"}
                 totalPrice={data.totalPrice}
                 advanceAmount={data.advanceAmount}
                 balanceAmount={data.balanceAmount}
@@ -115,7 +150,7 @@ const CardList = ({
                     data.id,
                     data.rentalItems,
                     data.customer_data,
-                    data.date,
+                    data.date ? new Date(data.date).toLocaleString() : "N/A",
                     toDate
                   )
                 }
@@ -128,12 +163,12 @@ const CardList = ({
           </div>
         )}
       </div>
-      {totalPages > 1 && (
+      {!isLoading && totalPages > 1 && (
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={handlePageChange}
-          selectedPriceList={null} // Assuming this isn't needed here
+          selectedPriceList={null} 
         />
       )}
     </div>

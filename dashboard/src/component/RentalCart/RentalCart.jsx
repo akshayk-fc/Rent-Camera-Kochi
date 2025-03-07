@@ -245,11 +245,6 @@ function RentalCart({
           );
         }
       } else {
-        if (!selectedSalesPerson) {
-          addToast("Please select a delivery boy.", "error");
-          return;
-        }
-
         try {
           setConfirmCheckoutOpen(false);
 

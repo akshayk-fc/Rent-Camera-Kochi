@@ -28,6 +28,7 @@ function ReturnOrderPopup({
   toDate,
   setToDate,
   closeReturnModal,
+  isBookingReturned,
 }) {
   const [activeTab, setActiveTab] = useState("return");
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
@@ -63,7 +64,7 @@ function ReturnOrderPopup({
         const response = await getWarehouseList();
         const formattedDate = response.map((warehouse_data) => ({
           id: warehouse_data.warehouse_id,
-          warehouse_name: warehouse_data.warehouse
+          warehouse_name: warehouse_data.warehouse,
         }));
         setWarehouses(formattedDate);
       } catch (error) {
@@ -113,9 +114,9 @@ function ReturnOrderPopup({
 
   const handleSelectAll = () => {
     if (selectedRows.length === selectedItems.length) {
-      setSelectedRows([]); // Deselect all
+      setSelectedRows([]);
     } else {
-      setSelectedRows(selectedItems.map((_, index) => index)); // Select all
+      setSelectedRows(selectedItems.map((_, index) => index));
     }
   };
 
@@ -159,6 +160,9 @@ function ReturnOrderPopup({
     }));
   };
 
+  const additionalCharges = selectedItems;
+  console.log("additionalCharges", additionalCharges);
+
   const handleReturnBooking = async () => {
     try {
       if (selectedItems.some((item) => !item.item_code || !item.rate)) {
@@ -177,7 +181,7 @@ function ReturnOrderPopup({
         return;
       }
 
-      if (!acceptedItems) {
+      if (acceptedItems === false) {
         addToast("Please choose any item before Returning");
         return;
       }
@@ -252,9 +256,7 @@ function ReturnOrderPopup({
     window.location.href = redirectUrl;
   };
 
-  // const PaymentEntryRedirect = () => {
-  //   const redirectUrl =
-  // }
+  console.log("acceptedItems", acceptedItems);
 
   const saleInvoiceRedirect = () => {
     const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_LINK}${id}`;
@@ -291,16 +293,18 @@ function ReturnOrderPopup({
               >
                 Return Booking
               </button>
-              <button
-                className={`${
-                  activeTab === "extend"
-                    ? "bg-yellow-400 text-black border border-yellow-400"
-                    : "bg-white text-gray-700"
-                } px-2 py-1 rounded text-sm border hover:bg-yellow-400 border-gray-800 hover:border-yellow-400`}
-                onClick={() => setActiveTab("extend")}
-              >
-                Extend Booking
-              </button>
+              {!isBookingReturned && (
+                <button
+                  className={`${
+                    activeTab === "extend"
+                      ? "bg-yellow-400 text-black border border-yellow-400"
+                      : "bg-white text-gray-700"
+                  } px-2 py-1 rounded text-sm border hover:bg-yellow-400 border-gray-800 hover:border-yellow-400`}
+                  onClick={() => setActiveTab("extend")}
+                >
+                  Extend Booking
+                </button>
+              )}
             </div>
           </div>
 
@@ -325,47 +329,56 @@ function ReturnOrderPopup({
                             remark={remarks[item.item_name] || ""}
                             onRemarkChange={handleRemarkChange}
                             isBundleItem={isBundleItem}
+                            isReturned={item.isReturned}
                           />
                         </div>
 
                         {!isBundleItem && (
                           <div className="flex space-x-4 mt-2 sm:mt-0">
-                            <button
-                              className={`px-3 py-1 text-sm rounded-lg border ${
-                                acceptedItems[index]
-                                  ? "bg-green-500 text-white"
-                                  : "border-black text-gray-700"
-                              }`}
-                              onClick={() => handleAccept(index)}
-                            >
-                              {acceptedItems[index] ? "Accepted" : "Accept"}
-                            </button>
-
-                            <select
-                              id={`warehouse-${index}`}
-                              className={`text-gray-700 text-sm px-2 py-1 rounded-lg border ${
-                                acceptedItems[index]
-                                  ? "bg-yellow-300"
-                                  : "bg-white border-black"
-                              } focus:outline-none cursor-pointer`}
-                              value={selectedWarehouses[index] || ""}
-                              onChange={(e) =>
-                                handleWarehouseChange(index, e.target.value)
-                              }
-                              disabled={!acceptedItems[index]}
-                            >
-                              <option value="" disabled>
-                                Select a Warehouse
-                              </option>
-                              {warehouses.map((warehouse, wIndex) => (
-                                <option
-                                  key={wIndex}
-                                  value={warehouse.warehouse_name}
+                            {item.isReturned ? (
+                              <span className="text-green-700 font-bold pr-10">
+                                Item Returned
+                              </span>
+                            ) : (
+                              <>
+                                <button
+                                  className={`px-3 py-1 text-sm rounded-lg border ${
+                                    acceptedItems[index]
+                                      ? "bg-green-500 text-white"
+                                      : "border-black text-gray-700"
+                                  }`}
+                                  onClick={() => handleAccept(index)}
                                 >
-                                  {warehouse.warehouse_name}
-                                </option>
-                              ))}
-                            </select>
+                                  {acceptedItems[index] ? "Accepted" : "Accept"}
+                                </button>
+
+                                <select
+                                  id={`warehouse-${index}`}
+                                  className={`text-gray-700 text-sm px-2 py-1 rounded-lg border ${
+                                    acceptedItems[index]
+                                      ? "bg-yellow-300"
+                                      : "bg-white border-black"
+                                  } focus:outline-none cursor-pointer`}
+                                  value={selectedWarehouses[index] || ""}
+                                  onChange={(e) =>
+                                    handleWarehouseChange(index, e.target.value)
+                                  }
+                                  disabled={!acceptedItems[index]}
+                                >
+                                  <option value="" disabled>
+                                    Select a Warehouse
+                                  </option>
+                                  {warehouses.map((warehouse, wIndex) => (
+                                    <option
+                                      key={wIndex}
+                                      value={warehouse.warehouse_name}
+                                    >
+                                      {warehouse.warehouse_name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </>
+                            )}
                           </div>
                         )}
                       </div>
@@ -377,59 +390,62 @@ function ReturnOrderPopup({
                   </p>
                 )}
               </div>
+              {!isBookingReturned && (
+                <div>
+                  <div className="flex flex-col space-y-4 mt-4">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        className="form-checkbox accent-[#F5C725]"
+                        id="blacklist-checkbox"
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            document.querySelector(
+                              "#yellowlist-checkbox"
+                            ).checked = false;
+                          }
+                        }}
+                      />
+                      <span className="ml-2 text-gray-700 text-sm">
+                        Black List the Customer
+                      </span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        className="form-checkbox accent-[#F5C725]"
+                        id="yellowlist-checkbox"
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            document.querySelector(
+                              "#blacklist-checkbox"
+                            ).checked = false;
+                          }
+                        }}
+                      />
+                      <span className="ml-2 text-gray-700 text-sm">
+                        Yellow List the Customer
+                      </span>
+                    </label>
+                  </div>
 
-              <div className="flex flex-col space-y-4 mt-4">
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    className="form-checkbox accent-[#F5C725]"
-                    id="blacklist-checkbox"
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        document.querySelector(
-                          "#yellowlist-checkbox"
-                        ).checked = false;
-                      }
-                    }}
-                  />
-                  <span className="ml-2 text-gray-700 text-sm">
-                    Black List the Customer
-                  </span>
-                </label>
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    className="form-checkbox accent-[#F5C725]"
-                    id="yellowlist-checkbox"
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        document.querySelector(
-                          "#blacklist-checkbox"
-                        ).checked = false;
-                      }
-                    }}
-                  />
-                  <span className="ml-2 text-gray-700 text-sm">
-                    Yellow List the Customer
-                  </span>
-                </label>
-              </div>
+                  <textarea
+                    placeholder="Add remarks (Optional)"
+                    id="remarks-textarea"
+                    className="w-full border rounded-lg p-2 mt-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#4B5150] text-white"
+                  ></textarea>
 
-              <textarea
-                placeholder="Add remarks (Optional)"
-                id="remarks-textarea"
-                className="w-full border rounded-lg p-2 mt-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#4B5150] text-white"
-              ></textarea>
-
-              <div className="flex justify-between mt-4">
-                <button
-                  className="text-gray-500 px-1 py-1 text-sm"
-                  // onClick={() => setShowAdditionalCharge(!showAdditionalCharge)}
-                >
-                  Additional Charges Items
-                </button>
-              </div>
-              {/* {showAdditionalCharge && ( */}
+                  <div className="flex justify-between mt-4">
+                    <button
+                      className="text-gray-500 px-1 py-1 text-sm"
+                      // onClick={() => setShowAdditionalCharge(!showAdditionalCharge)}
+                    >
+                      Additional Charges Items
+                    </button>
+                  </div>
+                </div>
+              )}
+              {!isBookingReturned && (
               <div className="mt-2">
                 <table className="w-full border-collapse border border-gray-300">
                   <thead>
@@ -535,10 +551,16 @@ function ReturnOrderPopup({
                   </button>
                 )}
               </div>
-              {/* )} */}
+              )}
               <div className="flex justify-end mt-4">
                 <button
                   className="text-black px-4 py-2 rounded-lg border bg-gray-300 border-gray-200 text-sm font-bold cursor-pointer"
+                  onClick={bookingEntryRedirect}
+                >
+                  Document Return
+                </button>
+                <button
+                  className="ml-2 text-black px-4 py-2 rounded-lg border bg-gray-300 border-gray-200 text-sm font-bold cursor-pointer"
                   onClick={handleCreatePaymentEntry}
                 >
                   Settle Payment
@@ -549,12 +571,14 @@ function ReturnOrderPopup({
                 >
                   View Sales Invoice
                 </button>
-                <button
-                  className="ml-2 text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold cursor-pointer"
-                  onClick={handleReturnBooking}
-                >
-                  Return Booking
-                </button>
+                {!isBookingReturned && (
+                  <button
+                    className="ml-2 text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold cursor-pointer"
+                    onClick={handleReturnBooking}
+                  >
+                    Return Booking
+                  </button>
+                )}
               </div>
             </>
           )}

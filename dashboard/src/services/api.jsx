@@ -84,6 +84,23 @@ export const searchItems = async (query, priceList) => {
   }
 };
 
+export const getRetunedItemStatus = async (bookingEntryId) => {
+  try {
+    const response = await axios.get(`${VITE_PUBLIC_ITEM_WAREHOUSE}.get_rental_items_status`, {
+      params: { booking_entry_id: bookingEntryId},
+    });
+
+    if (response.data && response.data.message) {
+      return response.data.message;
+    }
+    throw new Error("Invalid API response");
+  } catch (error) {
+    console.error("Error fetching rented items:", error);
+    throw error;
+  }
+};
+
+
 
 export const getItemAvailability = async (startDatetime, endDatetime) => {
   try {

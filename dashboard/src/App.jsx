@@ -58,6 +58,9 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPageBooking, setCurrentPageBooking] = useState(1);
   const [itemsState, setItemsState] = useState([]);
+  const [extendpickupDate, setExtendPickupDate] = useState(null);
+  const [extendreturnDate, setExtendReturnDate] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [defaultPriceList, setDefaultPriceList] = useState(null);
 
   const addToast = (text, type) => {
@@ -181,8 +184,7 @@ function App() {
       }));
       setCurrentPage(newPage);
     }
-  }; 
-  
+  };
 
   useEffect(() => {
     setDateFieldDisabled(mainCartItems.length > 0);
@@ -192,9 +194,20 @@ function App() {
     setIsComponentSidenavVisible((prevState) => !prevState);
   };
 
+  useEffect(() => {
+    const savedTab = localStorage.getItem("activeTab");
+    if (savedTab) {
+      setActiveTab(savedTab);
+      setActiveComponent(savedTab === "return" ? "cardList" : "cameraList"); 
+    }
+  }, []);
+
   const handleTabChange = (tab) => {
-    setActiveComponent(tab === "return" ? "cardList" : "cameraList");
+    setActiveTab(tab); 
+    setActiveComponent(tab === "return" ? "cardList" : "cameraList"); 
+    localStorage.setItem("activeTab", tab);
   };
+
 
   const handleRedirectToCameraList = (
     bookingEntryId,
@@ -476,6 +489,8 @@ function App() {
     setfilterBrands("");
     setFinancialData(allBookingData);
     setSelectedWarehouse("");
+    setExtendPickupDate(null);
+    setExtendReturnDate(null);
   };
 
   return (
@@ -531,6 +546,11 @@ function App() {
                   selectedWarehouse={selectedWarehouse}
                   fetchData={fetchData}
                   setCurrentPage={setCurrentPage}
+                  extendpickupDate={extendpickupDate}
+                  extendreturnDate={extendreturnDate}
+                  setExtendPickupDate={setExtendPickupDate}
+                  setExtendReturnDate={setExtendReturnDate}
+                  isLoading={isLoading}
                 />
               )}
             </div>
@@ -591,6 +611,10 @@ function App() {
                   setIsDropdownOpen={setIsDropdownOpen}
                   currentPage={currentPageBooking}
                   setCurrentPage={setCurrentPageBooking}
+                  extendpickupDate={extendpickupDate}
+                  extendreturnDate={extendreturnDate}
+                  isLoading={isLoading}
+                  setIsLoading={setIsLoading}
                 />
               )}
             </div>

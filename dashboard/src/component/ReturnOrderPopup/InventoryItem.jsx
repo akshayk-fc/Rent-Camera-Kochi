@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-const InventoryItem = ({ name, remark, onRemarkChange, isBundleItem}) => {
+const InventoryItem = ({ name, remark, onRemarkChange, isBundleItem, isReturned}) => {
   const [expanded, setExpanded] = useState(false);
 
   const handleTextAreaClick = (e) => {
@@ -16,8 +16,7 @@ const InventoryItem = ({ name, remark, onRemarkChange, isBundleItem}) => {
       <div className="flex-1">
         <div className="flex justify-between items-center">
           <span className="font-bold text-sm">{name}</span>
-          {/* Toggle only when clicking on '-' */}
-          {!isBundleItem && (
+          {!isBundleItem && !isReturned && (
             <span
               className="text-gray-500 cursor-pointer"
               onClick={toggleExpanded}
@@ -26,7 +25,7 @@ const InventoryItem = ({ name, remark, onRemarkChange, isBundleItem}) => {
             </span>
           )}
         </div>
-        {expanded && !isBundleItem && (
+        {expanded && !isBundleItem && !isReturned && (
           <div className="mt-2">
             <textarea
               className="w-full border p-1 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#4B5150] text-sm text-white"
