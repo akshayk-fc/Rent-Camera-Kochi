@@ -40,8 +40,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "\nReserved\nRented\nReturned\nPartially Returned\nCancelled\nComplete",
-   "read_only": 1
+   "options": "\nReserved\nRented\nReturned\nPartially Returned\nCancelled\nComplete"
   },
   {
    "fieldname": "rental_from_date",
@@ -103,7 +102,7 @@
  "is_calendar_and_gantt": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-03-07 11:24:30.624845",
+ "modified": "2025-03-07 12:19:17.951788",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking Entry",
