@@ -208,7 +208,33 @@ def get_price_lists():
 
 @frappe.whitelist(allow_guest=True)
 def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=12):
+    def fetch_children(parent):
+        """Recursively fetch child item groups and their items"""
+        children = frappe.get_all(
+            "Item Group",
+            filters={"parent_item_group": parent},
+            fields=["name", "parent_item_group", "is_group", "image"]
+        )
+
+        items = frappe.get_all(
+            "Item",
+            filters={"item_group": parent},
+            fields=["item_code", "item_name"]
+        )
+
+        return {
+            "name": parent,
+            "is_group": 1,
+            "items": items,  # Direct items under this group
+            "children": [fetch_children(child["name"]) for child in children]
+        }
+
     filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
+
+    # Fetch category tree
+    category_tree = []
+    if category_id:
+        category_tree = [fetch_children(category_id)]
 
     child_groups = []
     if category_id:
@@ -302,6 +328,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
     total_pages = (total_count + page_size - 1) // page_size
 
     return {
+        "categories": category_tree,
         "items": items,
         "pagination": {
             "current_page": page,
@@ -310,6 +337,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             "total_pages": total_pages,
         },
     }
+
 @frappe.whitelist(allow_guest=True)
 def get_product_bundle_list():
     filters = []  

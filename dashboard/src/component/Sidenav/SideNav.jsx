@@ -42,13 +42,15 @@ const SideNav = ({
   filterBrands,
   setCurrentPageBooking,
   setSelectedWarehouse,
+  extendpickupDate,
+  setExtendPickupDate,
+  extendreturnDate,
+  setExtendReturnDate,
   selectedWarehouse,
   fetchData,
   setCurrentPage,
+  isLoading,
 }) => {
-  const [extendpickupDate, setExtendPickupDate] = useState(null);
-  const [extendreturnDate, setExtendReturnDate] = useState(null);
-  const [extendactualReturnDate, setExtendActualReturnDate] = useState(null);
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
@@ -86,7 +88,7 @@ const SideNav = ({
         const response = await getWarehouseList();
         const formattedDate = response.map((warehouse_data) => ({
           id: warehouse_data.warehouse_id,
-          warehouse_name: warehouse_data.warehouse
+          warehouse_name: warehouse_data.warehouse,
         }));
         setWarehouses(formattedDate);
       } catch (error) {
@@ -142,7 +144,7 @@ const SideNav = ({
   const handleFilterCustomer = (customerName) => {
     setFilterCustomer(customerName);
     setIsDropdownOpen(false);
- 
+
     if (customerName) {
       setCurrentPageBooking(1);
       const filteredData = allBookingData.filter(
@@ -154,7 +156,6 @@ const SideNav = ({
     }
   };
 
-  
   const filteredBrands = brands.filter((brand) =>
     brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
   );
@@ -430,51 +431,6 @@ const SideNav = ({
 
               {!forceAvailable && (
                 <div className="mb-2">
-                  <label htmlFor="brand" className="block text-gray-700">
-                    BRAND
-                  </label>
-                  <div className="relative">
-                    <div
-                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
-                      onClick={() =>
-                        setIsBrandDropdownOpen(!isBrandDropdownOpen)
-                      }
-                    >
-                      {selectedBrands || "Select a Brand"}
-                    </div>
-                    {isBrandDropdownOpen && (
-                      <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
-                        <input
-                          type="text"
-                          className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
-                          placeholder="Search for a brand..."
-                          value={brandSearchTerm}
-                          onChange={(e) => setBrandSearchTerm(e.target.value)}
-                        />
-                        <ul className="max-h-40 overflow-y-auto">
-                          {filteredBrands.map((brand) => (
-                            <li
-                              key={brand.id}
-                              className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                              onClick={() => handleSelectBrand(brand.name)}
-                            >
-                              {brand.name}
-                            </li>
-                          ))}
-                          {filteredBrands.length === 0 && (
-                            <li className="px-3 py-2 text-gray-500">
-                              No brands found
-                            </li>
-                          )}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {!forceAvailable && (
-                <div className="mb-2">
                   <label htmlFor="category" className="block text-gray-700">
                     CATEGORY
                   </label>
@@ -513,6 +469,51 @@ const SideNav = ({
                           {filteredCategories.length === 0 && (
                             <li className="px-3 py-2 text-gray-500">
                               No categories found
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {!forceAvailable && (
+                <div className="mb-2">
+                  <label htmlFor="brand" className="block text-gray-700">
+                    BRAND
+                  </label>
+                  <div className="relative">
+                    <div
+                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                      onClick={() =>
+                        setIsBrandDropdownOpen(!isBrandDropdownOpen)
+                      }
+                    >
+                      {selectedBrands || "Select a Brand"}
+                    </div>
+                    {isBrandDropdownOpen && (
+                      <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                          placeholder="Search for a brand..."
+                          value={brandSearchTerm}
+                          onChange={(e) => setBrandSearchTerm(e.target.value)}
+                        />
+                        <ul className="max-h-40 overflow-y-auto">
+                          {filteredBrands.map((brand) => (
+                            <li
+                              key={brand.id}
+                              className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                              onClick={() => handleSelectBrand(brand.name)}
+                            >
+                              {brand.name}
+                            </li>
+                          ))}
+                          {filteredBrands.length === 0 && (
+                            <li className="px-3 py-2 text-gray-500">
+                              No brands found
                             </li>
                           )}
                         </ul>
@@ -617,8 +618,14 @@ const SideNav = ({
                 </label>
                 <div className="relative">
                   <div
-                    className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between"
-                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                    className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
+                      isLoading
+                        ? "opacity-50 cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                    onClick={() =>
+                      !isLoading && setIsDropdownOpen(!isDropdownOpen)
+                    }
                   >
                     {filterCustomer || "Filter by Customer"}
                     <PiCaretUpDownLight fill="bg-[#F5C725]" />
@@ -656,8 +663,14 @@ const SideNav = ({
                 </div>
                 <div className="relative mt-1">
                   <div
-                    className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between"
-                    onClick={() => setIsBrandDropdownOpen(!isBrandDropdownOpen)}
+                    className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
+                      isLoading
+                        ? "opacity-50 cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                    onClick={() =>
+                      !isLoading && setIsBrandDropdownOpen(!isBrandDropdownOpen)
+                    }
                   >
                     {filterBrands || "Filter by Brand"}
                     <PiCaretUpDownLight fill="bg-[#F5C725]" />
@@ -702,11 +715,13 @@ const SideNav = ({
                   htmlFor="pickup"
                   className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px] rounded-lg "
                 >
-                  PICKUP
+                  FROM DATE
                 </label>
                 <DateTimePicker
-                  selected={extendpickupDate}
+                  value={extendpickupDate}
+                  onChange={(date) => setExtendPickupDate(date)}
                   placeholderText="MM-DD-YY"
+                  disabled={isLoading}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
                     hours: renderTimeViewClock,
@@ -733,44 +748,13 @@ const SideNav = ({
                   htmlFor="return"
                   className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px] rounded-lg "
                 >
-                  RETURN
+                  TO DATE
                 </label>
                 <DateTimePicker
-                  selected={extendreturnDate}
+                  value={extendreturnDate}
                   onChange={(date) => setExtendReturnDate(date)}
                   placeholderText="MM-DD-YY"
-                  className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
-                  viewRenderers={{
-                    hours: renderTimeViewClock,
-                    minutes: renderTimeViewClock,
-                    seconds: renderTimeViewClock,
-                  }}
-                  slotProps={{
-                    textField: {
-                      className: "bg-[#4B5150] border-none",
-                      InputProps: {
-                        style: {
-                          height: "40px",
-                          fontSize: "13px",
-                          color: "#e6e4e3",
-                        },
-                      },
-                    },
-                  }}
-                />
-              </div>
-
-              <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
-                <label
-                  htmlFor="return"
-                  className="text-gray-700 bg-[#F5C725] px-4 py-3 w-full max-w-[140px] rounded-lg"
-                >
-                  ACTUAL RETURN
-                </label>
-                <DateTimePicker
-                  selected={extendactualReturnDate}
-                  onChange={(date) => setExtendActualReturnDate(date)}
-                  placeholderText="MM-DD-YY"
+                  disabled={isLoading}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
                     hours: renderTimeViewClock,

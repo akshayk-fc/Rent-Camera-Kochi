@@ -24,6 +24,8 @@ const Card = ({
     setModalOpen(false);
   };
 
+  const isBookingReturned = bookingEntryStatus === "Returned" || bookingEntryStatus === "Document pending to return";
+
   return (
     <div className="border border-gray-500 w-full h-64 max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
       {/* Header Section */}
@@ -31,20 +33,26 @@ const Card = ({
         <p className="text-gray-600 font-semibold text-base">{id}</p>
         <button
           className={`px-3 py-0.25 text-white text-xs rounded-lg ${
-            status === "Active"
-              ? "bg-green-500 "
+            isBookingReturned
+              ? "bg-green-700"
+              : status === "Active"
+              ? "bg-green-500"
               : status === "Overdue"
-              ? "bg-red-500 "
+              ? "bg-red-500"
               : status === "Due Today"
-              ? "bg-orange-500 "
+              ? "bg-orange-500"
               : status === "Due Tomorrow"
               ? "bg-blue-500"
-              : status === "Partially Returned"
-              ? "bg-gray-900 "
+              : bookingEntryStatus === "Partially Returned"
+              ? "bg-gray-900"
               : "bg-gray-500"
           }`}
         >
-          {status}
+          {isBookingReturned
+            ? "Returned"
+            : bookingEntryStatus === "Partially Returned"
+            ? "Partially Returned"
+            : status}
         </button>
       </div>
       <div className="flex-grow p-2 font-barlow overflow-hidden">
@@ -75,16 +83,11 @@ const Card = ({
       <div>
         <button
           onClick={() => {
-            if (bookingEntryStatus !== "Returned") {
+            {
               setModalOpen(true);
             }
           }}
-          className={`w-full text-black rounded-b-lg mt-auto ${
-            bookingEntryStatus === "Returned"
-              ? "bg-gray-400 cursor-not-allowed"
-              : "bg-yellow-500"
-          }`}
-          disabled={bookingEntryStatus === "Returned"}
+          className="w-full text-black rounded-b-lg mt-auto bg-yellow-500"
         >
           {bookingEntryStatus === "Returned"
             ? "RETURNED"
@@ -104,6 +107,7 @@ const Card = ({
           toDate={toDate}
           setToDate={setToDate}
           closeReturnModal={closeReturnModal}
+          isBookingReturned={isBookingReturned}
         />
       </div>
     </div>
