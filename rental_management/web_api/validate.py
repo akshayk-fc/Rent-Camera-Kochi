@@ -96,3 +96,24 @@ def get_user_default_warehouse():
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Get User Warehouse Error")
         return {"error": f"An error occurred: {str(e)}"}
+
+
+@frappe.whitelist()
+def get_rental_items_status(booking_entry_id):
+    if not booking_entry_id:
+        return {"error": _("Booking Entry ID is required")}
+
+    booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+    
+    if not booking_entry:
+        return {"error": _("Booking Entry not found")}
+
+    rental_items = []
+    for item in booking_entry.rental_items:  
+        rental_items.append({
+            "rental_item_id": item.rental_item_id,  
+            "returned_item": item.returned_item     
+        })
+
+    return {"booking_entry_id": booking_entry_id, "rental_items": rental_items}
+

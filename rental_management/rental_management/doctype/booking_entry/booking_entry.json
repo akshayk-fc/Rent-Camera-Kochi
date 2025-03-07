@@ -8,13 +8,16 @@
  "field_order": [
   "section_break_hnlm",
   "amended_from",
-  "quotation",
-  "rental_to_date",
-  "rental_from_date",
-  "sales_order",
-  "actual_to_date",
   "customer",
+  "quotation",
+  "sales_order",
   "status",
+  "column_break_2yx1",
+  "rental_from_date",
+  "rental_to_date",
+  "actual_to_date",
+  "security_document_status",
+  "section_break_mpzd",
   "rental_items"
  ],
  "fields": [
@@ -37,7 +40,8 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "\nReserved\nRented\nReturned\nPartially Returned\nPayment pending\nDocument pending to return\nCancelled\nComplete"
+   "options": "\nReserved\nRented\nReturned\nPartially Returned\nCancelled\nComplete",
+   "read_only": 1
   },
   {
    "fieldname": "rental_from_date",
@@ -55,6 +59,7 @@
    "label": "Actual to date"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "rental_items",
    "fieldtype": "Table",
    "label": "Rental items",
@@ -78,13 +83,27 @@
    "fieldtype": "Link",
    "label": "Customer",
    "options": "Customer"
+  },
+  {
+   "fieldname": "column_break_2yx1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "security_document_status",
+   "fieldtype": "Select",
+   "label": "Security Document Status",
+   "options": "\nDocument Returned\nDocument Pending To Return"
+  },
+  {
+   "fieldname": "section_break_mpzd",
+   "fieldtype": "Section Break"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_calendar_and_gantt": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-03-03 16:58:31.371781",
+ "modified": "2025-03-07 11:24:30.624845",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking Entry",

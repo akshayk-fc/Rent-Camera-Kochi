@@ -51,7 +51,8 @@ doctype_list_js = {"Customer" : "public/js/customer_list.js",
 doctype_js = {
     "Quotation": "public/js/quotation.js",
     "Sales Order": "public/js/sales_order.js",
-    "Sales Invoice":"public/js/Sales_invoice.js"
+    "Sales Invoice":"public/js/Sales_invoice.js",
+    "Product Bundle" : "public/js/custom_product_bundle.js",
     
 }
 
@@ -338,7 +339,11 @@ fixtures = [{
             'Warehouse-custom_ecommerce_warehouse',
             'Stock Entry-custom_is_return',
             'Stock Entry-custom_booking_entry',
-            'Customer-custom_customer_verified'
+            'Customer-custom_customer_verified',
+            'Booking Entry-custom_rental_security_documents',
+            'Booking Entry-custom_rental_security',
+            'Product Bundle Item-custom_is_main_item',
+            
             
             
 
