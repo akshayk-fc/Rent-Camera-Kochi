@@ -170,6 +170,8 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         
         if stock_entry:
             status = update_status(booking_entry_id=booking_entry_id)
+            if status :
+                update_fully_returned_items(booking_entry_id)
 
         return {
             "message": f"Stock Entry '{stock_entry.name}' created successfully.",
@@ -267,20 +269,19 @@ def add_remark_to_item(item_name, remark):
 
 def update_status(booking_entry_id):
     remaining_items = get_remaining_items(booking_entry_id)
-    sales_invoice = frappe.db.get_value('Sales Invoice', {'custom_booking_entry': booking_entry_id}, 'name')
-    documents = frappe.db.get_all('Rental Security Document Type', {'parent': sales_invoice}, ['status'])
-    all_closed = all(doc['status'] == 'Closed' for doc in documents)
+    # sales_invoice = frappe.db.get_value('Sales Invoice', {'custom_booking_entry': booking_entry_id}, 'name')
+    # documents = frappe.db.get_all('Rental Security Document Type', {'parent': sales_invoice}, ['status'])
+    # all_closed = all(doc['status'] == 'Closed' for doc in documents)
     
     status = None
     if remaining_items:
         status = 'Partially Returned'
-    elif all_closed and not remaining_items:
+    else :
         status = 'Returned'
-    elif not all_closed and not remaining_items:
-        status = 'Document pending to return'
+    # elif not all_closed and not remaining_items:
+    #     status = 'Document pending to return'
 
     if status:
-        
         frappe.db.sql("""
             UPDATE `tabBooking Entry`
             SET status = %s
@@ -341,3 +342,61 @@ def validate_item_stock(item_warehouses, stock_remaining):
         if quantity > stock_dict[rental_item_id]:
             frappe.throw(_("Item '{0}' has insufficient stock. Available: {1}, Requested: {2}")
                     .format(rental_item_id, stock_dict[rental_item_id], quantity))
+            
+            
+
+def get_fully_returned_items(booking_entry_id):
+    issued_items = frappe.db.sql("""
+        SELECT sei.item_code, SUM(sei.qty) AS issued_qty
+        FROM `tabStock Entry Detail` sei
+        JOIN `tabStock Entry` se ON sei.parent = se.name
+        WHERE se.custom_booking_entry = %s AND se.stock_entry_type = 'Material Transfer' AND se.docstatus = 1 AND se.custom_is_return = 0
+        GROUP BY sei.item_code
+    """, (booking_entry_id,), as_dict=True)
+
+    returned_items = frappe.db.sql("""
+        SELECT sei.item_code, SUM(sei.qty) AS returned_qty
+        FROM `tabStock Entry Detail` sei
+        JOIN `tabStock Entry` se ON sei.parent = se.name
+        WHERE se.custom_booking_entry = %s AND se.stock_entry_type = 'Material Transfer' AND se.docstatus = 1 AND se.custom_is_return = 1
+        GROUP BY sei.item_code
+    """, (booking_entry_id,), as_dict=True)
+
+    issued_dict = {item["item_code"]: item["issued_qty"] for item in issued_items}
+    returned_dict = {item["item_code"]: item["returned_qty"] for item in returned_items}
+
+    fully_returned_items = []
+    for item_code, issued_qty in issued_dict.items():
+        returned_qty = returned_dict.get(item_code, 0)
+        if issued_qty == returned_qty:
+            fully_returned_items.append({
+                "item_code": item_code,
+            })
+    return fully_returned_items
+
+def update_fully_returned_items(booking_entry_id):
+    fully_returned_items = get_fully_returned_items(booking_entry_id)
+
+    if not fully_returned_items:
+        return 
+    
+    booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+    
+    fully_returned_item_codes = {item["item_code"] for item in fully_returned_items}
+
+    updated = False
+    remaining_items = get_remaining_items(booking_entry_id)
+    
+    for rental_item in booking_entry.rental_items:
+        if rental_item.rental_item_id in fully_returned_item_codes and not rental_item.returned_item:
+            rental_item.returned_item = 1 
+            updated = True
+    if not remaining_items:
+        for rental_item in booking_entry.rental_items:
+            if not rental_item.returned_item:
+                rental_item.returned_item = 1
+                updated = True
+        
+    if updated:
+        booking_entry.save()
+        frappe.db.commit()  
