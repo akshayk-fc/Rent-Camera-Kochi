@@ -13,20 +13,26 @@ function CameraDetails({
 
   useEffect(() => {
     if (camera?.bundleData?.items) {
+      // Find the index of the main item
+      const mainItemIndex = camera.bundleData.items.findIndex(
+        (item) => item.is_main_item === 1
+      );
+
       const initialState = camera.bundleData.items.map((item, index) => ({
         ...item,
-        checked: index === 0 || item.item_quantity > 0,
-        maxQuantity: item.item_quantity
+        checked: item.is_main_item === 1 || item.item_quantity > 0, // Ensure main item is checked
+        maxQuantity: item.item_quantity,
+        isMain: item.is_main_item === 1, // Add this for easier checks later
       }));
+
       setItemsState(initialState);
     }
-  }, [camera]);  
+  }, [camera]);
 
   const handleCheckboxChange = (index) => {
     setItemsState((prevState) => {
-      if (index === 0) {
-        return prevState;
-      }
+      if (prevState[index].isMain) return prevState; // Prevent unchecking main item
+
       const updatedState = [...prevState];
       updatedState[index].checked = !updatedState[index].checked;
       updatedState[index].item_quantity = updatedState[index].checked ? 1 : 0;
@@ -37,29 +43,27 @@ function CameraDetails({
   const handleQuantityChange = (index, newQuantity) => {
     setItemsState((prevState) => {
       const updatedState = [...prevState];
-      const maxQuantity = updatedState[index].maxQuantity; // Get original max from backend
+      const maxQuantity = updatedState[index].maxQuantity;
 
-      // Ensure quantity stays within valid range
       newQuantity = Math.max(0, Math.min(newQuantity, maxQuantity));
 
       updatedState[index] = {
         ...updatedState[index],
         item_quantity: newQuantity,
-        checked: newQuantity > 0 || index === 0, // First item remains checked
+        checked: newQuantity > 0 || updatedState[index].isMain, // Ensure main item remains checked
       };
 
       return updatedState;
     });
-  };    
+  };
 
   const handleAddToCart = () => {
-
     const checkedItems = itemsState
-    .filter((item) => item.checked)
-    .map((item) => ({
-      ...item,
-      stock_quantity: item.item_quantity, 
-    }));
+      .filter((item) => item.checked)
+      .map((item) => ({
+        ...item,
+        stock_quantity: item.item_quantity,
+      }));
 
     const updatedCamera = {
       ...camera,
@@ -133,7 +137,7 @@ function CameraDetails({
                         type="checkbox"
                         className="form-checkbox accent-[#F5C725] disabled:accent-[#F5C725] disabled:cursor-not-allowed"
                         checked={item.checked}
-                        disabled={index === 0}
+                        disabled={item.isMain}
                         onChange={() => handleCheckboxChange(index)}
                       />
                       <input
@@ -141,7 +145,7 @@ function CameraDetails({
                         className="text-[12px] text-[#333] font-semibold w-[50px] border border-gray-300 rounded-md text-center"
                         value={item.item_quantity}
                         min="0"
-                        readOnly={index === 0}
+                        readOnly={item.isMain}
                         max={item.maxQuantity}
                         onChange={(e) =>
                           handleQuantityChange(
