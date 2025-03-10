@@ -164,9 +164,9 @@ doc_events = {
         "on_update": "rental_management.rental_management.contact.contact_sync",
     },
 
-    "Item": {
-        "on_update": "rental_management.web_api.items.get_item_list",  # Ensure correct method path here
-    },
+    # "Item": {
+    #     "on_update": "rental_management.web_api.items.get_item_list",  # Ensure correct method path here
+    # },
 
     "Google Contacts":{
         "validate":"rental_management.rental_management.contact.validate_enable"
