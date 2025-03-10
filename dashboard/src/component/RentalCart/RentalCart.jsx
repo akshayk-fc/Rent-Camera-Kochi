@@ -115,11 +115,6 @@ function RentalCart({
         return;
       }
 
-      if (!selectedSalesPerson) {
-        addToast("Please select a delivery boy.", "error");
-        return;
-      }
-
       const submitResponse = await submitQuotation(
         quotationName,
         selectedSalesPerson,

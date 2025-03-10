@@ -261,7 +261,7 @@ def submit_quotation_without_booking(quotation_name):
         
 
 @frappe.whitelist(allow_guest=True)
-def create_sales_order_and_booking_entry(quotation_name, sales_person):
+def create_sales_order_and_booking_entry(quotation_name, sales_person=None):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
@@ -339,10 +339,11 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person):
             })
         
         # Add sales person to the Sales Team child table
-        sales_order.append("sales_team", {
-            "sales_person": sales_person,
-            "allocated_percentage": 100  # Optional: Adjust percentage as required
-        })
+        if sales_person:
+            sales_order.append("sales_team", {
+                "sales_person": sales_person,
+                "allocated_percentage": 100  # Optional: Adjust percentage as required
+            })
         
         sales_order.insert(ignore_permissions=True)
         sales_order.submit()
@@ -388,7 +389,7 @@ def delete_quotation(customer):
 
 
 @frappe.whitelist(allow_guest=True)
-def submit_and_create_sales_order_booking(quotation_name, sales_person):
+def submit_and_create_sales_order_booking(quotation_name, sales_person=None):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
@@ -428,10 +429,11 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person):
             })
 
         # Add sales_person and total_allocated_percentage to sales_team child table
-        sales_order.append("sales_team", {
-            "sales_person": sales_person,
-            "allocated_percentage": 100  # Set to 100 directly
-        })
+        if sales_person:
+            sales_order.append("sales_team", {
+                "sales_person": sales_person,
+                "allocated_percentage": 100  # Set to 100 directly
+            })
 
         sales_order.insert(ignore_permissions=True)
 
