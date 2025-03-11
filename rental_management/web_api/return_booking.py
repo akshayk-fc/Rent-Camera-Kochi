@@ -14,6 +14,11 @@ def rental_return_booking(
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
         if not booking_entry.sales_order:
             return {"error": f"No linked Sales Order found for Booking Entry '{booking_entry_id}'."}
+        
+        # If no item_warehouses, return only additional charges
+        if additional_charges and not item_warehouses:
+            additional_charge_invoice(booking_entry_id, additional_charges)
+            return {"message": "Additional charges added successfully."}
 
         customer = update_customer_status(booking_entry_id, black_list, yellow_list, remarks)
         stock_response = create_stock_entry_on_return(booking_entry_id, item_warehouses)
@@ -31,6 +36,7 @@ def rental_return_booking(
                 "customer": customer,
                 "remark_responses": remark_responses
             }
+        
 
         sales_order = frappe.get_doc("Sales Order", booking_entry.sales_order)
         sales_invoice = get_mapped_doc("Sales Order", sales_order.name, {
@@ -400,3 +406,72 @@ def update_fully_returned_items(booking_entry_id):
     if updated:
         booking_entry.save()
         frappe.db.commit()  
+        
+        
+def additional_charge_invoice(booking_entry_id, additional_charges):
+    booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+    sales_order = frappe.get_doc("Sales Order", booking_entry.sales_order)
+    sales_invoice = get_mapped_doc("Sales Order", sales_order.name, {
+        "Sales Order": {
+            "doctype": "Sales Invoice",
+            "field_map": {
+                "name": "sales_order",
+                "customer": "customer",
+                "custom_rental_from_date": "custom_rental_from_date",
+                "custom_rental_to_date": "custom_rental_to_date",
+                "custom_actual_to_date": "custom_actual_to_date"
+            }
+        },
+        "Booking Details": {
+            "doctype": "Booking Details SAL",
+            "field_map": {
+                "rental_item_id": "rental_item_id",
+                "item_name": "item_name",
+                "pricelist_name": "pricelist_name",
+                "price": "price",
+                "quantity": "quantity",
+                "amount": "amount",
+            }
+        }
+    }, ignore_permissions=True)
+
+    sales_invoice.custom_booking_entry = booking_entry_id
+    sales_invoice.due_date = frappe.utils.nowdate()
+
+    total_amount = sum(item.amount for item in sales_invoice.items)
+
+    # Convert additional_charges from JSON string (if necessary)
+    if isinstance(additional_charges, str):
+        additional_charges = frappe.parse_json(additional_charges)
+
+    # Validate and append additional charge items
+    for charge in additional_charges:
+        item_code = charge.get("item_code")
+        rate = charge.get("rate", 0)
+
+        if not item_code:
+            return {"error": "Missing 'item_code' in additional_charges."}
+        
+        if not frappe.db.exists("Item", item_code):
+            return {"error": f"Item '{item_code}' does not exist."}
+
+        sales_invoice.append("items", {
+            "item_code": item_code,
+            "qty": 1,
+            "rate": rate,
+            "amount": rate
+        })
+        total_amount += float(rate)
+
+    sales_invoice.flags.ignore_permissions = True
+    sales_invoice.save()
+    sales_invoice.submit()
+    frappe.db.commit()
+
+    return {
+        "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry Additional Charges '{booking_entry_id}'.",
+        "sales_invoice_name": sales_invoice.name,
+        "total_amount": total_amount,
+    }
+    
+        
