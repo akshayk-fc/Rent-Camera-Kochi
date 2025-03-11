@@ -4,20 +4,25 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 class BookingEntry(Document):
-    
-    #validation for rental security document status change only after all items returned
-    def on_update(self):
-       for doc in self.get('custom_rental_security_documents'):
-           if doc.status == 'Closed':
-               for item in self.get('custom_rental_items'):
-                   if item.returned_item == 0:
-                       frappe.throw('Please return all items before closing the security document')
-                    
+    def all_items_returned(self):
+        rental_items = self.get("rental_items") or []  
+        if not rental_items:  
+            frappe.throw("No rental items found for this booking entry.")
 
-#otp verification in booking entry rental document verification
+        for item in rental_items:
+            if item.returned_item != 1:  
+                return False
+        
+        return True  
+
 @frappe.whitelist()
 def send_otp(booking_entry_id):
     booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+
+    # Validate if all rental items are returned before sending OTP
+    if not booking_entry.all_items_returned():
+        frappe.throw("Please return all rental items before verifying the security document.")
+
     customer = frappe.get_doc("Customer", booking_entry.customer)
     phone = customer.mobile_no or customer.phone
 
@@ -38,6 +43,7 @@ def send_otp(booking_entry_id):
 
     return {"status": "success", "message": f"OTP sent to {phone}", "phone": phone}
 
+
 @frappe.whitelist()
 def verify_otp(phone, otp, booking_entry_id):
     otp_entry = frappe.get_all("OTP Verification", filters={"phone": phone, "otp": otp, "verified": 0}, limit=1)
@@ -50,4 +56,3 @@ def verify_otp(phone, otp, booking_entry_id):
         return {"verified": True}
     
     return {"verified": False}
-
