@@ -219,9 +219,14 @@ function ReturnOrderPopup({
         csrfToken
       );
 
-      bookingEntryRedirect();
-      closeReturnModal();
-      addToast("Return Booking Successful!", "success");
+      if (response.error) {
+        addToast(response.error, "error");
+      }
+      else {
+        bookingEntryRedirect();
+        closeReturnModal();
+        addToast("Return Booking Successful!", "success");
+      }
     } catch (error) {
       console.error("Return Booking Failed:", error);
     }
