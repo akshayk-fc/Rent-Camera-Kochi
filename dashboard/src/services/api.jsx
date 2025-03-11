@@ -772,7 +772,7 @@ export const rentalReturnBooking = async (
       }
     );
 
-    return response.data;
+    return response.data.message;
   } catch (error) {
     console.error("Error processing rental return booking:", error.response?.data || error.message);
     throw error;
