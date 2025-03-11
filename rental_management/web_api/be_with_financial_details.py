@@ -75,7 +75,8 @@ def get_booking_entries_with_financial_details():
            rental_items = frappe.get_all(
                "Booking details Table",
                filters={"parent": booking_entry},
-               fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity", "amount"]
+               fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity","stock_quantity", "amount"], 
+               order_by="idx ASC"
            )
            
            for item in rental_items:

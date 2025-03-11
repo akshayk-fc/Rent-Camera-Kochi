@@ -160,9 +160,6 @@ function ReturnOrderPopup({
     }));
   };
 
-  const additionalCharges = selectedItems;
-  console.log("additionalCharges", additionalCharges);
-
   const handleReturnBooking = async () => {
     try {
       if (selectedItems.some((item) => !item.item_code || !item.rate)) {
@@ -182,7 +179,7 @@ function ReturnOrderPopup({
       }
 
       if (acceptedItems === false) {
-        addToast("Please choose any item before Returning");
+        addToast("Please choose any item before Returning", "error");
         return;
       }
 
@@ -192,10 +189,9 @@ function ReturnOrderPopup({
         ([index, warehouse]) => ({
           rental_item_id: rentalItems[index].item_name,
           warehouse: warehouse,
-          quantity: 1,
+          quantity: rentalItems[index].stock_quantity,
         })
       );
-      console.log("itemWarehouses", itemWarehouses);
 
       const itemRemarks = Object.entries(acceptedItems || {}).map(
         ([index]) => ({
@@ -203,14 +199,13 @@ function ReturnOrderPopup({
           remark: remarks?.[rentalItems?.[index]?.item_name] || "",
         })
       );
+
       const blackList =
         document.querySelector("#blacklist-checkbox")?.checked || false;
       const yellowList =
         document.querySelector("#yellowlist-checkbox")?.checked || false;
-
       const addRemarks =
         document.querySelector("#remarks-textarea")?.value || "";
-
       const csrfToken = getCSRFToken();
 
       const response = await rentalReturnBooking(
@@ -223,12 +218,12 @@ function ReturnOrderPopup({
         itemRemarks,
         csrfToken
       );
+
       bookingEntryRedirect();
       closeReturnModal();
       addToast("Return Booking Successful!", "success");
     } catch (error) {
       console.error("Return Booking Failed:", error);
-      addToast("Return Booking Failed!", { appearance: "error" });
     }
   };
 
@@ -255,8 +250,6 @@ function ReturnOrderPopup({
     const redirectUrl = `${VITE_PUBLIC_BOOKING_ENTRY_LINK}/${id}`;
     window.location.href = redirectUrl;
   };
-
-  console.log("acceptedItems", acceptedItems);
 
   const saleInvoiceRedirect = () => {
     const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_LINK}${id}`;
@@ -446,111 +439,117 @@ function ReturnOrderPopup({
                 </div>
               )}
               {!isBookingReturned && (
-              <div className="mt-2">
-                <table className="w-full border-collapse border border-gray-300">
-                  <thead>
-                    <tr className="bg-yellow-400 text-black text-sm font-semibold">
-                      <th className="border border-gray-300 px-3 py-1">
-                        <input
-                          type="checkbox"
-                          checked={
-                            selectedRows.length === selectedItems.length &&
-                            selectedItems.length > 0
-                          }
-                          onChange={handleSelectAll}
-                        />
-                      </th>
-                      <th className="border border-gray-300 px-3 py-1">S.No</th>
-                      <th className="border border-gray-300 px-3 py-1">
-                        Items
-                      </th>
-                      <th className="border border-gray-300 px-3 py-1">
-                        Amount (INR)
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selectedItems.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan="4"
-                          className="text-center text-gray-500 py-2"
-                        >
-                          No data available
-                        </td>
+                <div className="mt-2">
+                  <table className="w-full border-collapse border border-gray-300">
+                    <thead>
+                      <tr className="bg-yellow-400 text-black text-sm font-semibold">
+                        <th className="border border-gray-300 px-3 py-1">
+                          <input
+                            type="checkbox"
+                            checked={
+                              selectedRows.length === selectedItems.length &&
+                              selectedItems.length > 0
+                            }
+                            onChange={handleSelectAll}
+                          />
+                        </th>
+                        <th className="border border-gray-300 px-3 py-1">
+                          S.No
+                        </th>
+                        <th className="border border-gray-300 px-3 py-1">
+                          Items
+                        </th>
+                        <th className="border border-gray-300 px-3 py-1">
+                          Amount (INR)
+                        </th>
                       </tr>
-                    ) : (
-                      selectedItems.map((item, index) => (
-                        <tr
-                          key={index}
-                          className="bg-gray-100 text-black text-sm"
-                        >
-                          <td className="border border-gray-300 px-3 py-1 text-center">
-                            <input
-                              type="checkbox"
-                              checked={selectedRows.includes(index)}
-                              onChange={() => handleRowSelect(index)}
-                            />
-                          </td>
-                          <td className="border border-gray-300 px-3 py-1 text-center">
-                            {index + 1}
-                          </td>
-                          <td className="border border-gray-300 px-3 py-1">
-                            <select
-                              className="bg-transparent border p-1 text-black"
-                              value={item.item_code}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  index,
-                                  "item_code",
-                                  e.target.value
-                                )
-                              }
-                            >
-                              <option value="" disabled>
-                                Select Item
-                              </option>
-                              {serviceItem.map((data, i) => (
-                                <option
-                                  key={i}
-                                  value={data.item_code}
-                                  className="text-black"
-                                >
-                                  {data.item_code}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="border border-gray-300 px-3 py-1">
-                            <input
-                              type="number"
-                              className="w-full bg-transparent border p-1 text-black"
-                              value={item.rate}
-                              onChange={(e) =>
-                                handleInputChange(index, "rate", e.target.value)
-                              }
-                            />
+                    </thead>
+                    <tbody>
+                      {selectedItems.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan="4"
+                            className="text-center text-gray-500 py-2"
+                          >
+                            No data available
                           </td>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-                <button
-                  onClick={addNewRow}
-                  className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500"
-                >
-                  Add Items
-                </button>
-                {selectedRows.length > 0 && (
+                      ) : (
+                        selectedItems.map((item, index) => (
+                          <tr
+                            key={index}
+                            className="bg-gray-100 text-black text-sm"
+                          >
+                            <td className="border border-gray-300 px-3 py-1 text-center">
+                              <input
+                                type="checkbox"
+                                checked={selectedRows.includes(index)}
+                                onChange={() => handleRowSelect(index)}
+                              />
+                            </td>
+                            <td className="border border-gray-300 px-3 py-1 text-center">
+                              {index + 1}
+                            </td>
+                            <td className="border border-gray-300 px-3 py-1">
+                              <select
+                                className="bg-transparent border p-1 text-black"
+                                value={item.item_code}
+                                onChange={(e) =>
+                                  handleInputChange(
+                                    index,
+                                    "item_code",
+                                    e.target.value
+                                  )
+                                }
+                              >
+                                <option value="" disabled>
+                                  Select Item
+                                </option>
+                                {serviceItem.map((data, i) => (
+                                  <option
+                                    key={i}
+                                    value={data.item_code}
+                                    className="text-black"
+                                  >
+                                    {data.item_code}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="border border-gray-300 px-3 py-1">
+                              <input
+                                type="number"
+                                className="w-full bg-transparent border p-1 text-black"
+                                value={item.rate}
+                                onChange={(e) =>
+                                  handleInputChange(
+                                    index,
+                                    "rate",
+                                    e.target.value
+                                  )
+                                }
+                              />
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                   <button
-                    onClick={deleteSelectedRows}
-                    className="bg-red-500 px-3 py-1 w-auto text-sm text-white rounded-md hover:bg-red-600 ml-1"
+                    onClick={addNewRow}
+                    className="mt-1 bg-yellow-400 px-3 py-1 w-auto text-sm text-black rounded-md hover:bg-yellow-500"
                   >
-                    Delete Items
+                    Add Items
                   </button>
-                )}
-              </div>
+                  {selectedRows.length > 0 && (
+                    <button
+                      onClick={deleteSelectedRows}
+                      className="bg-red-500 px-3 py-1 w-auto text-sm text-white rounded-md hover:bg-red-600 ml-1"
+                    >
+                      Delete Items
+                    </button>
+                  )}
+                </div>
               )}
               <div className="flex justify-end mt-4">
                 <button
