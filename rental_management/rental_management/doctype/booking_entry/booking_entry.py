@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 class BookingEntry(Document):
+    
     #validation for rental security document status change only after all items returned
     def on_update(self):
        for doc in self.get('custom_rental_security_documents'):
