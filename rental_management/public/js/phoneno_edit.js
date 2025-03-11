@@ -151,7 +151,7 @@ frappe.ui.form.on('Contact', {
     validate: function(frm) {
         // Check if any phone number in the child table has changed
         let changed_phone = get_changed_phone_number(frm);
-        if (changed_phone && !frm.otp_verified) {
+        if (changed_phone) {
             frappe.validated = false; // Prevent form submission
             send_otp_and_show_dialog(frm, changed_phone.phone);
         }
@@ -259,3 +259,5 @@ function show_otp_dialog(frm, new_mobile_no) {
     
     dialog.show();
 }
+
+
