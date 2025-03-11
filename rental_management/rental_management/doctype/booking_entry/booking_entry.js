@@ -28,26 +28,32 @@ frappe.ui.form.on("Booking Entry", {
 frappe.ui.form.on('Rental Security Document Type', {
     status: function (frm, cdt, cdn) {
         let row = locals[cdt][cdn];
+
+
         if (row.status === "Closed") {
-            send_otp_request(frm);
+            frappe.call({
+                method: "rental_management.rental_management.doctype.booking_entry.booking_entry.send_otp",
+                args: { booking_entry_id: frm.doc.name },
+                callback: function(response) {
+                    if (response.message.status === "success") {
+                        frappe.show_alert(response.message.message);
+                        show_otp_dialog(frm, response.message.phone);
+                    } else {
+                        frappe.show_alert(__('Failed to send OTP.'));
+                    }
+                },
+                error: function(err) {
+                    frappe.msgprint({
+                        title: __('Error'),
+                        indicator: 'red',
+                        message: err.message
+                    });
+                    frappe.model.set_value(row.doctype, row.name, 'status', 'Open');
+                }
+            });
         }
     }
 });
-
-function send_otp_request(frm) {
-    frappe.call({
-        method: "rental_management.rental_management.doctype.booking_entry.booking_entry.send_otp",
-        args: { booking_entry_id: frm.doc.name },
-        callback: function(response) {
-            if (response.message.status === "success") {
-                frappe.show_alert(response.message.message);
-                show_otp_dialog(frm, response.message.phone);
-            } else {
-                frappe.show_alert(__('Failed to send OTP.'));
-            }
-        }
-    });
-}
 
 function show_otp_dialog(frm, phone) {
     let dialog = new frappe.ui.Dialog({
