@@ -339,6 +339,7 @@ def get_price_lists():
 #     }
 
 
+
 @frappe.whitelist(allow_guest=True)
 def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse=None, page=1, page_size=12):
     def fetch_children(parent):
@@ -405,7 +406,11 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
     if warehouse:
         args.append(warehouse)
 
-    offset = (int(page) - 1) * int(page_size)
+    page = int(page)
+    page_size = int(page_size)
+    offset = (page - 1) * page_size
+
+    args.extend([page_size, offset])
 
     query = f"""
         SELECT 
@@ -429,6 +434,11 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             `tabItem Group` ig ON ig.name = i.item_group
         LEFT JOIN 
             `tabBin` bn ON bn.item_code = i.name
+            AND bn.modified = (
+                SELECT MAX(modified) 
+                FROM `tabBin` 
+                WHERE item_code = i.name
+            )
         LEFT JOIN (
             SELECT 
                 bi.parent AS bundle_item_code,
@@ -439,6 +449,11 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
                 `tabBin` sb ON bi.item_code = sb.item_code
             WHERE 
                 bi.idx = 1
+            AND sb.modified = (
+                SELECT MAX(modified) 
+                FROM `tabBin` 
+                WHERE item_code = bi.item_code
+            )
         ) AS bin_bundle ON bin_bundle.bundle_item_code = i.name
         WHERE 
             {where_clause}
@@ -446,7 +461,6 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             pl.price_list_name, i.item_name ASC
         LIMIT %s OFFSET %s;
     """
-    args.extend([page_size, offset])
 
     items = frappe.db.sql(query, args, as_dict=True)
 
@@ -461,6 +475,11 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             `tabPrice List` pl ON pl.name = ip.price_list
         LEFT JOIN 
             `tabBin` bn ON bn.item_code = i.name  
+            AND bn.modified = (
+                SELECT MAX(modified) 
+                FROM `tabBin` 
+                WHERE item_code = i.name
+            )
         LEFT JOIN (
             SELECT 
                 bi.parent AS bundle_item_code,
@@ -471,13 +490,19 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
                 `tabBin` sb ON bi.item_code = sb.item_code
             WHERE 
                 bi.idx = 1
+            AND sb.modified = (
+                SELECT MAX(modified) 
+                FROM `tabBin` 
+                WHERE item_code = bi.item_code
+            )
         ) AS bin_bundle ON bin_bundle.bundle_item_code = i.name
         WHERE 
             {where_clause}
     """
-    count_args = args[:-2]  
-    total_count = frappe.db.sql(count_query, count_args, as_dict=True)[0].get("total_count", 0)
 
+    count_args = args[:-2]
+    total_count = frappe.db.sql(count_query, count_args, as_dict=True)[0].get("total_count", 0)
+    total_count = int(total_count) if total_count else 0
     total_pages = (total_count + page_size - 1) // page_size
 
     return {
@@ -490,6 +515,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             "total_pages": total_pages,
         },
     }
+
 
 @frappe.whitelist(allow_guest=True)
 def get_product_bundle_list():

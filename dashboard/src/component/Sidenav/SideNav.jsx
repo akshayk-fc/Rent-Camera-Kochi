@@ -4,6 +4,7 @@ import {
   getCustomerLists,
   getCategories,
   getWarehouseList,
+  getUserWarehouse
 } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
@@ -85,16 +86,39 @@ const SideNav = ({
 
     const fetchWarehouses = async () => {
       try {
-        const response = await getWarehouseList();
-        const formattedDate = response.map((warehouse_data) => ({
-          id: warehouse_data.warehouse_id,
-          warehouse_name: warehouse_data.warehouse,
-        }));
-        setWarehouses(formattedDate);
+        const userWarehouse = await getUserWarehouse();
+    
+        if (userWarehouse) {
+          if (Array.isArray(userWarehouse)) {
+            setWarehouses(userWarehouse);
+            setSelectedWarehouse(userWarehouse[0]?.warehouse || ""); 
+          } else if (userWarehouse.warehouse_name) {
+            const formattedData = [
+              {
+                id: userWarehouse.warehouse_name,
+                warehouse_name: userWarehouse.warehouse_name,
+              },
+            ];
+            setWarehouses(formattedData);
+            setSelectedWarehouse(formattedData[0].warehouse_name);
+          }
+        } else {
+          const response = await getWarehouseList();
+          const formattedData = response.map((warehouse_data) => ({
+            id: warehouse_data.warehouse_id,
+            warehouse_name: warehouse_data.warehouse,
+          }));
+          setWarehouses(formattedData);
+          if (formattedData.length > 0) {
+            setSelectedWarehouse(formattedData[0].warehouse_name);
+          }
+        }
       } catch (error) {
         console.error("Failed to fetch warehouses:", error);
       }
     };
+    
+    
 
     const fetchCustomers = async () => {
       try {
@@ -160,9 +184,11 @@ const SideNav = ({
     brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
   );
 
-  // const filteredWarehouses = warehouses.filter((warehouse) =>
-  //   warehouse.warehouse_name.toLowerCase().includes(warehouseSearchTerm.toLowerCase())
-  // );
+  const filteredWarehouses = warehouses.filter((warehouse) =>
+    warehouse.warehouse_name
+      .toLowerCase()
+      .includes(warehouseSearchTerm.toLowerCase())
+  );
 
   const handleSelectWarehouse = (warehouseName) => {
     setSelectedWarehouse(warehouseName);
@@ -523,90 +549,54 @@ const SideNav = ({
                 </div>
               )}
 
-              {/* {!forceAvailable && (
-              <div className="mb-2">
-                <label htmlFor="warehouse" className="block text-gray-700">
-                  WAREHOUSE
-                </label>
-                <div className="relative">
-                  <div
-                    className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
-                    onClick={() =>
-                      setIsWarehouseDropdownOpen(!isWarehouseDropdownOpen)
-                    }
-                  >
-                    {selectedWarehouse || "Select a Warehouse"}
-                  </div>
-                  {isWarehouseDropdownOpen && (
-                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
-                      <input
-                        type="text"
-                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
-                        placeholder="Search for a warehouse..."
-                        value={warehouseSearchTerm}
-                        onChange={(e) => setWarehouseSearchTerm(e.target.value)}
-                      />
-                      <ul className="max-h-40 overflow-y-auto">
-                        {filteredWarehouses.map((warehouse) => (
-                          <li
-                            key={warehouse.id}
-                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                            onClick={() => handleSelectWarehouse(warehouse.warehouse_name)}
-                          >
-                            {warehouse.warehouse_name}
-                          </li>
-                        ))}
-                        {filteredWarehouses.length === 0 && (
-                          <li className="px-3 py-2 text-gray-500">
-                            No warehouses found
-                          </li>
-                        )}
-                      </ul>
+              {!forceAvailable && (
+                <div className="mb-2">
+                  <label htmlFor="warehouse" className="block text-gray-700">
+                    WAREHOUSE
+                  </label>
+                  <div className="relative">
+                    <div
+                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                      onClick={() =>
+                        setIsWarehouseDropdownOpen(!isWarehouseDropdownOpen)
+                      }
+                    >
+                      {selectedWarehouse || "Select a Warehouse"}
                     </div>
-                  )}
+                    {isWarehouseDropdownOpen && (
+                      <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                          placeholder="Search for a warehouse..."
+                          value={warehouseSearchTerm}
+                          onChange={(e) =>
+                            setWarehouseSearchTerm(e.target.value)
+                          }
+                        />
+                        <ul className="max-h-40 overflow-y-auto">
+                          {filteredWarehouses.map((warehouse) => (
+                            <li
+                              key={warehouse.id}
+                              className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                              onClick={() =>
+                                handleSelectWarehouse(warehouse.warehouse_name)
+                              }
+                            >
+                              {warehouse.warehouse_name}
+                            </li>
+                          ))}
+                          {filteredWarehouses.length === 0 && (
+                            <li className="px-3 py-2 text-gray-500">
+                              No warehouses found
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-              )} */}
-
-              {/* <div className="mb-2">
-                <label htmlFor="discountAmount" className="block text-gray-700">
-                  DISCOUNT AMOUNT
-                </label>
-                <input
-                  type="number"
-                  id="discountAmount"
-                  placeholder="0.00"
-                  className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
-                />
-              </div>
-
-              <div className="mb-2">
-                <label
-                  htmlFor="discountPercentage"
-                  className="block text-gray-700"
-                >
-                  DISCOUNT PERCENTAGE
-                </label>
-                <input
-                  type="number"
-                  id="discountPercentage"
-                  placeholder="0"
-                  className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
-                />
-              </div> */}
-
-              {/* <div className="mb-2">
-                <input
-                  type="text"
-                  id="specialdiscounts"
-                  placeholder="Special Discounts"
-                  className="w-full px-3 text-sm py-1 mt-1 border rounded-lg bg-[#4B5150] text-white placeholder-gray-400"
-                />
-              </div> */}
-
-              {/* <button className="mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500">
-                Apply Discount
-              </button> */}
+              )}
             </div>
           )}
 

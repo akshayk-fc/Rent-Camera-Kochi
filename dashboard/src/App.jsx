@@ -198,16 +198,15 @@ function App() {
     const savedTab = localStorage.getItem("activeTab");
     if (savedTab) {
       setActiveTab(savedTab);
-      setActiveComponent(savedTab === "return" ? "cardList" : "cameraList"); 
+      setActiveComponent(savedTab === "return" ? "cardList" : "cameraList");
     }
   }, []);
 
   const handleTabChange = (tab) => {
-    setActiveTab(tab); 
-    setActiveComponent(tab === "return" ? "cardList" : "cameraList"); 
+    setActiveTab(tab);
+    setActiveComponent(tab === "return" ? "cardList" : "cameraList");
     localStorage.setItem("activeTab", tab);
   };
-
 
   const handleRedirectToCameraList = (
     bookingEntryId,
@@ -270,16 +269,16 @@ function App() {
         });
       }
 
-      const productBundleData = await getProductBundleList();
-      const productBundles = productBundleData.message || [];
+      // const productBundleData = await getProductBundleList();
+      // const productBundles = productBundleData.message || [];
 
       // Map bundles for quick lookup
-      const bundleMap = productBundles.reduce((acc, bundle) => {
-        if (bundle.items && bundle.items.length > 0) {
-          acc[bundle.bundle_id] = bundle.items[0].bundle_item_code; // Store first bundle item code
-        }
-        return acc;
-      }, {});
+      // const bundleMap = productBundles.reduce((acc, bundle) => {
+      //   if (bundle.items && bundle.items.length > 0) {
+      //     acc[bundle.bundle_id] = bundle.items[0].bundle_item_code; // Store first bundle item code
+      //   }
+      //   return acc;
+      // }, {});
 
       const filteredItems = rentalItemsForCameraList.length
         ? cameraListData.items.filter((item) =>
@@ -304,23 +303,7 @@ function App() {
         }, {});
       }
 
-      let formattedData = filteredItems.map((item) => {
-        let warehouse = item.warehouse_name; // Default warehouse from camera item
-
-        if (bundleMap[item.item_id]) {
-          const bundleItemCode = bundleMap[item.item_id];
-
-          // Find warehouse from the product bundles
-          const matchedBundle = productBundles.find(
-            (bundle) => bundle.bundle_id === item.item_id
-          );
-
-          if (bundleItemCode && matchedBundle.items.length > 0) {
-            warehouse = matchedBundle.items[0].warehouse_name;
-          }
-        }
-
-        return {
+      const formattedData = filteredItems.map((item) => ({
           id: item.item_id || item.name,
           brand: item.brand_name || item.brand,
           name: item.item_name || item.name,
@@ -332,9 +315,9 @@ function App() {
           price_list: item.price_list_name || "N/A",
           image: item.item_image || "",
           description: item.item_description || "No description available",
-          // warehouses: warehouse, // Updated warehouse value
-        };
-      });
+          warehouses: item.warehouse_name, 
+        
+      }));
 
       setCameras(formattedData);
 
@@ -452,20 +435,26 @@ function App() {
       try {
         const response = await getCustomerDraftQuotations(selectedCustomer);
         if (response.message && response.message.quotations) {
-          const quotationNames = response.message.quotations.map(
-            (quotation) => quotation.name
-          );
+          const quotations = response.message.quotations;
+
+          const quotationNames = quotations.map((quotation) => quotation.name);
           setQuotationNames(quotationNames);
 
-          const formattedData = response.message.quotations.flatMap(
-            (quotation) =>
-              quotation.custom_rental_items.map((item) => ({
-                ...item,
-                total: quotation.total,
-                transaction_date: quotation.transaction_date,
-              }))
+          const formattedData = quotations.flatMap((quotation) =>
+            quotation.custom_rental_items.map((item) => ({
+              ...item,
+              total: quotation.total,
+              transaction_date: quotation.transaction_date,
+            }))
           );
           setMainCartItems(formattedData);
+
+          // If mainCartItems will be set, update the date fields
+          if (formattedData.length > 0) {
+            setPickupDate(quotations[0].custom_rental_from_date);
+            setReturnDate(quotations[0].custom_rental_to_date);
+            setActual_ReturnDate(quotations[0].custom_actual_to_date);
+          }
         }
       } catch (error) {
         console.error("Error fetching quotations:", error);
@@ -478,12 +467,18 @@ function App() {
   }, [selectedCustomer]);
 
   const handleClearFilter = () => {
-    setPickupDate(null);
-    setReturnDate(null);
-    setActual_ReturnDate(null);
+    if (mainCartItems.length > 0) {
+      addToast(
+        "Cannot clear Pickup, Return, and Actual Return fields because items exist in the cart.",
+        "error"
+      );
+    } else {
+      setPickupDate(null);
+      setReturnDate(null);
+      setActual_ReturnDate(null);
+    }
     setSelectedCategory("");
     setSelectedBrands("");
-    setQuantities(0);
     setFilterCustomer(null);
     setFilterCustomer("");
     setfilterBrands("");
