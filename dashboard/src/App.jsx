@@ -483,7 +483,7 @@ function App() {
     setFilterCustomer("");
     setfilterBrands("");
     setFinancialData(allBookingData);
-    setSelectedWarehouse("");
+    // setSelectedWarehouse("");
     setExtendPickupDate(null);
     setExtendReturnDate(null);
   };
@@ -545,7 +545,8 @@ function App() {
                   extendreturnDate={extendreturnDate}
                   setExtendPickupDate={setExtendPickupDate}
                   setExtendReturnDate={setExtendReturnDate}
-                  isLoading={isLoading}
+                  isLoading={isLoading}           
+                  addToast={addToast}       
                 />
               )}
             </div>
