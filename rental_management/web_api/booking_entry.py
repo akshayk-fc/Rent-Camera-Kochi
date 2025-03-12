@@ -197,7 +197,7 @@ def get_booking_entry_details(booking_entry_name=None, item_name=None):
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Fetch Booking Entry Details Error")
         return {"status": "error", "message": f"An unexpected error occurred: {str(e)}"}
-
+    
 
 @frappe.whitelist(allow_guest=True)
 def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_to_date):
@@ -212,7 +212,7 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
                 "message": "Invalid input format for item_names. It should be a list."
             }
 
-        result = {}
+        result = []
 
         for item_name in item_names:
             booking_entries = frappe.get_all(
@@ -225,9 +225,7 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
                 fields=["name", "customer", "rental_from_date", "actual_to_date", "custom_mobile_number"],  
                 as_list=False
             )
-            item_result = []
 
-            
             for entry in booking_entries:
                 booking_entry_name = entry.get("name")
                 customer = entry.get("customer")
@@ -241,23 +239,15 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
                     fields=["item_name"]
                 )
 
-                filtered_items = [
-                    {"item_name": item.get("item_name")}
-                    for item in rental_items
-                    if item.get("item_name") == item_name
-                ]
-
-                if filtered_items:
-                    item_result.append({
+                if any(item.get("item_name") == item_name for item in rental_items):
+                    result.append({
                         "booking_entry": booking_entry_name,
                         "customer": customer,
                         "rental_from_date": rental_from_date,
                         "actual_to_date": rental_to_date,
                         "custom_mobile_number": custom_mobile_number,
-                        "rental_items": filtered_items
+                        "rental_items": [{"item_name": item_name}]
                     })
-
-            result[item_name] = item_result
 
         return {
             "status": "success",
@@ -270,6 +260,7 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
             "status": "error",
             "message": f"An unexpected error occurred: {str(e)}"
         }
+
 
 
 
