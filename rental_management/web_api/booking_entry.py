@@ -199,77 +199,73 @@ def get_booking_entry_details(booking_entry_name=None, item_name=None):
         return {"status": "error", "message": f"An unexpected error occurred: {str(e)}"}
 
 
-
-
-
 @frappe.whitelist(allow_guest=True)
-def get_reserved_booking_entries_by_item(item_name, rental_from_date, actual_to_date):
+def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_to_date):
     try:
-        # Fetch all Booking Entries with status "Reserved" and within the given date range
-        booking_entries = frappe.get_all(
-            "Booking Entry",  # Parent Doctype
-            filters={
-                "status": "Reserved",
-                "rental_from_date": ["<=", actual_to_date],  # Ensure the booking starts before or on the given end date
-                "actual_to_date": [">=", rental_from_date]   # Ensure the booking ends after or on the given start date
-            },
-            fields=["name", "customer", "rental_from_date", "actual_to_date", "custom_mobile_number"],  # Include custom_mobile_number
-            as_list=False
-        )
+        if isinstance(item_names, str):
+            import json
+            item_names = json.loads(item_names)
 
-        # List to hold the results
-        result = []
-
-        # Loop through each booking entry to fetch corresponding item_name from the child table
-        for entry in booking_entries:
-            booking_entry_name = entry.get("name")
-            customer = entry.get("customer")  # Customer for this booking entry
-            rental_from_date = entry.get("rental_from_date")  # rental_from_date from Booking Entry
-            rental_to_date = entry.get("actual_to_date")  # rental_to_date from Booking Entry
-            custom_mobile_number = entry.get("custom_mobile_number")  # Fetch custom_mobile_number directly
-
-            # Fetch items from the 'Booking Details Table' child table where item_name matches the passed argument
-            rental_items = frappe.get_all(
-                "Booking details Table",  # Child table name
-                filters={"parent": booking_entry_name},
-                fields=["item_name"]  # Fetch item_name from the child table
-            )
-
-            # Filter the child table items to include only those that match the passed item_name
-            filtered_items = [
-                {"item_name": item.get("item_name")}
-                for item in rental_items
-                if item.get("item_name") == item_name
-            ]
-
-            # If filtered items exist, add this booking entry to the result
-            if filtered_items:
-                result.append({
-                    "booking_entry": booking_entry_name,
-                    "customer": customer,
-                    "rental_from_date": rental_from_date,
-                    "actual_to_date": rental_to_date,
-                    "custom_mobile_number": custom_mobile_number,  # Include the custom_mobile_number field
-                    "rental_items": filtered_items  # Include all matching item_names
-                })
-
-        # If no matching records are found, return an error message
-        if not result:
+        if not isinstance(item_names, list):
             return {
                 "status": "error",
-                "message": _(
-                    "No Booking Entries with status 'Reserved' found for item '{}' within the specified date range.".format(item_name)
-                )
+                "message": "Invalid input format for item_names. It should be a list."
             }
 
-        # Return the results
+        result = {}
+
+        for item_name in item_names:
+            booking_entries = frappe.get_all(
+                "Booking Entry",  
+                filters={
+                    "status": "Reserved",
+                    "rental_from_date": ["<=", actual_to_date],  
+                    "actual_to_date": [">=", rental_from_date]  
+                },
+                fields=["name", "customer", "rental_from_date", "actual_to_date", "custom_mobile_number"],  
+                as_list=False
+            )
+            item_result = []
+
+            
+            for entry in booking_entries:
+                booking_entry_name = entry.get("name")
+                customer = entry.get("customer")
+                rental_from_date = entry.get("rental_from_date")
+                rental_to_date = entry.get("actual_to_date")
+                custom_mobile_number = entry.get("custom_mobile_number")
+                
+                rental_items = frappe.get_all(
+                    "Booking details Table",  # Child table name
+                    filters={"parent": booking_entry_name},
+                    fields=["item_name"]
+                )
+
+                filtered_items = [
+                    {"item_name": item.get("item_name")}
+                    for item in rental_items
+                    if item.get("item_name") == item_name
+                ]
+
+                if filtered_items:
+                    item_result.append({
+                        "booking_entry": booking_entry_name,
+                        "customer": customer,
+                        "rental_from_date": rental_from_date,
+                        "actual_to_date": rental_to_date,
+                        "custom_mobile_number": custom_mobile_number,
+                        "rental_items": filtered_items
+                    })
+
+            result[item_name] = item_result
+
         return {
             "status": "success",
             "data": result
         }
 
     except Exception as e:
-        frappe.log_error(frappe.get_traceback(), "Fetch Reserved Booking Entries by Item Error")
+        frappe.log_error(frappe.get_traceback(), "Fetch Reserved Booking Entries by Multiple Items Error")
         return {
             "status": "error",
             "message": f"An unexpected error occurred: {str(e)}"
