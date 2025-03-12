@@ -26,7 +26,7 @@ import frappe
 
 
 @frappe.whitelist(allow_guest=True)
-def search(name, price_list=None):
+def search(name, price_list=None): 
     items = frappe.db.sql(
         """
         SELECT 
@@ -37,13 +37,17 @@ def search(name, price_list=None):
             i.brand AS brand_name,
             i.custom_custom_barcode AS barcode,
             p.price_list_rate AS price,
-            p.price_list AS price_list_name
+            p.price_list AS price_list_name,
+            id.default_warehouse AS warehouse_name
         FROM `tabItem` i
         INNER JOIN `tabItem Price` p 
             ON p.item_code = i.item_code AND p.price_list = %s
-        WHERE i.item_name LIKE %s 
+        LEFT JOIN `tabItem Default` id
+            ON id.parent = i.name
+        WHERE (i.item_name LIKE %s 
         OR i.brand LIKE %s 
-        OR LOWER(i.custom_custom_barcode) = LOWER(%s) 
+        OR LOWER(i.custom_custom_barcode) = LOWER(%s))
+        AND i.custom_show_in_rental_screen = 1
         """,
         (price_list, f"{name}%", f"{name}%", name), 
         as_dict=True
