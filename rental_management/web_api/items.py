@@ -206,8 +206,141 @@ def get_price_lists():
 #         },
 #     }
 
+# @frappe.whitelist(allow_guest=True)
+# def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=12):
+#     def fetch_children(parent):
+#         """Recursively fetch child item groups and their items"""
+#         children = frappe.get_all(
+#             "Item Group",
+#             filters={"parent_item_group": parent},
+#             fields=["name", "parent_item_group", "is_group", "image"]
+#         )
+
+#         items = frappe.get_all(
+#             "Item",
+#             filters={"item_group": parent},
+#             fields=["item_code", "item_name"]
+#         )
+
+#         return {
+#             "name": parent,
+#             "is_group": 1,
+#             "items": items,  # Direct items under this group
+#             "children": [fetch_children(child["name"]) for child in children]
+#         }
+
+#     filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
+
+#     # Fetch category tree
+#     category_tree = []
+#     if category_id:
+#         category_tree = [fetch_children(category_id)]
+
+#     child_groups = []
+#     if category_id:
+#         child_groups = frappe.db.sql("""
+#             WITH RECURSIVE item_group_hierarchy AS (
+#                 SELECT name FROM `tabItem Group` WHERE name = %s
+#                 UNION ALL
+#                 SELECT ig.name
+#                 FROM `tabItem Group` ig
+#                 INNER JOIN item_group_hierarchy ig_hierarchy ON ig.parent_item_group = ig_hierarchy.name
+#             )
+#             SELECT name FROM item_group_hierarchy
+#         """, (category_id,), as_list=True)
+
+#         child_groups = [group[0] for group in child_groups]
+#         if child_groups:
+#             placeholders = ", ".join(["%s"] * len(child_groups))
+#             filters.append(f"i.item_group IN ({placeholders})")
+
+#     if brand_id:
+#         filters.append("i.brand = %s")
+#     if price_list_id:
+#         filters.append("ip.price_list = %s")
+
+#     where_clause = " AND ".join(filters)
+#     args = []
+#     if child_groups:
+#         args.extend(child_groups)
+#     if brand_id:
+#         args.append(brand_id)
+#     if price_list_id:
+#         args.append(price_list_id)
+
+#     try:
+#         page = int(page)
+#     except ValueError:
+#         page = 1
+
+#     try:
+#         page_size = int(page_size)
+#     except ValueError:
+#         page_size = 12
+
+#     offset = (page - 1) * page_size
+
+#     query = f"""
+#         SELECT 
+#             i.name AS item_id,
+#             i.item_name,
+#             i.image AS item_image,
+#             i.description AS item_description,
+#             ip.price_list_rate AS price,
+#             pl.price_list_name,
+#             b.name AS brand_name,
+#             ig.name AS category_name
+#         FROM 
+#             `tabItem` i
+#         LEFT JOIN 
+#             `tabItem Price` ip ON ip.item_code = i.name
+#         LEFT JOIN 
+#             `tabPrice List` pl ON pl.name = ip.price_list
+#         LEFT JOIN 
+#             `tabBrand` b ON b.name = i.brand
+#         LEFT JOIN 
+#             `tabItem Group` ig ON ig.name = i.item_group
+#         WHERE 
+#             {where_clause}
+#         ORDER BY 
+#             pl.price_list_name, i.item_name ASC
+#         LIMIT %s OFFSET %s
+#     """
+#     args.extend([page_size, offset])
+
+#     items = frappe.db.sql(query, args, as_dict=True)
+
+#     count_query = f"""
+#         SELECT 
+#             COUNT(*) AS total_count
+#         FROM 
+#             `tabItem` i
+#         LEFT JOIN 
+#             `tabItem Price` ip ON ip.item_code = i.name
+#         LEFT JOIN 
+#             `tabPrice List` pl ON pl.name = ip.price_list
+#         WHERE 
+#             {where_clause}
+#     """
+#     count_args = args[:-2]  # Exclude LIMIT and OFFSET
+#     total_count = frappe.db.sql(count_query, count_args, as_dict=True)[0].get("total_count", 0)
+
+#     total_pages = (total_count + page_size - 1) // page_size
+
+#     return {
+#         "categories": category_tree,
+#         "items": items,
+#         "pagination": {
+#             "current_page": page,
+#             "page_size": page_size,
+#             "total_items": total_count,
+#             "total_pages": total_pages,
+#         },
+#     }
+
+
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, page_size=12):
+def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse=None, page=1, page_size=12):
     def fetch_children(parent):
         """Recursively fetch child item groups and their items"""
         children = frappe.get_all(
@@ -225,7 +358,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
         return {
             "name": parent,
             "is_group": 1,
-            "items": items,  # Direct items under this group
+            "items": items,
             "children": [fetch_children(child["name"]) for child in children]
         }
 
@@ -258,6 +391,8 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
         filters.append("i.brand = %s")
     if price_list_id:
         filters.append("ip.price_list = %s")
+    if warehouse:
+        filters.append("COALESCE(bn.warehouse, bin_bundle.warehouse) = %s")
 
     where_clause = " AND ".join(filters)
     args = []
@@ -267,18 +402,10 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
         args.append(brand_id)
     if price_list_id:
         args.append(price_list_id)
+    if warehouse:
+        args.append(warehouse)
 
-    try:
-        page = int(page)
-    except ValueError:
-        page = 1
-
-    try:
-        page_size = int(page_size)
-    except ValueError:
-        page_size = 12
-
-    offset = (page - 1) * page_size
+    offset = (int(page) - 1) * int(page_size)
 
     query = f"""
         SELECT 
@@ -289,7 +416,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             ip.price_list_rate AS price,
             pl.price_list_name,
             b.name AS brand_name,
-            ig.name AS category_name
+            COALESCE(bn.warehouse, bin_bundle.warehouse) AS warehouse_name
         FROM 
             `tabItem` i
         LEFT JOIN 
@@ -300,11 +427,24 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabBrand` b ON b.name = i.brand
         LEFT JOIN 
             `tabItem Group` ig ON ig.name = i.item_group
+        LEFT JOIN 
+            `tabBin` bn ON bn.item_code = i.name
+        LEFT JOIN (
+            SELECT 
+                bi.parent AS bundle_item_code,
+                sb.warehouse AS warehouse
+            FROM 
+                `tabProduct Bundle Item` bi
+            JOIN 
+                `tabBin` sb ON bi.item_code = sb.item_code
+            WHERE 
+                bi.idx = 1
+        ) AS bin_bundle ON bin_bundle.bundle_item_code = i.name
         WHERE 
             {where_clause}
         ORDER BY 
             pl.price_list_name, i.item_name ASC
-        LIMIT %s OFFSET %s
+        LIMIT %s OFFSET %s;
     """
     args.extend([page_size, offset])
 
@@ -319,10 +459,23 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, page=1, p
             `tabItem Price` ip ON ip.item_code = i.name
         LEFT JOIN 
             `tabPrice List` pl ON pl.name = ip.price_list
+        LEFT JOIN 
+            `tabBin` bn ON bn.item_code = i.name  
+        LEFT JOIN (
+            SELECT 
+                bi.parent AS bundle_item_code,
+                sb.warehouse AS warehouse
+            FROM 
+                `tabProduct Bundle Item` bi
+            JOIN 
+                `tabBin` sb ON bi.item_code = sb.item_code
+            WHERE 
+                bi.idx = 1
+        ) AS bin_bundle ON bin_bundle.bundle_item_code = i.name
         WHERE 
             {where_clause}
     """
-    count_args = args[:-2]  # Exclude LIMIT and OFFSET
+    count_args = args[:-2]  
     total_count = frappe.db.sql(count_query, count_args, as_dict=True)[0].get("total_count", 0)
 
     total_pages = (total_count + page_size - 1) // page_size
