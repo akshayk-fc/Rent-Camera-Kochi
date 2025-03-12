@@ -51,6 +51,7 @@ const SideNav = ({
   fetchData,
   setCurrentPage,
   isLoading,
+  addToast
 }) => {
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -118,7 +119,7 @@ const SideNav = ({
       }
     };
     
-    
+  
 
     const fetchCustomers = async () => {
       try {
@@ -230,6 +231,22 @@ const SideNav = ({
   const addCustomer = () => {
     const redirectUrl = `${VITE_PUBLIC_ADD_CUSTOMER_URL}`;
     window.location.href = redirectUrl;
+  };
+
+  const handlePickupDateChange = (date) => {
+    setExtendPickupDate(date);
+    
+    if (extendreturnDate && date && new Date(extendreturnDate) < new Date(date)) {
+      setExtendReturnDate(null);
+    }
+  };
+  
+  const handleReturnDateChange = (date) => {
+    if (extendpickupDate && date && new Date(date) < new Date(extendpickupDate)) {
+      addToast("To Date cannot be earlier than From Date!", "error");
+      return;
+    }
+    setExtendReturnDate(date);
   };
 
   useEffect(() => {
@@ -709,7 +726,7 @@ const SideNav = ({
                 </label>
                 <DateTimePicker
                   value={extendpickupDate}
-                  onChange={(date) => setExtendPickupDate(date)}
+                  onChange={handlePickupDateChange}
                   placeholderText="MM-DD-YY"
                   disabled={isLoading}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
@@ -742,7 +759,7 @@ const SideNav = ({
                 </label>
                 <DateTimePicker
                   value={extendreturnDate}
-                  onChange={(date) => setExtendReturnDate(date)}
+                  onChange={handleReturnDateChange}
                   placeholderText="MM-DD-YY"
                   disabled={isLoading}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
