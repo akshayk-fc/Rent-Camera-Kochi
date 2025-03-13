@@ -319,7 +319,7 @@ const CameraList = ({
 
     try {
       const reservedData = await getReservedBookingEntryData(
-        selectedItemName,
+        Array.isArray(selectedItemName) ? selectedItemName : [selectedItemName],
         formattedPickupDate,
         formattedReturnDate
       );

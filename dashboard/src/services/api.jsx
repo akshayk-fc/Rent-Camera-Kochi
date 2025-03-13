@@ -128,10 +128,10 @@ export const getReservedBookingEntryData = async (
 ) => {
   try {
     const response = await axios.get(
-      `${VITE_PUBLIC_BOOKING_ENTRY_DATA}.get_reserved_booking_entries_by_item`,
+      `${VITE_PUBLIC_BOOKING_ENTRY_DATA}.get_reserved_booking_entries_by_items`,
       {
         params: {
-          item_name: itemName,
+          item_names: JSON.stringify(itemName),
           rental_from_date: fromDatetime,
           actual_to_date: actualDatetime,
         },
