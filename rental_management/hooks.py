@@ -182,7 +182,6 @@ doc_events = {
         "validate": "rental_management.web_api.validate.warehouse_validate"
     },
     "Customer": {
-        "on_update": "rental_management.rental_management.customer_otp.create_alternate_contact",
         "validate": "rental_management.web_api.validate.validate_customer_verification",
     }
 #         "Quotation": {
