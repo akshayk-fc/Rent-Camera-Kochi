@@ -63,6 +63,10 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             customer.custom_customer_verified = 1
             customer.tax_category = "In-State" 
             customer.insert(ignore_permissions=True)
+            
+            if custom_alternate_number:
+                create_alternate_contact(customer)
+
             # create_alternate_contact(customer.name)
             # Check if a contact already exists for the primary number
             # existing_contact = frappe.db.exists("Contact", {"mobile_no": mobile_no})
@@ -106,8 +110,6 @@ def create_alternate_contact(doc,method=None):
                 "is_primary_mobile_no": 0  
             })
             alt_contact.save(ignore_permissions=True)
-            
-            
 
 
 # function to customize delete message in customer list
