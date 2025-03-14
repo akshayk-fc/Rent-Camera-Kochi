@@ -8,7 +8,9 @@ const CancelBookingModal = ({
   loadingReservedData,
   reservedData,
   addToast,
-  fetchData
+  fetchData,
+  onRedirectToCameraList,
+  bookingModal
 }) => {
   const [selectedRows, setSelectedRows] = useState([]);
 
@@ -45,8 +47,10 @@ const CancelBookingModal = ({
         ? "Successfully cancelled booking entry and unlinked the payment entry"
         : "Successfully cancelled booking entry";
 
-      addToast(alertMessage, "success");
-      await fetchData();
+        addToast(alertMessage, "success");
+        
+        // onRedirectToCameraList();
+        await fetchData();
     } catch (error) {
       console.error("Error canceling booking:", error);
       addToast("Error canceling booking entries.", "error");

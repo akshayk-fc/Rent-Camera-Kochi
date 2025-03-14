@@ -5,6 +5,9 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
 import { renderTimeViewClock } from "@mui/x-date-pickers/timeViewRenderers";
 import dayjs from "dayjs";
+import ConfirmCheckoutModal from "./ConfirmCheckoutModal";
+import CancelBookingModal from "./CancelBookingModal.jsx";
+import { getReservedBookingEntryData } from "../../services/api.jsx";
 
 const AvailabilityStatusModal = ({
   isOpen,
@@ -15,11 +18,45 @@ const AvailabilityStatusModal = ({
   onRedirectToCameraList,
   toDate,
   setToDate,
+  formatDate,
+  itemNames,
+  fetchData
 }) => {
+  const [loadingBookingData, setLoadingBookingData] = useState(false);
+  const [bookingItemsModal, setBookingItemsModal] = useState(false);
+  const [bookingModal, setBookingModal] = useState(false);
+  const [bookingEntryData, setBookingEntryData] = useState([]);
 
-  
   const getCSRFToken = () => {
     return window.csrf_token;
+  };
+
+  const handleConfirm = async () => {
+    setLoadingBookingData(true);
+    setBookingItemsModal(true);
+    setBookingModal(false);
+
+    const formattedPickupDate = formatDate(actualToDate);
+    const formattedReturnDate = formatDate(toDate);
+
+    try {
+      const bookingEntryData = await getReservedBookingEntryData(
+        itemNames,
+        formattedPickupDate,
+        formattedReturnDate
+      );
+
+      if (bookingEntryData) {
+        setBookingEntryData(bookingEntryData);
+      }
+    } catch (error) {
+      addToast(
+        error.message || "An error occurred while fetching reserved data.",
+        "error"
+      );
+    } finally {
+      setLoadingBookingData(false);
+    }
   };
 
   const handleExtendBooking = async () => {
@@ -42,9 +79,12 @@ const AvailabilityStatusModal = ({
       );
       if (response.unavailable_items.length > 0) {
         addToast(
-          `The Item ${response.unavailable_items.join(", ")} already rented by another customer`,
+          `This Item ${response.unavailable_items.join(
+            ", "
+          )} already reserved by another customer`,
           "error"
         );
+        setBookingModal(true);
       } else {
         addToast("All items are available for the selected period.", "success");
         onRedirectToCameraList();
@@ -56,8 +96,8 @@ const AvailabilityStatusModal = ({
   };
 
   const formattedDate = actualToDate
-  ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
-  : "";
+    ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
+    : "";
 
   if (!isOpen) return null;
 
@@ -118,6 +158,26 @@ const AvailabilityStatusModal = ({
           </div>
         </div>
       </LocalizationProvider>
+      <ConfirmCheckoutModal
+        isOpen={bookingModal}
+        onClose={() => setBookingModal(false)}
+        title="Confirm"
+        message="This item is already reserved. Do you want see details?"
+        cancelMessage="No"
+        confirmMessage="Yes"
+        onConfirm={handleConfirm}
+      />
+      <CancelBookingModal
+        isOpen={bookingItemsModal}
+        onClose={() => setBookingItemsModal(false)}
+        title="Reserved Booking Details"
+        loadingReservedData={loadingBookingData}
+        reservedData={bookingEntryData}
+        addToast={addToast}
+        fetchData={fetchData} 
+        onRedirectToCameraList={onRedirectToCameraList}
+        bookingModal={bookingModal}
+      />
     </div>
   );
 };

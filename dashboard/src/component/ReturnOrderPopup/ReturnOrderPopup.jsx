@@ -29,6 +29,8 @@ function ReturnOrderPopup({
   setToDate,
   closeReturnModal,
   isBookingReturned,
+  formatDate,
+  fetchData
 }) {
   const [activeTab, setActiveTab] = useState("return");
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
@@ -39,6 +41,7 @@ function ReturnOrderPopup({
   const [selectedItems, setSelectedItems] = useState([]);
   const [remarks, setRemarks] = useState({});
   const [selectedRows, setSelectedRows] = useState([]);
+  const [itemNames, setItemNames] = useState([]);
   const [bundleIds, setBundleIds] = useState(new Set());
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
@@ -159,6 +162,12 @@ function ReturnOrderPopup({
       [index]: value,
     }));
   };
+
+  useEffect(() => {
+    const names = rentalItems.map(item => item.item_name);
+    setItemNames(names);
+  }, [rentalItems]);
+
 
   const handleReturnBooking = async () => {
     try {
@@ -654,6 +663,9 @@ function ReturnOrderPopup({
         onRedirectToCameraList={onRedirectToCameraList}
         toDate={toDate}
         setToDate={setToDate}
+        formatDate={formatDate}
+        itemNames={itemNames}
+        fetchData={fetchData}
       />
     </div>
   );

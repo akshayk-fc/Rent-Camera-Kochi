@@ -466,72 +466,72 @@ def process_quotation(quotation_name, booking_entry_id):
     except Exception as e:
         frappe.throw(f"Failed to process quotation: {str(e)}")
 
-@frappe.whitelist(allow_guest=True)
-def extend_bookings_availability(booking_id, new_to_date):
-    doc = frappe.get_doc("Booking Entry", booking_id)
-    new_from_date = doc.actual_to_date
-    status = doc.status
-    items = frappe.get_all(
-        "Booking details Table",
-        filters={'parent': doc.name},
-        fields=['rental_item_id', 'pricelist_name']
-    )
+# @frappe.whitelist(allow_guest=True)
+# def extend_bookings_availability(booking_id, new_to_date):
+#     doc = frappe.get_doc("Booking Entry", booking_id)
+#     new_from_date = doc.actual_to_date
+#     status = doc.status
+#     items = frappe.get_all(
+#         "Booking details Table",
+#         filters={'parent': doc.name},
+#         fields=['rental_item_id', 'pricelist_name']
+#     )
 
-    unavailable_items = []
-    available_items = []
+#     unavailable_items = []
+#     available_items = []
 
-    for item in items:
-        bookings = frappe.db.sql("""
-            SELECT
-                be.name, be.status, bdt.rental_item_id
-            FROM
-                `tabBooking Entry` AS be
-            JOIN
-                `tabBooking details Table` AS bdt
-            ON
-                bdt.parent = be.name
-            WHERE
-                bdt.rental_item_id = %(rental_item_id)s
-                AND be.name != %(current_booking_id)s
-                AND be.status IN ('Reserved', 'Rented')
-                AND (
-                    (be.rental_from_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
-                    (be.actual_to_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
-                    (be.rental_from_date <= %(new_from_date)s AND be.actual_to_date >= %(new_to_date)s)
-                )
-        """, {
-            "current_booking_id": booking_id,
-            "rental_item_id": item['rental_item_id'],
-            "new_from_date": new_from_date,
-            "new_to_date": new_to_date
-        }, as_dict=True)
+#     for item in items:
+#         bookings = frappe.db.sql("""
+#             SELECT
+#                 be.name, be.status, bdt.rental_item_id
+#             FROM
+#                 `tabBooking Entry` AS be
+#             JOIN
+#                 `tabBooking details Table` AS bdt
+#             ON
+#                 bdt.parent = be.name
+#             WHERE
+#                 bdt.rental_item_id = %(rental_item_id)s
+#                 AND be.name != %(current_booking_id)s
+#                 AND be.status IN ('Reserved', 'Rented')
+#                 AND (
+#                     (be.rental_from_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
+#                     (be.actual_to_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
+#                     (be.rental_from_date <= %(new_from_date)s AND be.actual_to_date >= %(new_to_date)s)
+#                 )
+#         """, {
+#             "current_booking_id": booking_id,
+#             "rental_item_id": item['rental_item_id'],
+#             "new_from_date": new_from_date,
+#             "new_to_date": new_to_date
+#         }, as_dict=True)
 
-        if bookings:
-            item_statuses = [b['status'] for b in bookings]  # Get all statuses of the conflicting bookings
-            unavailable_items.append({"item_id": item['rental_item_id'], "statuses": item_statuses})
-        else:
-            available_items.append(item['rental_item_id'])
+#         if bookings:
+#             item_statuses = [b['status'] for b in bookings]  # Get all statuses of the conflicting bookings
+#             unavailable_items.append({"item_id": item['rental_item_id'], "statuses": item_statuses})
+#         else:
+#             available_items.append(item['rental_item_id'])
 
-    # Add the lists to the response
-    frappe.local.response['availability'] = {
-        "available_items": available_items,
-        "unavailable_items": unavailable_items
-    }
+#     # Add the lists to the response
+#     frappe.local.response['availability'] = {
+#         "available_items": available_items,
+#         "unavailable_items": unavailable_items
+#     }
 
-    if unavailable_items:
-        unavailable_msg = ", ".join([f"{item['item_id']} ({', '.join(item['statuses'])})" for item in unavailable_items])
-        frappe.msgprint(
-            f"The following items are unavailable for the selected period: {unavailable_msg}",
-            alert=True
-        )
+#     if unavailable_items:
+#         unavailable_msg = ", ".join([f"{item['item_id']} ({', '.join(item['statuses'])})" for item in unavailable_items])
+#         frappe.msgprint(
+#             f"The following items are unavailable for the selected period: {unavailable_msg}",
+#             alert=True
+#         )
         
-        # Check if all unavailable items are either Reserved or Rented
-        all_statuses = {status for item in unavailable_items for status in item['statuses']}
-        if all_statuses.issubset({"Reserved", "Rented"}):
-            frappe.msgprint("All unavailable items are either Reserved or Rented.", alert=True)
+#         # Check if all unavailable items are either Reserved or Rented
+#         all_statuses = {status for item in unavailable_items for status in item['statuses']}
+#         if all_statuses.issubset({"Reserved", "Rented"}):
+#             frappe.msgprint("All unavailable items are either Reserved or Rented.", alert=True)
         
-        # Check if all unavailable items are Reserved
-        if all_statuses == {"Reserved"}:
-            frappe.msgprint("All unavailable items are Reserved.", alert=True)
-    else:
-        frappe.msgprint("All items are available for the selected period.", alert=True)
+#         # Check if all unavailable items are Reserved
+#         if all_statuses == {"Reserved"}:
+#             frappe.msgprint("All unavailable items are Reserved.", alert=True)
+#     else:
+#         frappe.msgprint("All items are available for the selected period.", alert=True)

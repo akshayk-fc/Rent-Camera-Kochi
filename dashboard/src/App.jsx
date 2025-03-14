@@ -611,6 +611,8 @@ function App() {
                   extendreturnDate={extendreturnDate}
                   isLoading={isLoading}
                   setIsLoading={setIsLoading}
+                  formatDate={formatDate}
+                  fetchData={fetchData}
                 />
               )}
             </div>
