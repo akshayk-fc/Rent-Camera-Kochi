@@ -93,18 +93,18 @@ def update_customer_contact(contact_name, new_mobile_no):
             customer.save(ignore_permissions=True)
 
             # Update phone_nos child table in Contact doctype
+            # Update phone_nos child table in Contact doctype
+                        # Update phone_nos child table in Contact doctype
             updated = False
             for phone_entry in contact.phone_nos:
-                if phone_entry.phone == customer.custom_alternate_number:
+                if not phone_entry.is_primary_mobile_no:  # Find the existing alternate number
                     phone_entry.phone = new_mobile_no
                     updated = True
                     break
 
+            # If no alternate phone entry was found, return an error (instead of adding a new row)
             if not updated:
-                contact.append("phone_nos", {
-                    "phone": new_mobile_no,
-                    "is_primary_mobile_no": 0  # Marking it as an alternate number
-                })
+                return {"success": False, "message": "No alternate contact found to update."}
 
             contact.save(ignore_permissions=True)
             frappe.db.commit()
