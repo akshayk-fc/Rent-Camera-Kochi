@@ -588,7 +588,7 @@ function RentalCart({
     }
   
     // const quotationName = quotationNames[0];
-    const quotationName = quotationNames.length > 1 ? quotationNames[1] : quotationNames[0];
+    const quotationName = quotationNames.length > 1 ? quotationNames[quotationNames.length - 1] : quotationNames[0];
 
     const csrfToken = getCSRFToken();
     setIsDisabled(true);
