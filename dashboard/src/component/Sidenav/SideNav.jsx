@@ -110,9 +110,6 @@ const SideNav = ({
             warehouse_name: warehouse_data.warehouse,
           }));
           setWarehouses(formattedData);
-          if (formattedData.length > 0) {
-            setSelectedWarehouse(formattedData[0].warehouse_name);
-          }
         }
       } catch (error) {
         console.error("Failed to fetch warehouses:", error);
