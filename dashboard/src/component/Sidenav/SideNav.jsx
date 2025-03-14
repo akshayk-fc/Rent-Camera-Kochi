@@ -51,7 +51,8 @@ const SideNav = ({
   fetchData,
   setCurrentPage,
   isLoading,
-  addToast
+  addToast,
+  setIsUserWarehouse,
 }) => {
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -90,6 +91,7 @@ const SideNav = ({
         const userWarehouse = await getUserWarehouse();
     
         if (userWarehouse) {
+          setIsUserWarehouse(true);
           if (Array.isArray(userWarehouse)) {
             setWarehouses(userWarehouse);
             setSelectedWarehouse(userWarehouse[0]?.warehouse || ""); 
@@ -105,6 +107,7 @@ const SideNav = ({
           }
         } else {
           const response = await getWarehouseList();
+          setIsUserWarehouse(false);
           const formattedData = response.map((warehouse_data) => ({
             id: warehouse_data.warehouse_id,
             warehouse_name: warehouse_data.warehouse,
