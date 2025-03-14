@@ -473,21 +473,57 @@ function RentalCart({
             if (response.status === 200) {
                 let updatedCart;
 
+                // if (isSubitem) {
+                //     updatedCart = mainCartItems.map(cartItem => {
+                //         if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code || subItem.rental_item_id === item.rental_item_id)) {
+                //             return {
+                //                 ...cartItem,
+                //                 bundleItems: cartItem.bundleItems.filter(subItem => 
+                //                     // Remove only the specific subitem that matches the deleted subitem
+                //                     !(subItem.bundle_item_code === item.bundle_item_code && subItem.rental_item_id === item.rental_item_id)
+                //                 )
+                //             };
+                //         }
+                //         return cartItem;
+                //     });
+                // } 
                 if (isSubitem) {
-                    updatedCart = mainCartItems.map(cartItem => {
-                        if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code || subItem.rental_item_id === item.rental_item_id)) {
-                            return {
-                                ...cartItem,
-                                bundleItems: cartItem.bundleItems.filter(subItem => 
-                                    // Remove only the specific subitem that matches the deleted subitem
-                                    !(subItem.bundle_item_code === item.bundle_item_code && subItem.rental_item_id === item.rental_item_id)
-                                )
-                            };
-                        }
-                        return cartItem;
-                    });
-                } else {
-                    // Remove main item and all its subitems
+                  updatedCart = mainCartItems.map((cartItem) => {            
+                    const hasBundleItems = cartItem.bundleItems && Array.isArray(cartItem.bundleItems);
+                    const hasSubitems = cartItem.subitems && Array.isArray(cartItem.subitems);
+                
+                    if (hasBundleItems || hasSubitems) {
+                      const updatedItem = { ...cartItem };
+                      if (hasBundleItems) {
+                        updatedItem.bundleItems = cartItem.bundleItems.filter(
+                          (subItem) => {
+                            return !(
+                              (subItem.bundle_item_code && subItem.bundle_item_code === item.bundle_item_code) ||
+                              (subItem.rental_item_id && subItem.rental_item_id === item.rental_item_id) ||
+                              (subItem.id && subItem.id === item.id)
+                            );
+                          }
+                        );
+                      }
+                      if (hasSubitems) {
+                        updatedItem.subitems = cartItem.subitems.filter(
+                          (subItem) => {
+                            return !(
+                              (subItem.bundle_item_code && subItem.bundle_item_code === item.bundle_item_code) ||
+                              (subItem.rental_item_id && subItem.rental_item_id === item.rental_item_id) ||
+                              (subItem.id && subItem.id === item.id)
+                            );
+                          }
+                        );
+                      }
+                
+                      return updatedItem;
+                    }
+                    return cartItem;
+                  });
+                }
+                
+                else {
                     updatedCart = mainCartItems.filter(cartItem => 
                         !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id || deletedItem.rental_item_id === cartItem.rental_item_id)
                     );
@@ -545,13 +581,15 @@ function RentalCart({
       addToast("customer Name is required to apply discount", "error");
       return;
     }
-  
+    console.log("quotationNames",quotationNames)
     if (!additionalDiscountPercentage && !additionalDiscountAmount) {
       addToast("Please enter a discount amount or percentage.", "error");
       return;
     }
   
-    const quotationName = quotationNames[0];
+    // const quotationName = quotationNames[0];
+    const quotationName = quotationNames.length > 1 ? quotationNames[1] : quotationNames[0];
+
     const csrfToken = getCSRFToken();
     setIsDisabled(true);
   
