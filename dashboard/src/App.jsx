@@ -62,6 +62,7 @@ function App() {
   const [extendreturnDate, setExtendReturnDate] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [defaultPriceList, setDefaultPriceList] = useState(null);
+  const [isUserWarehouse, setIsUserWarehouse] = useState(false);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -465,6 +466,7 @@ function App() {
       fetchQuotations();
     }
   }, [selectedCustomer]);
+  
 
   const handleClearFilter = () => {
     if (mainCartItems.length > 0) {
@@ -483,9 +485,11 @@ function App() {
     setFilterCustomer("");
     setfilterBrands("");
     setFinancialData(allBookingData);
-    // setSelectedWarehouse("");
     setExtendPickupDate(null);
     setExtendReturnDate(null);
+    if (!isUserWarehouse) {
+      setSelectedWarehouse("");
+    }
   };
 
   return (
@@ -546,7 +550,8 @@ function App() {
                   setExtendPickupDate={setExtendPickupDate}
                   setExtendReturnDate={setExtendReturnDate}
                   isLoading={isLoading}           
-                  addToast={addToast}       
+                  addToast={addToast}  
+                  setIsUserWarehouse={setIsUserWarehouse}     
                 />
               )}
             </div>
