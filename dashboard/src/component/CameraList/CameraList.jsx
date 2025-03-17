@@ -100,11 +100,24 @@ const CameraList = ({
     }
   }, [pickupDate, returnDate]);
 
-  const handlePriceListChange = (priceList) => {
-    setSelectedPriceList(priceList);
+  const [isNewloading,setNewLoading]=useState(false)
+
+  const handlePriceListChange = async(priceList) => {
+    try {
+      setSelectedPriceList(priceList);
+
+          setNewLoading(true)
+          // await new Promise((resolve) => setTimeout(resolve, 5000));
+
     const pageForPriceList = pageNumbers[priceList] || 1;
     setCurrentPage(pageForPriceList);
     fetchData();
+  } catch (error) {
+      console.log("FFFFF",error);
+      
+  }finally{
+   setNewLoading(false)
+  }
   };
 
   const toggleSort = () => setIsSortActive(!isSortActive);
@@ -554,7 +567,7 @@ const CameraList = ({
 
           {activeTab === "grid" && (
             <div className="flex flex-wrap w-full justify-center gap-2">
-              {cameras.length > 0 ? (
+              {isNewloading ?<div>loding</div>:cameras.length > 0 ? (
                 cameras.map((camera, index) => {
                   const cameraData = quantities[camera.id] || {
                     quantity: 0,
