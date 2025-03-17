@@ -24,16 +24,13 @@ function Header({
 
   return (
     <header className="w-full">
-      {/* Top Navbar */}
       <div className="bg-yellow-400 p-2 flex items-center justify-between w-full">
-        {/* Logo */}
         <div className="flex items-center">
           <a href={VITE_PUBLIC_DASHBOARD}>
             <img src={cameralogo} alt="Logo" className="h-12 w-auto" />
           </a>
         </div>
 
-        {/* Search Bar (Visible on medium and larger screens) */}
         <div className="hidden md:flex items-center bg-transparent rounded-lg w-1/2">
           <input
             type="text"
@@ -51,7 +48,6 @@ function Header({
           </div>
         </div>
 
-        {/* FAQ and Profile (For larger screens) */}
         <a
           href={VITE_PUBLIC_DESK_LINK}
           className="hidden md:inline text-black font-semibold text-lg"
