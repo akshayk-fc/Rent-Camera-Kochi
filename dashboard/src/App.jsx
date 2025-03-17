@@ -257,10 +257,14 @@ function App() {
 
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
 
+      if (query) {
+        filters.item_name = query;
+      }
+
       let cameraListData = { items: [] };
 
-      if (query || forceAvailable) {
-        const response = await searchItems(query, selectedPriceList);
+      if (forceAvailable) {
+        const response = await searchItems(selectedPriceList);
         cameraListData.items = response;
       } else {
         cameraListData = await getCameraList({
@@ -269,17 +273,6 @@ function App() {
           page_size: pageSize,
         });
       }
-
-      // const productBundleData = await getProductBundleList();
-      // const productBundles = productBundleData.message || [];
-
-      // Map bundles for quick lookup
-      // const bundleMap = productBundles.reduce((acc, bundle) => {
-      //   if (bundle.items && bundle.items.length > 0) {
-      //     acc[bundle.bundle_id] = bundle.items[0].bundle_item_code; // Store first bundle item code
-      //   }
-      //   return acc;
-      // }, {});
 
       const filteredItems = rentalItemsForCameraList.length
         ? cameraListData.items.filter((item) =>
@@ -356,11 +349,13 @@ function App() {
   const handleKeyDown = (event) => {
     if (event.key === "Enter") {
       fetchData(searchQuery);
+      setCurrentPage(1);
     }
   };
 
   const handleSearchClick = () => {
     fetchData(searchQuery);
+    setCurrentPage(1);
   };
 
   const closeModal = () => {

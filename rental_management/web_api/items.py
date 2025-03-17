@@ -341,7 +341,7 @@ def get_price_lists():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse=None, page=1, page_size=12):
+def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id=None, warehouse=None, page=1, page_size=12):
     def fetch_children(parent):
         """Recursively fetch child item groups and their items"""
         children = frappe.get_all(
@@ -394,6 +394,12 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
         filters.append("ip.price_list = %s")
     if warehouse:
         filters.append("COALESCE(bn.warehouse, bin_bundle.warehouse) = %s")
+    if item_name:
+        filters.append("i.item_name LIKE %s")
+    # if barcode:
+    #     filters.append("br.barcode LIKE %s")
+    # if item_name:
+    #     filters.append("(i.item_name LIKE %s  OR br.barcode LIKE %s)")
 
     where_clause = " AND ".join(filters)
     args = []
@@ -405,6 +411,13 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
         args.append(price_list_id)
     if warehouse:
         args.append(warehouse)
+    if item_name:
+        args.append(f"%{item_name}%")
+    # if barcode:
+    #     args.append(f"%{barcode}")
+    # if item_name :
+    #     args.append(f"%{item_name}%")
+    #     args.append(f"%{item_name}%")
 
     page = int(page)
     page_size = int(page_size)
@@ -431,7 +444,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
         LEFT JOIN 
             `tabBrand` b ON b.name = i.brand
         LEFT JOIN 
-            `tabItem Group` ig ON ig.name = i.item_group
+            `tabItem Group` ig ON ig.name = i.item_group    
         LEFT JOIN 
             `tabBin` bn ON bn.item_code = i.name
             AND bn.modified = (
@@ -515,6 +528,7 @@ def get_item_list(category_id=None, brand_id=None, price_list_id=None, warehouse
             "total_pages": total_pages,
         },
     }
+
 
 
 @frappe.whitelist(allow_guest=True)
