@@ -111,7 +111,7 @@ const CameraList = ({
 
     const pageForPriceList = pageNumbers[priceList] || 1;
     setCurrentPage(pageForPriceList);
-    fetchData();
+    // fetchData();
   } catch (error) {
       console.log("FFFFF",error);
       

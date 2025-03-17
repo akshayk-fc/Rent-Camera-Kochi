@@ -313,7 +313,7 @@ function App() {
           warehouses: item.warehouse_name, 
         
       }));
-      // console.log("filters",filters,"formattedData=========>fEATCHdATA",formattedData);
+      console.log("filters",filters,"formattedData=========>fEATCHdATA",formattedData);
 
       setCameras(formattedData);
 
@@ -338,7 +338,7 @@ function App() {
     selectedCategory,
     selectedBrands,
     selectedWarehouse,
-    // selectedPriceList,
+    selectedPriceList,
     currentPage,
     pickupDate,
     actual_returnDate,
@@ -540,7 +540,6 @@ function App() {
                   setCurrentPageBooking={setCurrentPageBooking}
                   setSelectedWarehouse={setSelectedWarehouse}
                   selectedWarehouse={selectedWarehouse}
-                  fetchData={fetchData}
                   setCurrentPage={setCurrentPage}
                   extendpickupDate={extendpickupDate}
                   extendreturnDate={extendreturnDate}
@@ -583,7 +582,6 @@ function App() {
                   onPageChange={handlePageChange}
                   pageNumbers={pageNumbers}
                   formatDate={formatDate}
-                  fetchData={fetchData}
                   selectedPriceList={selectedPriceList}
                   setSelectedPriceList={setSelectedPriceList}
                   loading={loading}

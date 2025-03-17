@@ -48,7 +48,6 @@ const SideNav = ({
   extendreturnDate,
   setExtendReturnDate,
   selectedWarehouse,
-  fetchData,
   setCurrentPage,
   isLoading,
   addToast,
