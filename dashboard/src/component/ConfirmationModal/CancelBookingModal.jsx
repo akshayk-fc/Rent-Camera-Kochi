@@ -131,7 +131,7 @@ const CancelBookingModal = ({
                 </tr>
               </thead>
               <tbody>
-                {reservedData.map((entry) => {
+                {[...new Map(reservedData.map(entry => [entry.booking_entry, entry])).values()].map((entry) => {
                   // Format the date fields
                   const formattedRentalFromDate = formatDate(
                     entry.rental_from_date
