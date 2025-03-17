@@ -238,6 +238,7 @@ function App() {
     setForceAvailable(true);
     setSalesAvailable(true);
   };
+  
 
   const fetchData = async (query = searchQuery) => {
     setLoading(true);
@@ -258,13 +259,13 @@ function App() {
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
 
       if (query) {
-        filters.item_name = query;
+        filters.item_name = query; 
       }
 
       let cameraListData = { items: [] };
 
       if (forceAvailable) {
-        const response = await searchItems(selectedPriceList);
+        const response = await searchItems(query, selectedPriceList);
         cameraListData.items = response;
       } else {
         cameraListData = await getCameraList({
