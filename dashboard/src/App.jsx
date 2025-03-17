@@ -313,6 +313,7 @@ function App() {
           warehouses: item.warehouse_name, 
         
       }));
+      // console.log("filters",filters,"formattedData=========>fEATCHdATA",formattedData);
 
       setCameras(formattedData);
 
@@ -337,7 +338,7 @@ function App() {
     selectedCategory,
     selectedBrands,
     selectedWarehouse,
-    selectedPriceList,
+    // selectedPriceList,
     currentPage,
     pickupDate,
     actual_returnDate,
