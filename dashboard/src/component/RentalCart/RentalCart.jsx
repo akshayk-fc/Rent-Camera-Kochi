@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { GoImage } from "react-icons/go";
 import { IoIosArrowDown, IoIosArrowUp, IoMdPerson } from "react-icons/io";
 import { MdLocalPhone, MdDelete } from "react-icons/md";
 import { TiDelete } from "react-icons/ti";
 import axios from "axios";
 import {
   PiCaretUpDownLight,
-  PiCaretDownBold,
-  PiCaretUpBold,
 } from "react-icons/pi";
 import { LuImage, LuShoppingCart } from "react-icons/lu";
 import {
@@ -20,7 +17,6 @@ import {
   validateOtp,
   extendBooking,
   updateAdditionalDiscount,
-  removeCartItem,
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
@@ -34,8 +30,6 @@ function RentalCart({
   addToast,
   totalAmountCart,
   settotalAmountCart,
-  forceAvailable,
-  financialData,
   exbookingEntryName,
   salesAvailable,
   setQuotationNames,
@@ -51,7 +45,6 @@ function RentalCart({
   const [enteredOtp, setEnteredOtp] = useState("");
   const [isOtpVerified, setOtpVerified] = useState(false);
   const [isOtpSent, setOtpSent] = useState(false);
-  const [hoveredItemId, setHoveredItemId] = useState({});
   const [additionalDiscountPercentage, setadditionalDiscountPercentage] =
     useState("");
   const [additionalDiscountAmount, setadditionalDiscountAmount] = useState("");
@@ -60,8 +53,9 @@ function RentalCart({
   const [isDisabled, setIsDisabled] = useState(false);
   const [isAddDiscount, setAddDiscount] = useState(false);
   const [isAddPercentage, setAddPercentage] = useState(false);
-  const [quotationTotal, setQuotationTotal] = useState(0);
   const [expandedItemId, setExpandedItemId] = useState(null);
+  const [isCheckoutStarted, setIsCheckoutStarted] = useState(false);
+
 
   // API Functionalities.
 
@@ -321,6 +315,7 @@ function RentalCart({
       if (response.message) {
         addToast("OTP sent successfully", "success");
         setOtpSent(true);
+        setIsCheckoutStarted(true);
       }
     } catch (error) {
       addToast(
@@ -951,13 +946,13 @@ function RentalCart({
 
         <div className="mt-4 flex flex-col gap-3">
           <button
-            disabled={!quotationNames[0]}
+            disabled={!quotationNames[0] || isCheckoutStarted}
             onClick={continueToCheckout}
             className={`h-8 p-2 text-sm font-semibold rounded-md text-white 
               ${
-                quotationNames[0]
-                  ? "bg-[#4B5150] hover:bg-yellow-500"
-                  : "bg-gray-400 cursor-not-allowed"
+                !quotationNames[0] || isCheckoutStarted
+                  ? "bg-gray-400 cursor-not-allowed" 
+                  : "bg-[#4B5150] hover:bg-yellow-500"
               }
             `}
           >
@@ -994,7 +989,7 @@ function RentalCart({
                 ? "bg-green-500 text-white"
                 : "bg-gray-300 text-gray-600 cursor-not-allowed"
             }`}
-            disabled={!isOtpVerified} // Disable if OTP not verified
+            disabled={!isOtpVerified} 
           >
             Confirm to Checkout
           </button>
