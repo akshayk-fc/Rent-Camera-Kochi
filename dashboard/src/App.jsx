@@ -313,7 +313,6 @@ function App() {
           warehouses: item.warehouse_name, 
         
       }));
-      console.log("filters",filters,"formattedData=========>fEATCHdATA",formattedData);
 
       setCameras(formattedData);
 
@@ -595,6 +594,7 @@ function App() {
                   setDefaultPriceList={setDefaultPriceList}
                   itemsState={itemsState}
                   setItemsState={setItemsState}
+                  fetchData={fetchData}
                 />
               ) : (
                 <CardList
@@ -613,7 +613,6 @@ function App() {
                   isLoading={isLoading}
                   setIsLoading={setIsLoading}
                   formatDate={formatDate}
-                  fetchData={fetchData}
                 />
               )}
             </div>

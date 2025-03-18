@@ -468,7 +468,7 @@ const CameraList = ({
       <div className="w-full main-container">
         <div className="flex flex-wrap items-center justify-between p-2">
           <div className="flex flex-1 items-center gap-1.5 mb-4 flex-wrap rent-options-container">
-            <button
+            {/* <button
               className={`flex items-center justify-center text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px] gap-1.5 transition-colors duration-300 ${
                 isSortActive ? "bg-[#F5C725]" : ""
               }`}
@@ -477,7 +477,7 @@ const CameraList = ({
               <BsArrowDownUp />
               Sort
               <IoIosArrowDown />
-            </button>
+            </button> */}
             {/* 
             {!showRentOptions ? (
               <button
