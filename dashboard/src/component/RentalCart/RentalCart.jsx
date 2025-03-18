@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { IoIosArrowDown, IoIosArrowUp, IoMdPerson } from "react-icons/io";
 import { MdLocalPhone, MdDelete } from "react-icons/md";
 import { TiDelete } from "react-icons/ti";
@@ -57,18 +57,20 @@ function RentalCart({
   const [isAddPercentage, setAddPercentage] = useState(false);
   const [expandedItemId, setExpandedItemId] = useState(null);
   const [isCheckoutStarted, setIsCheckoutStarted] = useState(false);
+  const [timer, setTimer] = useState(0);
+  const timerRef = useRef(null);
 
   // API Functionalities.
-
+  
   const getCSRFToken = () => {
     return window.csrf_token;
   };
 
   const toggleSubitems = (index) => {
     if (expandedItemId === index) {
-      setExpandedItemId(null); // Collapse if already expanded
+      setExpandedItemId(null); 
     } else {
-      setExpandedItemId(index); // Expand the clicked item
+      setExpandedItemId(index);
     }
   };
 
@@ -316,6 +318,18 @@ function RentalCart({
         addToast("OTP sent successfully", "success");
         setOtpSent(true);
         setIsCheckoutStarted(true);
+        setTimer(120);
+
+        timerRef.current = setInterval(() => {
+          setTimer((prev) => {
+            if (prev <= 1) {
+              clearInterval(timerRef.current);
+              setIsCheckoutStarted(false); // Re-enable button only if OTP is NOT verified
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
       }
     } catch (error) {
       addToast(
@@ -642,9 +656,18 @@ function RentalCart({
         "error"
       );
     } finally {
-      setIsDisabled(false); // Re-enable the button
+      setIsDisabled(false); 
     }
   };
+
+  useEffect(() => {
+    if (isOtpVerified) {
+      clearInterval(timerRef.current); 
+      setTimer(0);
+      setIsCheckoutStarted(true); 
+    }
+  }, [isOtpVerified]);
+
 
   return (
     <div className="max-w-full mx-auto relative w-full px-2">
@@ -978,6 +1001,11 @@ function RentalCart({
           >
             Continue to Checkout
           </button>
+          {isCheckoutStarted && !isOtpVerified && (
+            <p className="text-sm text-gray-600">
+              Resend after {timer} seconds
+            </p>
+          )}
 
           <div className="flex flex-col sm:flex-row gap-3 items-center">
             <div className="relative flex w-full">
@@ -987,11 +1015,11 @@ function RentalCart({
                 placeholder="Enter OTP"
                 value={enteredOtp}
                 onChange={handleOtpChange}
-                disabled={isOtpVerified} 
+                disabled={isOtpVerified}
               />
               <button
                 onClick={verifyOtp}
-                disabled={!isOtpSent || isOtpVerified} 
+                disabled={!isOtpSent || isOtpVerified}
                 className={`h-8 w-1/3 rounded-md absolute right-0 top-0 transform -translate-y-0 ${
                   isOtpVerified
                     ? "bg-green-500 text-white cursor-not-allowed"
@@ -1016,6 +1044,7 @@ function RentalCart({
           >
             Confirm to Checkout
           </button>
+
 
           <QuotationSubmitModal
             isOpen={isClearCartModalOpen}

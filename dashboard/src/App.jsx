@@ -613,6 +613,7 @@ function App() {
                   isLoading={isLoading}
                   setIsLoading={setIsLoading}
                   formatDate={formatDate}
+                  fetchData={fetchData}
                 />
               )}
             </div>
