@@ -547,7 +547,8 @@ function App() {
                   setExtendReturnDate={setExtendReturnDate}
                   isLoading={isLoading}           
                   addToast={addToast}  
-                  setIsUserWarehouse={setIsUserWarehouse}     
+                  setIsUserWarehouse={setIsUserWarehouse}   
+                  isUserWarehouse={isUserWarehouse}  
                 />
               )}
             </div>

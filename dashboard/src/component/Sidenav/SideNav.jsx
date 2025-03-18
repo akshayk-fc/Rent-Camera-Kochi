@@ -4,7 +4,7 @@ import {
   getCustomerLists,
   getCategories,
   getWarehouseList,
-  getUserWarehouse
+  getUserWarehouse,
 } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
@@ -12,6 +12,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
 import { renderTimeViewClock } from "@mui/x-date-pickers/timeViewRenderers";
+import { MdOutlineClear } from "react-icons/md";
 import dayjs from "dayjs";
 import { VITE_PUBLIC_ADD_CUSTOMER_URL } from "../../../../constants.js";
 
@@ -52,6 +53,7 @@ const SideNav = ({
   isLoading,
   addToast,
   setIsUserWarehouse,
+  isUserWarehouse
 }) => {
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -88,12 +90,12 @@ const SideNav = ({
     const fetchWarehouses = async () => {
       try {
         const userWarehouse = await getUserWarehouse();
-    
+
         if (userWarehouse) {
           setIsUserWarehouse(true);
           if (Array.isArray(userWarehouse)) {
             setWarehouses(userWarehouse);
-            setSelectedWarehouse(userWarehouse[0]?.warehouse || ""); 
+            setSelectedWarehouse(userWarehouse[0]?.warehouse || "");
           } else if (userWarehouse.warehouse_name) {
             const formattedData = [
               {
@@ -117,8 +119,6 @@ const SideNav = ({
         console.error("Failed to fetch warehouses:", error);
       }
     };
-    
-  
 
     const fetchCustomers = async () => {
       try {
@@ -227,6 +227,26 @@ const SideNav = ({
     setCurrentPage(1);
   };
 
+  const clearCategoryFilter = (e) => {
+    e.stopPropagation();
+    setSelectedCategory("");
+    setCategorySearchTerm("");
+  };
+
+  const clearBrandFilter = (e) => {
+    e.stopPropagation();
+    setSelectedBrands("");
+    setBrandSearchTerm("");
+  }
+
+  const clearWarehouseFilter = (e) => {
+    if (!isUserWarehouse) {
+      e.stopPropagation();
+      setSelectedWarehouse("");
+      setWarehouseSearchTerm("");
+    }
+  }
+
   const addCustomer = () => {
     const redirectUrl = `${VITE_PUBLIC_ADD_CUSTOMER_URL}`;
     window.location.href = redirectUrl;
@@ -234,14 +254,22 @@ const SideNav = ({
 
   const handlePickupDateChange = (date) => {
     setExtendPickupDate(date);
-    
-    if (extendreturnDate && date && new Date(extendreturnDate) < new Date(date)) {
+
+    if (
+      extendreturnDate &&
+      date &&
+      new Date(extendreturnDate) < new Date(date)
+    ) {
       setExtendReturnDate(null);
     }
   };
-  
+
   const handleReturnDateChange = (date) => {
-    if (extendpickupDate && date && new Date(date) < new Date(extendpickupDate)) {
+    if (
+      extendpickupDate &&
+      date &&
+      new Date(date) < new Date(extendpickupDate)
+    ) {
       addToast("To Date cannot be earlier than From Date!", "error");
       return;
     }
@@ -478,12 +506,20 @@ const SideNav = ({
                   </label>
                   <div className="relative">
                     <div
-                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer flex items-center justify-between"
                       onClick={() =>
                         setIsCategoryDropdownOpen(!isCategoryDropdownOpen)
                       }
                     >
-                      {selectedCategory || "Select a Category"}
+                      <span>{selectedCategory || "Select a Category"}</span>
+                      {selectedCategory && (
+                        <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearCategoryFilter}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                      )}
                     </div>
                     {isCategoryDropdownOpen && (
                       <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
@@ -527,12 +563,20 @@ const SideNav = ({
                   </label>
                   <div className="relative">
                     <div
-                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer flex items-center justify-between"
                       onClick={() =>
                         setIsBrandDropdownOpen(!isBrandDropdownOpen)
                       }
                     >
-                      {selectedBrands || "Select a Brand"}
+                      <span>{selectedBrands || "Select a Brand"}</span>
+                      {selectedBrands && (
+                        <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearBrandFilter}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                      )}
                     </div>
                     {isBrandDropdownOpen && (
                       <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
@@ -572,12 +616,20 @@ const SideNav = ({
                   </label>
                   <div className="relative">
                     <div
-                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer flex items-center justify-between"
                       onClick={() =>
                         setIsWarehouseDropdownOpen(!isWarehouseDropdownOpen)
                       }
                     >
-                      {selectedWarehouse || "Select a Warehouse"}
+                      <span>{selectedWarehouse || "Select a Warehouse"}</span>
+                      {selectedWarehouse && (
+                        <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearWarehouseFilter}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                      )}
                     </div>
                     {isWarehouseDropdownOpen && (
                       <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
