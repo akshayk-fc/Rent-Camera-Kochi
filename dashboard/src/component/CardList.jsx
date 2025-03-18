@@ -21,6 +21,7 @@ const CardList = ({
   setIsLoading,
   allBookingData,
   formatDate,
+  fetchData
 }) => {
   const [toDate, setToDate] = useState(null);
   const itemsPerPage = 12;
@@ -146,6 +147,7 @@ const CardList = ({
                 addToast={addToast}
                 toDate={toDate}
                 formatDate={formatDate}
+                fetchData={fetchData}
                 setToDate={setToDate}
                 onRedirectToCameraList={() =>
                   onRedirectToCameraList(

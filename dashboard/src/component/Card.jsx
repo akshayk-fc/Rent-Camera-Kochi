@@ -18,6 +18,7 @@ const Card = ({
   setToDate,
   bookingEntryStatus,
   formatDate,
+  fetchData
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -110,6 +111,7 @@ const Card = ({
           closeReturnModal={closeReturnModal}
           isBookingReturned={isBookingReturned}
           formatDate={formatDate}
+          fetchData={fetchData}
         />
       </div>
     </div>

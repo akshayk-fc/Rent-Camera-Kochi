@@ -30,6 +30,7 @@ function ReturnOrderPopup({
   closeReturnModal,
   isBookingReturned,
   formatDate,
+  fetchData
 }) {
   const [activeTab, setActiveTab] = useState("return");
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
@@ -664,6 +665,7 @@ function ReturnOrderPopup({
         setToDate={setToDate}
         formatDate={formatDate}
         itemNames={itemNames}
+        fetchData={fetchData}
       />
     </div>
   );
