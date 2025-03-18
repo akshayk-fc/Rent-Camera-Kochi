@@ -3,9 +3,7 @@ import { IoIosArrowDown, IoIosArrowUp, IoMdPerson } from "react-icons/io";
 import { MdLocalPhone, MdDelete } from "react-icons/md";
 import { TiDelete } from "react-icons/ti";
 import axios from "axios";
-import {
-  PiCaretUpDownLight,
-} from "react-icons/pi";
+import { PiCaretUpDownLight } from "react-icons/pi";
 import { LuImage, LuShoppingCart } from "react-icons/lu";
 import {
   deleteQuotation,
@@ -20,7 +18,11 @@ import {
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
-import { VITE_PUBLIC_REDIRECT_URL,VITE_PUBLIC_SINGLE_CART,VITE_PUBLIC_SALE_INVOICE_URL } from "../../../../constants.js";
+import {
+  VITE_PUBLIC_REDIRECT_URL,
+  VITE_PUBLIC_SINGLE_CART,
+  VITE_PUBLIC_SALE_INVOICE_URL,
+} from "../../../../constants.js";
 
 function RentalCart({
   mainCartItems,
@@ -56,13 +58,11 @@ function RentalCart({
   const [expandedItemId, setExpandedItemId] = useState(null);
   const [isCheckoutStarted, setIsCheckoutStarted] = useState(false);
 
-
   // API Functionalities.
 
   const getCSRFToken = () => {
     return window.csrf_token;
   };
-
 
   const toggleSubitems = (index) => {
     if (expandedItemId === index) {
@@ -78,7 +78,7 @@ function RentalCart({
       const csrfToken = getCSRFToken();
       const deleteResponse = await deleteQuotation(selectedCustomer, csrfToken);
       if (deleteResponse.message?.success) {
-        setQuotationNames([])
+        setQuotationNames([]);
         setMainCartItems([]);
         addToast("Cart Cleared successfully", "success");
         settotalAmountCart([]);
@@ -163,7 +163,7 @@ function RentalCart({
         addToast("Quotation saved successfully", "success");
         setMainCartItems([]);
         settotalAmountCart([]);
-        setQuotationNames([])
+        setQuotationNames([]);
         setadditionalDiscountAmount("");
         setadditionalDiscountPercentage("");
       } else {
@@ -356,27 +356,25 @@ function RentalCart({
     setEnteredOtp(e.target.value);
   };
 
-
-
   // const handleDelete = async (item, isSubitem = false) => {
   //   console.log("hai")
   //   console.log("ancjl",mainCartItems)
   //   let itemsToDelete = [];
-  
+
   //   if (isSubitem) {
-      
+
   //     itemsToDelete = [{ rental_item_id: item.bundle_item_code, isSubitem: true }];
   //     console.log(itemsToDelete,"items to delte subitems")
   //   } else {
-      
+
   //     const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code) || [];
   //     itemsToDelete = [
-  //       { rental_item_id: item.id, isSubitem: false }, 
+  //       { rental_item_id: item.id, isSubitem: false },
   //       ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
   //     ];
   //     console.log("bundleitem to delete",itemsToDelete)
   //   }
-  
+
   //   if (itemsToDelete.length > 0) {
   //       try {
   //           const csrfToken = getCSRFToken();
@@ -384,13 +382,13 @@ function RentalCart({
   //               VITE_PUBLIC_SINGLE_CART,
   //               { customer: selectedCustomer, itemsToDelete },
   //               { headers: { "X-Frappe-CSRF-Token": csrfToken,"Content-Type": "application/json", "Accept": "application/json"} }
-                
+
   //           );
   //           console.log("response",response)
-  
+
   //           if (response.status === 200) {
   //               let updatedCart;
-  
+
   //               if (isSubitem) {
   //                   updatedCart = mainCartItems.map(cartItem => {
   //                       if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code)) {
@@ -403,11 +401,11 @@ function RentalCart({
   //                   });
   //               } else {
   //                   // Remove main item and all its subitems
-  //                   updatedCart = mainCartItems.filter(cartItem => 
+  //                   updatedCart = mainCartItems.filter(cartItem =>
   //                       !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id)
   //                   );
   //               }
-  
+
   //               setMainCartItems(updatedCart);
   //               console.log(mainCartItems,":knfjqeh")
   //               // console.log("Deleted:", item.bundle_item_code || item.name, "individually from frontend & backend");
@@ -422,144 +420,157 @@ function RentalCart({
   //   }
   // };
 
-
-
   const handleDelete = async (item, isSubitem = false) => {
-
     let itemsToDelete = [];
-    console.log(item.rental_item_id)
-    console.log(item)
+    console.log(item.rental_item_id);
+    console.log(item);
     if (isSubitem) {
-        itemsToDelete = [{ rental_item_id: item.bundle_item_code || item.rental_item_id, isSubitem: true }];
-        console.log(itemsToDelete, "items to delete subitems");
+      itemsToDelete = [
+        {
+          rental_item_id: item.bundle_item_code || item.rental_item_id,
+          isSubitem: true,
+        },
+      ];
+      console.log(itemsToDelete, "items to delete subitems");
     } else {
-        // const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code || item.rental_item_id) || [];
-        // itemsToDelete = [
-        //     { rental_item_id: item.id || item.rental_item_id, isSubitem: false }, 
-        //     ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
-        // ];
-        itemsToDelete = [{ rental_item_id: item.id || item.rental_item_id, isSubitem: false }];
+      // const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code || item.rental_item_id) || [];
+      // itemsToDelete = [
+      //     { rental_item_id: item.id || item.rental_item_id, isSubitem: false },
+      //     ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
+      // ];
+      itemsToDelete = [
+        { rental_item_id: item.id || item.rental_item_id, isSubitem: false },
+      ];
 
-        // Collect subitems from `subitems` array if it exists
-        if (item.subitems && Array.isArray(item.subitems)) {
-            item.subitems.forEach(subitem => {
-                itemsToDelete.push({ rental_item_id: subitem.rental_item_id, isSubitem: true });
-            });
-        }
-    
-        // Collect bundle item codes from `bundleItems` array if it exists
-        const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code || item.rental_item_id) || [];
-        bundleItemCodes.forEach(code => {
-            itemsToDelete.push({ rental_item_id: code, isSubitem: true });
+      // Collect subitems from `subitems` array if it exists
+      if (item.subitems && Array.isArray(item.subitems)) {
+        item.subitems.forEach((subitem) => {
+          itemsToDelete.push({
+            rental_item_id: subitem.rental_item_id,
+            isSubitem: true,
+          });
         });
-        console.log("bundle items to delete", itemsToDelete);
+      }
+
+      // Collect bundle item codes from `bundleItems` array if it exists
+      const bundleItemCodes =
+        item.bundleItems?.map(
+          (subItem) => subItem.bundle_item_code || item.rental_item_id
+        ) || [];
+      bundleItemCodes.forEach((code) => {
+        itemsToDelete.push({ rental_item_id: code, isSubitem: true });
+      });
+      console.log("bundle items to delete", itemsToDelete);
     }
 
     if (itemsToDelete.length > 0) {
-        try {
-            const csrfToken = getCSRFToken();
-            const response = await axios.post(
-                VITE_PUBLIC_SINGLE_CART,
-                { customer: selectedCustomer, itemsToDelete },
-                { headers: { "X-Frappe-CSRF-Token": csrfToken, "Content-Type": "application/json", "Accept": "application/json" } }
-            );
-            console.log("response", response);
+      try {
+        const csrfToken = getCSRFToken();
+        const response = await axios.post(
+          VITE_PUBLIC_SINGLE_CART,
+          { customer: selectedCustomer, itemsToDelete },
+          {
+            headers: {
+              "X-Frappe-CSRF-Token": csrfToken,
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+          }
+        );
+        console.log("response", response);
 
-            if (response.status === 200) {
-                let updatedCart;
+        if (response.status === 200) {
+          let updatedCart;
 
-                // if (isSubitem) {
-                //     updatedCart = mainCartItems.map(cartItem => {
-                //         if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code || subItem.rental_item_id === item.rental_item_id)) {
-                //             return {
-                //                 ...cartItem,
-                //                 bundleItems: cartItem.bundleItems.filter(subItem => 
-                //                     // Remove only the specific subitem that matches the deleted subitem
-                //                     !(subItem.bundle_item_code === item.bundle_item_code && subItem.rental_item_id === item.rental_item_id)
-                //                 )
-                //             };
-                //         }
-                //         return cartItem;
-                //     });
-                // } 
-                if (isSubitem) {
-                  updatedCart = mainCartItems.map((cartItem) => {            
-                    const hasBundleItems = cartItem.bundleItems && Array.isArray(cartItem.bundleItems);
-                    const hasSubitems = cartItem.subitems && Array.isArray(cartItem.subitems);
-                
-                    if (hasBundleItems || hasSubitems) {
-                      const updatedItem = { ...cartItem };
-                      if (hasBundleItems) {
-                        updatedItem.bundleItems = cartItem.bundleItems.filter(
-                          (subItem) => {
-                            return !(
-                              (subItem.bundle_item_code && subItem.bundle_item_code === item.bundle_item_code) ||
-                              (subItem.rental_item_id && subItem.rental_item_id === item.rental_item_id) ||
-                              (subItem.id && subItem.id === item.id)
-                            );
-                          }
-                        );
-                      }
-                      if (hasSubitems) {
-                        updatedItem.subitems = cartItem.subitems.filter(
-                          (subItem) => {
-                            return !(
-                              (subItem.bundle_item_code && subItem.bundle_item_code === item.bundle_item_code) ||
-                              (subItem.rental_item_id && subItem.rental_item_id === item.rental_item_id) ||
-                              (subItem.id && subItem.id === item.id)
-                            );
-                          }
-                        );
-                      }
-                
-                      return updatedItem;
+          // if (isSubitem) {
+          //     updatedCart = mainCartItems.map(cartItem => {
+          //         if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code || subItem.rental_item_id === item.rental_item_id)) {
+          //             return {
+          //                 ...cartItem,
+          //                 bundleItems: cartItem.bundleItems.filter(subItem =>
+          //                     // Remove only the specific subitem that matches the deleted subitem
+          //                     !(subItem.bundle_item_code === item.bundle_item_code && subItem.rental_item_id === item.rental_item_id)
+          //                 )
+          //             };
+          //         }
+          //         return cartItem;
+          //     });
+          // }
+          if (isSubitem) {
+            updatedCart = mainCartItems.map((cartItem) => {
+              const hasBundleItems =
+                cartItem.bundleItems && Array.isArray(cartItem.bundleItems);
+              const hasSubitems =
+                cartItem.subitems && Array.isArray(cartItem.subitems);
+
+              if (hasBundleItems || hasSubitems) {
+                const updatedItem = { ...cartItem };
+                if (hasBundleItems) {
+                  updatedItem.bundleItems = cartItem.bundleItems.filter(
+                    (subItem) => {
+                      return !(
+                        (subItem.bundle_item_code &&
+                          subItem.bundle_item_code === item.bundle_item_code) ||
+                        (subItem.rental_item_id &&
+                          subItem.rental_item_id === item.rental_item_id) ||
+                        (subItem.id && subItem.id === item.id)
+                      );
                     }
-                    return cartItem;
+                  );
+                }
+                if (hasSubitems) {
+                  updatedItem.subitems = cartItem.subitems.filter((subItem) => {
+                    return !(
+                      (subItem.bundle_item_code &&
+                        subItem.bundle_item_code === item.bundle_item_code) ||
+                      (subItem.rental_item_id &&
+                        subItem.rental_item_id === item.rental_item_id) ||
+                      (subItem.id && subItem.id === item.id)
+                    );
                   });
                 }
-                
-                else {
-                    updatedCart = mainCartItems.filter(cartItem => 
-                        !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id || deletedItem.rental_item_id === cartItem.rental_item_id)
-                    );
-                }
 
-                setMainCartItems(updatedCart);
-                console.log(mainCartItems, ": updated cart items");
-            } else {
-                console.error("Backend deletion failed:", response.data.message);
-            }
-        } catch (error) {
-            console.error("Error sending delete request:", error);
+                return updatedItem;
+              }
+              return cartItem;
+            });
+          } else {
+            updatedCart = mainCartItems.filter(
+              (cartItem) =>
+                !itemsToDelete.some(
+                  (deletedItem) =>
+                    deletedItem.rental_item_id === cartItem.id ||
+                    deletedItem.rental_item_id === cartItem.rental_item_id
+                )
+            );
+          }
+
+          setMainCartItems(updatedCart);
+          console.log(mainCartItems, ": updated cart items");
+        } else {
+          console.error("Backend deletion failed:", response.data.message);
         }
+      } catch (error) {
+        console.error("Error sending delete request:", error);
+      }
     } else {
-        console.log("No matching item found for deletion!");
+      console.log("No matching item found for deletion!");
     }
-};
+  };
 
+  useEffect(() => {}, [mainCartItems]);
 
+  useEffect(() => {}, [displayDiscount]);
 
-
-  
-  useEffect(() => {
-  }, [mainCartItems]);
-  
-  useEffect(() => {
-  }, [displayDiscount]);
-  
-  
-  
   useEffect(() => {
     const initialTotal = totalAmountCart?.length
-      ? totalAmountCart.reduce((acc, item) => (item.total || item.price || 0), 0)
+      ? totalAmountCart.reduce((acc, item) => item.total || item.price || 0, 0)
       : mainCartItems?.length
-      ? mainCartItems.reduce((acc, item) => (item.total || item.price ||  0), 0)
+      ? mainCartItems.reduce((acc, item) => item.total || item.price || 0, 0)
       : 0;
     setDisplayDiscount(initialTotal);
   }, [totalAmountCart, mainCartItems]);
-  
-  
-  
+
   useEffect(() => {
     const initialTotal = mainCartItems.reduce(
       (acc, item) => acc + (item.amount || item.price || 0),
@@ -568,26 +579,26 @@ function RentalCart({
     setDisplayDiscount(initialTotal);
   }, [mainCartItems]);
 
-
-
   const handleApplyDiscount = async () => {
-    if (!quotationNames.length)
-     {
+    if (!quotationNames.length) {
       addToast("customer Name is required to apply discount", "error");
       return;
     }
-    console.log("quotationNames",quotationNames)
+    console.log("quotationNames", quotationNames);
     if (!additionalDiscountPercentage && !additionalDiscountAmount) {
       addToast("Please enter a discount amount or percentage.", "error");
       return;
     }
-  
+
     // const quotationName = quotationNames[0];
-    const quotationName = quotationNames.length > 1 ? quotationNames[quotationNames.length - 1] : quotationNames[0];
+    const quotationName =
+      quotationNames.length > 1
+        ? quotationNames[quotationNames.length - 1]
+        : quotationNames[0];
 
     const csrfToken = getCSRFToken();
     setIsDisabled(true);
-  
+
     try {
       console.log("Sending payload:", {
         quotationName,
@@ -595,24 +606,24 @@ function RentalCart({
         additionalDiscountAmount,
         csrfToken,
       });
-  
+
       const response = await updateAdditionalDiscount(
         quotationName,
         additionalDiscountPercentage,
         additionalDiscountAmount,
         csrfToken
       );
-  
+
       console.log("Discount response:", response);
-  
+
       const message = response?.message || {};
       const grandTotal = message?.grand_total;
-  
+
       if (grandTotal === undefined) {
         addToast("Grand total not received from the response.", "error");
         return;
       }
-  
+
       console.log("Extracted grand_total:", grandTotal);
       if (isNaN(grandTotal)) {
         addToast("Invalid grand total value.", "error");
@@ -678,14 +689,17 @@ function RentalCart({
                     <img src={item.image} className="w-auto max-h-[60px]" />
                   </div>
                   <div className="flex flex-col items-start text-[11px] text-[#333] pl-0 w-full">
-                    <div className="flex justify-between w-full items-start"> 
+                    <div className="flex justify-between w-full items-start">
                       <div>
                         <div className="flex items-baseline gap-1.5 text-[12px] font-normal">
                           <strong>{item.brand}</strong>
                           {item.item_name}
                         </div>
                         <p className="mt-[5px]">
-                          Quantity: <strong>{item.quantity} x {item.price}</strong>
+                          Quantity:{" "}
+                          <strong>
+                            {item.quantity} x {item.price}
+                          </strong>
                         </p>
                         <p>
                           Amount: <strong>Rs {item.amount}</strong>
@@ -708,15 +722,15 @@ function RentalCart({
                           // </button>
 
                           <button
-                          onClick={() => toggleSubitems(index)}
-                          className="text-sm text-[#333]"
-                        >
-                          {expandedItemId === index ? (
-                            <IoIosArrowUp />
-                          ) : (
-                            <IoIosArrowDown />
-                          )}
-                        </button>
+                            onClick={() => toggleSubitems(index)}
+                            className="text-sm text-[#333]"
+                          >
+                            {expandedItemId === index ? (
+                              <IoIosArrowUp />
+                            ) : (
+                              <IoIosArrowDown />
+                            )}
+                          </button>
                         )}
 
                       {item.subitems &&
@@ -735,32 +749,31 @@ function RentalCart({
                           // </button>
 
                           <button
-                          onClick={() => toggleSubitems(index)}
-                          className="text-sm text-[#333]"
-                        >
-                          {expandedItemId === index ? (
-                            <IoIosArrowUp />
-                          ) : (
-                            <IoIosArrowDown />
-                          )}
-                        </button>
+                            onClick={() => toggleSubitems(index)}
+                            className="text-sm text-[#333]"
+                          >
+                            {expandedItemId === index ? (
+                              <IoIosArrowUp />
+                            ) : (
+                              <IoIosArrowDown />
+                            )}
+                          </button>
                         )}
                     </div>
-                 
                   </div>
                   <button
-                          onClick={() => handleDelete(item)}
-                          className="
+                    onClick={() => handleDelete(item)}
+                    className="
                             text-red-500 
                             text-lg md:text-xl lg:text-2xl"
-                        >
-                          <TiDelete />
-                        </button>
+                  >
+                    <TiDelete />
+                  </button>
                 </div>
                 {item.bundleItems &&
                   Array.isArray(item.bundleItems) &&
                   item.bundleItems.length > 0 &&
-                  // hoveredItemId === 
+                  // hoveredItemId ===
                   expandedItemId === index && (
                     <div>
                       {item.bundleItems.map((bundleItem, idx) => (
@@ -777,7 +790,9 @@ function RentalCart({
                             {bundleItem.bundle_item_name}
                           </span>
                           <button
-                            onClick={() => handleDelete(bundleItem, true, index)}
+                            onClick={() =>
+                              handleDelete(bundleItem, true, index)
+                            }
                             className="text-red-500 text-lg md:text-xl lg:text-2xl"
                           >
                             <TiDelete />
@@ -790,7 +805,7 @@ function RentalCart({
                 {item.subitems &&
                   Array.isArray(item.subitems) &&
                   item.subitems.length > 0 &&
-                  // hoveredItemId === 
+                  // hoveredItemId ===
                   expandedItemId === index && (
                     <div>
                       {item.subitems.map((bundleItem, idx) => (
@@ -807,7 +822,9 @@ function RentalCart({
                             {bundleItem.item_name}
                           </span>
                           <button
-                            onClick={() => handleDelete(bundleItem, true, index)}
+                            onClick={() =>
+                              handleDelete(bundleItem, true, index)
+                            }
                             className="text-red-500 text-lg md:text-xl lg:text-2xl"
                           >
                             <TiDelete />
@@ -824,7 +841,6 @@ function RentalCart({
       <div className="mt-4 border border-yellow-500 p-4 rounded-md max-h-96 overflow-y-auto">
         <div className="grid grid-cols-1 gap-2">
           <h5 className="text-black text-sm md:text-base">Discount Amount</h5>
-         
 
           <input
             type="text"
@@ -872,7 +888,11 @@ function RentalCart({
             className="bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm"
             placeholder="Total"
             // value={`Total: Rs ${displayDiscount ?? 0}`}
-            value={`Total: Rs ${typeof displayDiscount === 'number' ? displayDiscount.toFixed(2) : 0}`}
+            value={`Total: Rs ${
+              typeof displayDiscount === "number"
+                ? displayDiscount.toFixed(2)
+                : 0
+            }`}
             readOnly
           />
 
@@ -951,7 +971,7 @@ function RentalCart({
             className={`h-8 p-2 text-sm font-semibold rounded-md text-white 
               ${
                 !quotationNames[0] || isCheckoutStarted
-                  ? "bg-gray-400 cursor-not-allowed" 
+                  ? "bg-gray-400 cursor-not-allowed"
                   : "bg-[#4B5150] hover:bg-yellow-500"
               }
             `}
@@ -967,17 +987,20 @@ function RentalCart({
                 placeholder="Enter OTP"
                 value={enteredOtp}
                 onChange={handleOtpChange}
+                disabled={isOtpVerified} 
               />
               <button
                 onClick={verifyOtp}
-                disabled={!isOtpSent}
+                disabled={!isOtpSent || isOtpVerified} 
                 className={`h-8 w-1/3 rounded-md absolute right-0 top-0 transform -translate-y-0 ${
-                  isOtpSent
+                  isOtpVerified
+                    ? "bg-green-500 text-white cursor-not-allowed"
+                    : isOtpSent
                     ? "bg-yellow-500"
                     : "bg-gray-300 text-gray-600 cursor-not-allowed"
                 }`}
               >
-                Verify
+                {isOtpVerified ? "Verified" : "Verify"}
               </button>
             </div>
           </div>
@@ -989,7 +1012,7 @@ function RentalCart({
                 ? "bg-green-500 text-white"
                 : "bg-gray-300 text-gray-600 cursor-not-allowed"
             }`}
-            disabled={!isOtpVerified} 
+            disabled={!isOtpVerified}
           >
             Confirm to Checkout
           </button>
