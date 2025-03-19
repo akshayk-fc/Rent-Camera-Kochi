@@ -303,14 +303,6 @@ function RentalCart({
   }, []);
 
   const continueToCheckout = async () => {
-    if (!selectedCustomer) {
-      addToast(
-        "Please select a customer before confirming the checkout.",
-        "error"
-      );
-      return;
-    }
-
     try {
       const csrfToken = getCSRFToken();
       const response = await generateOtp(selectedCustomer, csrfToken);
@@ -324,7 +316,7 @@ function RentalCart({
           setTimer((prev) => {
             if (prev <= 1) {
               clearInterval(timerRef.current);
-              setIsCheckoutStarted(false); // Re-enable button only if OTP is NOT verified
+              setIsCheckoutStarted(false); 
               return 0;
             }
             return prev - 1;
@@ -1003,7 +995,7 @@ function RentalCart({
           </button>
           {isCheckoutStarted && !isOtpVerified && (
             <p className="text-sm text-gray-600">
-              Resend after {timer} seconds
+              Resend after {Math.floor(timer / 60)}:{String(timer % 60).padStart(2, "0")} minutes
             </p>
           )}
 
