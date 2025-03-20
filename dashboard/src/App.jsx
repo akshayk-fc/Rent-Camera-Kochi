@@ -188,8 +188,11 @@ function App() {
   };
 
   useEffect(() => {
-    setDateFieldDisabled(mainCartItems.length > 0);
-  }, [mainCartItems]);
+    if (mainCartItems.length > 0 || forceAvailable) {
+      setDateFieldDisabled(true);
+    }
+  }, [mainCartItems, forceAvailable]);
+
 
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
@@ -446,7 +449,6 @@ function App() {
           );
           setMainCartItems(formattedData);
 
-          // If mainCartItems will be set, update the date fields
           if (formattedData.length > 0) {
             setPickupDate(quotations[0].custom_rental_from_date);
             setReturnDate(quotations[0].custom_rental_to_date);

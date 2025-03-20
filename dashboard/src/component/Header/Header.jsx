@@ -24,7 +24,7 @@ function Header({
 
   return (
     <header className="w-full">
-      <div className="bg-yellow-400 p-2 flex items-center justify-between w-full">
+      <div className="bg-[#F5C725] p-2 flex items-center justify-between w-full">
         <div className="flex items-center">
           <a href={VITE_PUBLIC_DASHBOARD}>
             <img src={cameralogo} alt="Logo" className="h-12 w-auto" />

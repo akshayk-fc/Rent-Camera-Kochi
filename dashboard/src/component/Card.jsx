@@ -29,7 +29,7 @@ const Card = ({
   const isBookingReturned = bookingEntryStatus === "Returned" || bookingEntryStatus === "Document pending to return";
 
   return (
-    <div className="border border-gray-500 w-full h-64 max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-yellow-500">
+    <div className="border border-gray-500 w-full h-64 max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-[#F5C725]">
       {/* Header Section */}
       <div className="flex justify-between items-center p-2">
         <p className="text-gray-600 font-semibold text-base">{id}</p>
@@ -62,11 +62,11 @@ const Card = ({
           <span className="text-gray-400"> {itemName}</span>
         </p>
         <div className="flex items-center">
-          <UserIcon className="w-5 h-5 text-yellow-600 mr-3" />
+          <UserIcon className="w-5 h-5 text-[#F5C725] mr-3" />
           <h2 className="text-lg font-semibold">{customer}</h2>
         </div>
         <div className="flex items-center mb-2">
-          <CalendarIcon className="w-5 h-5 text-yellow-600 mr-3" />
+          <CalendarIcon className="w-5 h-5 text-[#F5C725] mr-3" />
           <h3 className="text-lg">{date}</h3>
         </div>
         <div className="flex justify-between ">
@@ -89,7 +89,7 @@ const Card = ({
               setModalOpen(true);
             }
           }}
-          className="w-full text-black rounded-b-lg mt-auto bg-yellow-500"
+          className="w-full text-black rounded-b-lg mt-auto bg-[#F5C725]"
         >
           {bookingEntryStatus === "Returned"
             ? "RETURNED"
