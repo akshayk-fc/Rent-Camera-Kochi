@@ -125,7 +125,7 @@ const CardList = ({
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
         {isLoading ? (
           <div className="col-span-full flex flex-col justify-center items-center py-10">
-            <div className="w-12 h-12 border-4 border-gray-300 border-t-yellow-400 rounded-full animate-spin"></div>
+            <div className="w-12 h-12 border-4 border-gray-300 border-t-[#F5C725] rounded-full animate-spin"></div>
             <p className="mt-4 text-gray-600 text-sm font-medium">
               Loading Booking Entries...
             </p>

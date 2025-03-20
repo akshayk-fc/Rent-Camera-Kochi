@@ -448,6 +448,14 @@ const CameraList = ({
     }
   };
 
+  const handleExtendButton = () => {
+    if (mainCartItems.length > 0) {
+      addToast("Please clear the cart before extending the booking.")
+    } else {
+      createQuotationForAllCameras(cameras)
+    }
+  };
+
   useEffect(() => {
     if (pickupDate && returnDate) {
       fetchQuantities();
@@ -529,7 +537,7 @@ const CameraList = ({
             {forceAvailable && !hideAddToCartButton && (
               <button
                 className="px-4 py-1 bg-[#F5C725] text-black text-sm font-bold rounded shadow-md hover:bg-yellow-600 transition-colors"
-                onClick={() => createQuotationForAllCameras(cameras)}
+                onClick={handleExtendButton}
               >
                 Add All Items to Cart
               </button>

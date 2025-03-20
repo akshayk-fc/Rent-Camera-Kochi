@@ -197,7 +197,7 @@ const CancelBookingModal = ({
             See Details
           </button> */}
           <button
-            className="bg-yellow-500 text-white px-4 py-2 rounded-md hover:bg-yellow-600"
+            className="bg-[#F5C725] text-white px-4 py-2 rounded-md hover:bg-[#F5C725]"
             disabled={selectedRows.length === 0}
             onClick={handleCancelBooking}
           >

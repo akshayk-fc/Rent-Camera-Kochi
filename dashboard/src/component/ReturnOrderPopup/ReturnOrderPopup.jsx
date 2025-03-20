@@ -283,7 +283,7 @@ function ReturnOrderPopup({
         >
           <IoMdClose />
         </button>
-        <div className="border border-yellow-400 p-6 rounded-lg">
+        <div className="border border-[#F5C725] p-6 rounded-lg">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
             <h1 className="text-lg sm:text-xl font-bold mb-4 sm:mb-0">
               Process {activeTab === "return" ? "Return" : "Extend"} for Order{" "}
@@ -293,9 +293,9 @@ function ReturnOrderPopup({
               <button
                 className={`${
                   activeTab === "return"
-                    ? "bg-yellow-400 text-black border border-yellow-400"
+                    ? "bg-[#F5C725] text-black border border-[#F5C725]"
                     : "bg-white text-gray-700"
-                } px-2 py-1 rounded text-sm border hover:bg-yellow-400 border-gray-800 hover:border-yellow-400`}
+                } px-2 py-1 rounded text-sm border hover:bg-[#F5C725] border-gray-800 hover:border-[#F5C725]`}
                 onClick={() => setActiveTab("return")}
               >
                 Return Booking
@@ -304,9 +304,9 @@ function ReturnOrderPopup({
                 <button
                   className={`${
                     activeTab === "extend"
-                      ? "bg-yellow-400 text-black border border-yellow-400"
+                      ? "bg-[#F5C725] text-black border border-[#F5C725]"
                       : "bg-white text-gray-700"
-                  } px-2 py-1 rounded text-sm border hover:bg-yellow-400 border-gray-800 hover:border-yellow-400`}
+                  } px-2 py-1 rounded text-sm border hover:bg-[#F5C725] border-gray-800 hover:border-[#F5C725]`}
                   onClick={() => setActiveTab("extend")}
                 >
                   Extend Booking
@@ -317,7 +317,7 @@ function ReturnOrderPopup({
 
           {activeTab === "return" && (
             <>
-              <div className="bg-yellow-400 text-black px-4 py-2 rounded-t-md mb-4 mt-5 w-full">
+              <div className="bg-[#F5C725] text-black px-4 py-2 rounded-t-md mb-4 mt-5 w-full">
                 Items
               </div>
               <div className="flex flex-col sm:space-y-2">

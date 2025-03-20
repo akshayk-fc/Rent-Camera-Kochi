@@ -53,7 +53,7 @@ const SideNav = ({
   isLoading,
   addToast,
   setIsUserWarehouse,
-  isUserWarehouse
+  isUserWarehouse,
 }) => {
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -237,7 +237,7 @@ const SideNav = ({
     e.stopPropagation();
     setSelectedBrands("");
     setBrandSearchTerm("");
-  }
+  };
 
   const clearWarehouseFilter = (e) => {
     if (!isUserWarehouse) {
@@ -245,7 +245,7 @@ const SideNav = ({
       setSelectedWarehouse("");
       setWarehouseSearchTerm("");
     }
-  }
+  };
 
   const addCustomer = () => {
     const redirectUrl = `${VITE_PUBLIC_ADD_CUSTOMER_URL}`;
@@ -378,19 +378,23 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
+                {!forceAvailable && (
                 <button
                   className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] hover:border-[#F5C725] rounded-md"
                   onClick={addCustomer}
                 >
                   + Add New Customer
                 </button>
+                )}
               </div>
-              <button
-                onClick={onClearFilter}
-                className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
-              >
-                Clear Filters
-              </button>
+              {!forceAvailable && (
+                <button
+                  onClick={onClearFilter}
+                  className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-[#F5C725]"
+                >
+                  Clear Filters
+                </button>
+              )}
 
               <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
                 <label
@@ -514,11 +518,11 @@ const SideNav = ({
                       <span>{selectedCategory || "Select a Category"}</span>
                       {selectedCategory && (
                         <span
-                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
-                        onClick={clearCategoryFilter}
-                      >
-                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
-                      </span>
+                          className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                          onClick={clearCategoryFilter}
+                        >
+                          <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                        </span>
                       )}
                     </div>
                     {isCategoryDropdownOpen && (
@@ -571,11 +575,11 @@ const SideNav = ({
                       <span>{selectedBrands || "Select a Brand"}</span>
                       {selectedBrands && (
                         <span
-                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
-                        onClick={clearBrandFilter}
-                      >
-                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
-                      </span>
+                          className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                          onClick={clearBrandFilter}
+                        >
+                          <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                        </span>
                       )}
                     </div>
                     {isBrandDropdownOpen && (
@@ -624,11 +628,11 @@ const SideNav = ({
                       <span>{selectedWarehouse || "Select a Warehouse"}</span>
                       {selectedWarehouse && (
                         <span
-                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
-                        onClick={clearWarehouseFilter}
-                      >
-                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
-                      </span>
+                          className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                          onClick={clearWarehouseFilter}
+                        >
+                          <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                        </span>
                       )}
                     </div>
                     {isWarehouseDropdownOpen && (
@@ -764,7 +768,7 @@ const SideNav = ({
               </div>
               <button
                 onClick={onClearFilter}
-                className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-yellow-500"
+                className="mt-2 px-2 mb-2 w-full py-1 bg-[#F5C725] text-grey rounded-xl hover:bg-[#F5C725]"
               >
                 Clear Filters
               </button>
