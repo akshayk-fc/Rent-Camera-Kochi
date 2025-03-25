@@ -358,7 +358,8 @@ fixtures = [{
             'Customer-mobile_no-reqd',
             'Customer-custom_alternate_number-reqd',
             'Payment Entry-paid_amount-label',
-            'Customer-main-field_order'
+            'Customer-main-field_order',
+            'Booking Entry-main-links_order'
             
         ]]
     ]
