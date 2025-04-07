@@ -183,6 +183,9 @@ doc_events = {
     },
     "Customer": {
         "validate": "rental_management.web_api.validate.validate_customer_verification",
+    },
+    "Sales Order": {
+        "on_submit": "rental_management.email.order_confirmation",
     }
 #         "Quotation": {
 #         "on_submit": "rental_management.rental_management.doctype.booking_entry.booking_entry.create_booking_entry"
@@ -340,6 +343,7 @@ fixtures = [{
             'Booking Entry-custom_rental_security_documents',
             'Booking Entry-custom_rental_security',
             'Product Bundle Item-custom_is_main_item',
+            'Customer-custom_email',
             
             
             
