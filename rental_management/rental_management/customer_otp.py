@@ -38,11 +38,12 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             
             current_time = get_datetime(now_datetime())
             otp_creation_time = get_datetime(otp_record[1])
-            otp_expiry_time = add_to_date(otp_creation_time, seconds=60)
+            otp_expiry_time = add_to_date(otp_creation_time, seconds=120)
 
             if current_time > otp_expiry_time:
                 return {"success": False, "message": "OTP has expired. Please request a new OTP."}
-
+            
+            frappe.db.set_value("OTP Verification", otp_record[0], "verified", 1)
             return {"success": True, "message": "OTP verified successfully."}
 
         elif action == "save_customer":
@@ -50,8 +51,12 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
                 return {"success": False, "message": "OTP is required to verify the customer."}
 
             otp_verification_response = handle_otp_and_customer(mobile_no=mobile_no, otp_value=otp_value, action="verify_otp")
-            if not otp_verification_response.get("success"):
-                return otp_verification_response  
+            otp_verification_response = frappe.db.get_value("OTP Verification", {"phone": mobile_no, "otp": otp_value}, ["verified"])
+            if alt_otp_value and custom_alternate_number:
+                alt_otp_verification_response = frappe.db.get_value("OTP Verification", {"phone": custom_alternate_number, "otp": alt_otp_value}, ["verified"])
+            
+            if otp_verification_response == 0 or alt_otp_verification_response == 0:
+                return otp_verification_response
 
             if frappe.db.exists("Customer", {"mobile_no": mobile_no}):
                 return {"success": False, "message": "Customer already exists with this mobile number."}
