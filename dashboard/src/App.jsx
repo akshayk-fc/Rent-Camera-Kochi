@@ -191,6 +191,9 @@ function App() {
     if (mainCartItems.length > 0 || forceAvailable) {
       setDateFieldDisabled(true);
     }
+    else if (mainCartItems.length === 0) {
+      setDateFieldDisabled(false);
+    }
   }, [mainCartItems, forceAvailable]);
 
 
@@ -550,6 +553,7 @@ function App() {
                   addToast={addToast}  
                   setIsUserWarehouse={setIsUserWarehouse}   
                   isUserWarehouse={isUserWarehouse}  
+                  setMainCartItems={setMainCartItems}
                 />
               )}
             </div>

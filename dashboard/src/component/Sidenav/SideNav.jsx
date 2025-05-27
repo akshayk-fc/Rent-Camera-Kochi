@@ -54,6 +54,7 @@ const SideNav = ({
   addToast,
   setIsUserWarehouse,
   isUserWarehouse,
+  setMainCartItems,
 }) => {
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -227,6 +228,13 @@ const SideNav = ({
     setCurrentPage(1);
   };
 
+  const clearCustomer = (e) => {
+    e.stopPropagation();
+    setSelectedCustomer("");
+    setSearchTerm("");
+    setMainCartItems([])
+  };
+
   const clearCategoryFilter = (e) => {
     e.stopPropagation();
     setSelectedCategory("");
@@ -342,10 +350,18 @@ const SideNav = ({
                 </label>
                 <div className="relative">
                   <div
-                    className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer"
+                    className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer flex items-center justify-between"
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   >
-                    {selectedCustomer || "Select a Customer"}
+                    <span>{selectedCustomer || "Select a Customer"}</span>
+                    {selectedCustomer && (
+                      <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearCustomer}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                    )}
                   </div>
                   {isDropdownOpen && !forceAvailable && (
                     <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
@@ -379,12 +395,12 @@ const SideNav = ({
                   )}
                 </div>
                 {!forceAvailable && (
-                <button
-                  className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] hover:border-[#F5C725] rounded-md"
-                  onClick={addCustomer}
-                >
-                  + Add New Customer
-                </button>
+                  <button
+                    className="mt-2 px-3 py-2 bg-white text-gray-700 border border-gray-800 hover:bg-[#F5C725] hover:border-[#F5C725] rounded-md"
+                    onClick={addCustomer}
+                  >
+                    + Add New Customer
+                  </button>
                 )}
               </div>
               {!forceAvailable && (
