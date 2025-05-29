@@ -71,7 +71,7 @@ function ReturnOrderPopup({
         }));
         setWarehouses(formattedDate);
       } catch (error) {
-        console.error("Failed to fetch warehouses:", error);
+        addToast(error.message || "Failed to fetch warehouses:", "error");
       }
     };
 
@@ -80,7 +80,7 @@ function ReturnOrderPopup({
         const data = await getServiceItem();
         setServiceItem(data);
       } catch (error) {
-        console.error("Error fetching service:", error);
+        addToast(error.message || "Failed to fetch service item", "error");
       }
     };
 

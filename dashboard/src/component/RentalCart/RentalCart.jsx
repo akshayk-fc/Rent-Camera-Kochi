@@ -293,7 +293,7 @@ function RentalCart({
         setSalesPersons(data.sales_persons || []);
         setLoading(false);
       } catch (err) {
-        console.error("Error fetching sales persons:", err);
+        addToast(err.message || "Error fetching sales persons:", "error");
         setError("Failed to load sales persons.");
         setLoading(false);
       }
@@ -428,8 +428,6 @@ function RentalCart({
 
   const handleDelete = async (item, isSubitem = false) => {
     let itemsToDelete = [];
-    console.log(item.rental_item_id);
-    console.log(item);
     if (isSubitem) {
       itemsToDelete = [
         {
@@ -437,7 +435,6 @@ function RentalCart({
           isSubitem: true,
         },
       ];
-      console.log(itemsToDelete, "items to delete subitems");
     } else {
       // const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code || item.rental_item_id) || [];
       // itemsToDelete = [
@@ -466,7 +463,6 @@ function RentalCart({
       bundleItemCodes.forEach((code) => {
         itemsToDelete.push({ rental_item_id: code, isSubitem: true });
       });
-      console.log("bundle items to delete", itemsToDelete);
     }
 
     if (itemsToDelete.length > 0) {
@@ -483,7 +479,6 @@ function RentalCart({
             },
           }
         );
-        console.log("response", response);
 
         if (response.status === 200) {
           let updatedCart;
@@ -552,15 +547,15 @@ function RentalCart({
           }
 
           setMainCartItems(updatedCart);
-          console.log(mainCartItems, ": updated cart items");
+          // console.log(mainCartItems, ": updated cart items");
         } else {
-          console.error("Backend deletion failed:", response.data.message);
+          addToast(response.data.message || "Backend deletion failed:", "error");
         }
       } catch (error) {
-        console.error("Error sending delete request:", error);
+        addToast(error.message || "Error sending delete request:", "error");
       }
     } else {
-      console.log("No matching item found for deletion!");
+      addToast("No matching item found for deletion!");
     }
   };
 
@@ -590,7 +585,6 @@ function RentalCart({
       addToast("customer Name is required to apply discount", "error");
       return;
     }
-    console.log("quotationNames", quotationNames);
     if (!additionalDiscountPercentage && !additionalDiscountAmount) {
       addToast("Please enter a discount amount or percentage.", "error");
       return;
@@ -606,21 +600,12 @@ function RentalCart({
     setIsDisabled(true);
 
     try {
-      console.log("Sending payload:", {
-        quotationName,
-        additionalDiscountPercentage,
-        additionalDiscountAmount,
-        csrfToken,
-      });
-
       const response = await updateAdditionalDiscount(
         quotationName,
         additionalDiscountPercentage,
         additionalDiscountAmount,
         csrfToken
       );
-
-      console.log("Discount response:", response);
 
       const message = response?.message || {};
       const grandTotal = message?.grand_total;
@@ -629,8 +614,6 @@ function RentalCart({
         addToast("Grand total not received from the response.", "error");
         return;
       }
-
-      console.log("Extracted grand_total:", grandTotal);
       if (isNaN(grandTotal)) {
         addToast("Invalid grand total value.", "error");
       } else {
@@ -642,7 +625,6 @@ function RentalCart({
         );
       }
     } catch (error) {
-      console.error("Error applying discount:", error);
       addToast(
         error.message || "An error occurred while applying discount.",
         "error"

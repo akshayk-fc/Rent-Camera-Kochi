@@ -84,7 +84,7 @@ const SideNav = ({
         }));
         setBrands(formattedData);
       } catch (error) {
-        console.error("Error fetching brands:", error);
+        addToast(error.message || "Error fetching brands", "error");
       }
     };
 
@@ -117,7 +117,7 @@ const SideNav = ({
           setWarehouses(formattedData);
         }
       } catch (error) {
-        console.error("Failed to fetch warehouses:", error);
+        addToast(error.message || "Failed to fetch data", "error");
       }
     };
 
@@ -131,7 +131,7 @@ const SideNav = ({
         }));
         setCustomers(formattedData);
       } catch (error) {
-        console.error("Error fetching customer lists:", error);
+        addToast(error.message || "Error fetching customer lists", "error");
       }
     };
 
@@ -145,7 +145,7 @@ const SideNav = ({
         }));
         setCategories(formattedData);
       } catch (error) {
-        console.error("Error fetching categories:", error);
+        addToast(error.message || "Error fetching categories", "error");
       }
     };
 
@@ -232,7 +232,7 @@ const SideNav = ({
     e.stopPropagation();
     setSelectedCustomer("");
     setSearchTerm("");
-    setMainCartItems([])
+    setMainCartItems([]);
   };
 
   const clearCategoryFilter = (e) => {
@@ -354,7 +354,7 @@ const SideNav = ({
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   >
                     <span>{selectedCustomer || "Select a Customer"}</span>
-                    {selectedCustomer && (
+                    {selectedCustomer && !forceAvailable && (
                       <span
                         className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
                         onClick={clearCustomer}

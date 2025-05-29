@@ -50,17 +50,19 @@ const CameraList = ({
   error,
   cameras,
   forceAvailable,
-  findMatchingQuantity,
   isMoreThanOneDay,
   getDefaultPriceList,
   setDefaultPriceList,
   itemsState,
   setItemsState,
+  isSortActive,
+  setIsSortActive,
+  sortOption,
+  setSortOption,
 }) => {
   const [activeTab, setActiveTab] = useState("grid");
   const [priceLists, setPriceLists] = useState([]);
   const [showRentOptions, setShowRentOptions] = useState(false);
-  const [isSortActive, setIsSortActive] = useState(false);
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [hasProductBundle, setHasProductBundle] = useState(false);
   const [confirmModal, setConfirmModal] = useState(false);
@@ -364,7 +366,6 @@ const CameraList = ({
       amount: totalRate,
       item_name: camera.name,
     };
-    console.log("bundleItems", camera.bundleItems);
 
     setCartItems([newItem]);
     setIsCartOpen(true);
@@ -450,9 +451,9 @@ const CameraList = ({
 
   const handleExtendButton = () => {
     if (mainCartItems.length > 0) {
-      addToast("Please clear the cart before extending the booking.")
+      addToast("Please clear the cart before extending the booking.");
     } else {
-      createQuotationForAllCameras(cameras)
+      createQuotationForAllCameras(cameras);
     }
   };
 
@@ -469,23 +470,70 @@ const CameraList = ({
   }, [pickupDate, actual_returnDate, cameras]);
 
   if (loading) return <p>Loading cameras...</p>;
-  if (error) return <p>Error: {error}</p>;
+  if (error) return <h4>Error: {error}</h4>;
 
   return (
     <div className="flex justify-center items-center font-barlow">
       <div className="w-full main-container">
         <div className="flex flex-wrap items-center justify-between p-2">
           <div className="flex flex-1 items-center gap-1.5 mb-4 flex-wrap rent-options-container">
-            {/* <button
-              className={`flex items-center justify-center text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px] gap-1.5 transition-colors duration-300 ${
-                isSortActive ? "bg-[#F5C725]" : ""
-              }`}
-              onClick={toggleSort}
-            >
-              <BsArrowDownUp />
-              Sort
-              <IoIosArrowDown />
-            </button> */}
+            <div className="relative inline-block text-left">
+              <button
+                className={`flex items-center justify-center text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px] gap-1.5 transition-colors duration-300 ${
+                  isSortActive || sortOption ? "bg-[#F5C725]" : ""
+                }`}
+                onClick={toggleSort}
+              >
+                <BsArrowDownUp />
+                Sort
+                <IoIosArrowDown />
+              </button>
+
+              {isSortActive && (
+                <div className="absolute mt-1 w-36 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10">
+                  <div className="py-1 text-xs text-gray-700">
+                    <button
+                      className={`block px-4 py-2 w-full text-left ${
+                        !sortOption ? "bg-[#F5C725]" : "hover:bg-[#F5C725]"
+                      }`}
+                      onClick={() => {
+                        setSortOption(null);
+                        setIsSortActive(false);
+                      }}
+                    >
+                      Default
+                    </button>
+                    <button
+                      className={`block px-4 py-2 w-full text-left ${
+                        sortOption === "low_to_high"
+                          ? "bg-[#F5C725]"
+                          : "hover:bg-[#F5C725]"
+                      }`}
+                      onClick={() => {
+                        setSortOption("low_to_high");
+                        setIsSortActive(false);
+                      }}
+                    >
+                      Price: Low to High
+                    </button>
+                    <button
+                      className={`block px-4 py-2 w-full text-left ${
+                        sortOption === "high_to_low"
+                          ? "bg-[#F5C725]"
+                          : "hover:bg-[#F5C725]"
+                      }`}
+                      onClick={() => {
+                        setSortOption("high_to_low");
+                        setIsSortActive(false);
+                      }}
+                    >
+                      Price: High to Low
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* 
             {!showRentOptions ? (
               <button
@@ -608,8 +656,7 @@ const CameraList = ({
                               ? "text-[#FF0F00]"
                               : "text-gray-500"
                           }`}
-                        > 
-                        
+                        >
                           {camera.status}
                         </p>
                         <p className="text-xs mt-[1px] font-[370] mb-1">
