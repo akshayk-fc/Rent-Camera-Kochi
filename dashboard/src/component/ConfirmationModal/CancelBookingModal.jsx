@@ -52,8 +52,7 @@ const CancelBookingModal = ({
         // onRedirectToCameraList();
         await fetchData();
     } catch (error) {
-      console.error("Error canceling booking:", error);
-      addToast("Error canceling booking entries.", "error");
+      addToast(error.message || "Error canceling booking entries.", "error");
     } finally {
       onClose();
     }

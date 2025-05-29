@@ -91,7 +91,7 @@ const AvailabilityStatusModal = ({
         onClose();
       }
     } catch (error) {
-      console.error("Error checking availability:", error);
+      addToast(error.message || "Error checking availability", "error")
     }
   };
 

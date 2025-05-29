@@ -63,6 +63,8 @@ function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [defaultPriceList, setDefaultPriceList] = useState(null);
   const [isUserWarehouse, setIsUserWarehouse] = useState(false);
+  const [isSortActive, setIsSortActive] = useState(false);
+  const [sortOption, setSortOption] = useState(null);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -157,7 +159,8 @@ function App() {
       }
     } catch (error) {
       if (error.response) {
-        console.error("Backend Response Error:", error.response);
+        // console.error("Backend Response Error:", error.response);
+        addToast("Backend Response Error:", error.response, "error");
 
         const backendError = error.response.data;
         alert(
@@ -168,7 +171,7 @@ function App() {
           }`
         );
       } else if (error.request) {
-        console.error("Request Error:", error.request);
+        // console.error("Request Error:", error.request);
         addToast(
           "No response received from the server. Please check your network connection.",
           "error"
@@ -190,12 +193,10 @@ function App() {
   useEffect(() => {
     if (mainCartItems.length > 0 || forceAvailable) {
       setDateFieldDisabled(true);
-    }
-    else if (mainCartItems.length === 0) {
+    } else if (mainCartItems.length === 0) {
       setDateFieldDisabled(false);
     }
   }, [mainCartItems, forceAvailable]);
-
 
   const toggleComponentSidenav = () => {
     setIsComponentSidenavVisible((prevState) => !prevState);
@@ -244,7 +245,6 @@ function App() {
     setForceAvailable(true);
     setSalesAvailable(true);
   };
-  
 
   const fetchData = async (query = searchQuery) => {
     setLoading(true);
@@ -265,7 +265,11 @@ function App() {
       if (selectedPriceList) filters.price_list_id = selectedPriceList;
 
       if (query) {
-        filters.item_name = query; 
+        filters.item_name = query;
+      }
+
+      if (sortOption) {
+        filters.sort_price = sortOption
       }
 
       let cameraListData = { items: [] };
@@ -305,19 +309,18 @@ function App() {
       }
 
       const formattedData = filteredItems.map((item) => ({
-          id: item.item_id || item.name,
-          brand: item.brand_name || item.brand,
-          name: item.item_name || item.name,
-          status:
-            pickupDate && actual_returnDate
-              ? availabilityMap[item.item_name] || "Available"
-              : "Available",
-          price: item.price || 0,
-          price_list: item.price_list_name || "N/A",
-          image: item.item_image || "",
-          description: item.item_description || "No description available",
-          warehouses: item.warehouse_name, 
-        
+        id: item.item_id || item.name,
+        brand: item.brand_name || item.brand,
+        name: item.item_name || item.name,
+        status:
+          pickupDate && actual_returnDate
+            ? availabilityMap[item.item_name] || "Available"
+            : "Available",
+        price: item.price || 0,
+        price_list: item.price_list_name || "N/A",
+        image: item.item_image || "",
+        description: item.item_description || "No description available",
+        warehouses: item.warehouse_name,
       }));
 
       setCameras(formattedData);
@@ -347,6 +350,7 @@ function App() {
     currentPage,
     pickupDate,
     actual_returnDate,
+    sortOption
   ]);
 
   const handleSearchChange = (event) => {
@@ -459,7 +463,8 @@ function App() {
           }
         }
       } catch (error) {
-        console.error("Error fetching quotations:", error);
+        // console.error("Error fetching quotations:", error);
+        addToast("Error fetching quotations:", error, "error");
       }
     };
 
@@ -467,7 +472,6 @@ function App() {
       fetchQuotations();
     }
   }, [selectedCustomer]);
-  
 
   const handleClearFilter = () => {
     if (mainCartItems.length > 0) {
@@ -479,6 +483,7 @@ function App() {
       setPickupDate(null);
       setReturnDate(null);
       setActual_ReturnDate(null);
+      setQuantities(0);
     }
     setSelectedCategory("");
     setSelectedBrands("");
@@ -488,6 +493,7 @@ function App() {
     setFinancialData(allBookingData);
     setExtendPickupDate(null);
     setExtendReturnDate(null);
+    setSortOption(null);
     if (!isUserWarehouse) {
       setSelectedWarehouse("");
     }
@@ -549,10 +555,10 @@ function App() {
                   extendreturnDate={extendreturnDate}
                   setExtendPickupDate={setExtendPickupDate}
                   setExtendReturnDate={setExtendReturnDate}
-                  isLoading={isLoading}           
-                  addToast={addToast}  
-                  setIsUserWarehouse={setIsUserWarehouse}   
-                  isUserWarehouse={isUserWarehouse}  
+                  isLoading={isLoading}
+                  addToast={addToast}
+                  setIsUserWarehouse={setIsUserWarehouse}
+                  isUserWarehouse={isUserWarehouse}
                   setMainCartItems={setMainCartItems}
                 />
               )}
@@ -601,6 +607,10 @@ function App() {
                   itemsState={itemsState}
                   setItemsState={setItemsState}
                   fetchData={fetchData}
+                  isSortActive={isSortActive}
+                  setIsSortActive={setIsSortActive}
+                  sortOption={sortOption}
+                  setSortOption={setSortOption}
                 />
               ) : (
                 <CardList

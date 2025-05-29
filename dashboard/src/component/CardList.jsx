@@ -80,7 +80,7 @@ const CardList = ({
         setFinancialData(formattedBookingData);
         setAllBookingData(formattedBookingData);
       } catch (error) {
-        console.log(error.message);
+        addToast(error.message || "Failed to fetch data from the server", "error")
       } finally {
         setIsLoading(false);
       }
