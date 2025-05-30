@@ -681,17 +681,19 @@ function RentalCart({
             //   // : 0
             // }`}b-2 last:border-none"
               >
-                <div className="flex p-0 border border-[#F5C725] rounded-md mb-1 w-full min-h-[70px] shadow-md">
-                  <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-auto rounded-md mr-2.5">
+                <div className="flex items-center p-0 border border-[#F5C725] rounded-md mb-1 w-full h-[70px] shadow-md">
+                  <div className="bg-[#F5C725] flex items-center justify-center max-w-[100px] w-full h-full rounded-md mr-2.5">
                     <img src={item.image} className="w-auto max-h-[60px]" />
                   </div>
                   <div className="flex flex-col items-start text-[11px] text-[#333] pl-0 w-full">
-                    <div className="flex p-2 justify-between w-full items-start">
+                    <div className="flex justify-between w-full items-start">
                       <div>
-                        <div className="gap-1.5 text-[12px] font-normal">
+                        <div className="flex items-baseline gap-1.5 text-[12px] font-normal">
                           <strong>{item.brand}</strong>
-                          &nbsp;&nbsp;
-                          <span>{item.item_name}</span>
+                          <span
+                          className="max-w-[140px] h-[20px] overflow-hidden text-ellipsis whitespace-nowrap inline-block align-middle"
+                          title={item.item_name}
+                          >{item.item_name}</span>
                         </div>
                         <p className="mt-[5px]">
                           Quantity:{" "}
