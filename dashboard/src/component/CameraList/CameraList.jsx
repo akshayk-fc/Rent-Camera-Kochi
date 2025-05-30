@@ -410,6 +410,7 @@ const CameraList = ({
       console.error("Error fetching quantities for cameras:", error);
     }
   };
+  
 
   const fetchReturnQuantities = async () => {
     if (!pickupDate || !returnDate) return;
