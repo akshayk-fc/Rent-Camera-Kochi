@@ -343,7 +343,7 @@ def get_price_lists():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id=None, warehouse=None, page=1, page_size=12):
+def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id=None, warehouse=None, sort_price=None, page=1, page_size=12):
     def fetch_children(parent):
         """Recursively fetch child item groups and their items"""
         children = frappe.get_all(
@@ -366,6 +366,15 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
         }
 
     filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
+
+    order_by_clause = "ip.price_list_name, i.item_name ASC" 
+
+    if sort_price == "low_to_high":
+        order_by_clause = "ip.price_list_rate ASC"
+    elif sort_price == "high_to_low":
+        order_by_clause = "ip.price_list_rate DESC"
+    else:
+        order_by_clause = "i.item_name ASC"
 
     # Fetch category tree
     category_tree = []
@@ -473,7 +482,7 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
         WHERE 
             {where_clause}
         ORDER BY 
-            pl.price_list_name, i.item_name ASC
+            {order_by_clause}
         LIMIT %s OFFSET %s;
     """
 

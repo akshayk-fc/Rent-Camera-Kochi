@@ -316,16 +316,6 @@ export const gettQtyReturn = async (
       actual_return_date,
     });
 
-    // const csrfToken = document.cookie
-    //   .split(";")
-    //   .find((row) => row.trim().startsWith("csrftoken="));
-    // if (csrfToken) {
-    //   const token = csrfToken.split("=")[1];
-    //   console.log("CSRF token found:", token);
-    // } else {
-    //   console.warn("CSRF token not found.");
-    // }
-
     const response = await axios.get(
       `${VITE_PUBLIC_RETURN_QTY_URL}?${queryParams1.toString()}`
     );
