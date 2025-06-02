@@ -583,7 +583,7 @@ const CameraList = ({
           </div>
 
           <div className="flex items-center justify-end w-full sm:w-auto gap-2 list-view-container mb-4">
-            {forceAvailable && !hideAddToCartButton && (
+            {forceAvailable && (
               <button
                 className="px-4 py-1 bg-[#F5C725] text-black text-sm font-bold rounded shadow-md hover:bg-yellow-600 transition-colors"
                 onClick={handleExtendButton}

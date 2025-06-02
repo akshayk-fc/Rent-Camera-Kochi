@@ -125,9 +125,10 @@ const SideNav = ({
       try {
         const response = await getCustomerLists();
         const formattedData = response.map((customer_data) => ({
-          customer_id: customer_data.name,
+          customer_id: customer_data.customer_id,
           customer_name: customer_data.customer_name,
           customer_phone: customer_data.mobile_no,
+          booking_status: customer_data.bookings || [],
         }));
         setCustomers(formattedData);
       } catch (error) {
@@ -161,9 +162,21 @@ const SideNav = ({
       customer.customer_phone?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleSelectCustomer = (customerName) => {
-    setSelectedCustomer(customerName);
+  const handleSelectCustomer = (customerId) => {
+    const selected = customers.find((c) => c.customer_id === customerId);
+    setSelectedCustomer(customerId);
     setIsDropdownOpen(false);
+
+    const hasOverdue = selected?.bookings?.some(
+      (booking) => booking.return_status === "overdue"
+    );
+
+    if (hasOverdue) {
+      addToast(
+        `Warning: ${selected.customer_name} has overdue booking(s)!`,
+        "warning"
+      );
+    }
   };
 
   const handleFilterCustomer = (customerName) => {
@@ -373,18 +386,30 @@ const SideNav = ({
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
                       <ul className="max-h-40 overflow-y-auto">
-                        {filteredCustomers.map((customer) => (
-                          <li
-                            key={customer.customer_id}
-                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                            onClick={() =>
-                              handleSelectCustomer(customer.customer_id)
-                            }
-                          >
-                            {customer.customer_id} (
-                            {customer.customer_phone || "Not available"})
-                          </li>
-                        ))}
+                        {filteredCustomers.map((customer) => {
+                          const hasOverdue = customer.bookings?.some(
+                            (b) => b.return_status === "overdue"
+                          );
+                          return (
+                            <li
+                              key={customer.customer_id}
+                              className={`px-3 py-2 cursor-pointer text-white hover:bg-gray-500 ${
+                                hasOverdue ? "bg-red-700" : ""
+                              }`}
+                              onClick={() =>
+                                handleSelectCustomer(customer.customer_id)
+                              }
+                            >
+                              {customer.customer_id} (
+                              {customer.customer_phone || "Not available"})
+                              {hasOverdue && (
+                                <span className="ml-2 text-yellow-300">
+                                  (Overdue)
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
                         {filteredCustomers.length === 0 && (
                           <li className="px-3 py-2 text-gray-500">
                             No customers found

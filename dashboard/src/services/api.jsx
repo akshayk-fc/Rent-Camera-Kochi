@@ -544,7 +544,27 @@ export const CreateSaleOrder = async (
     );
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to create sale order");
+    const apiError = error.response?.data;
+
+    // 1. Prefer message.error if present
+    const errorMessage =
+      apiError?.message?.error ||
+      // 2. Try parsing _server_messages if needed
+      (() => {
+        try {
+          const messages = JSON.parse(apiError?._server_messages || "[]");
+          if (messages.length > 0) {
+            const parsed = JSON.parse(messages[0]);
+            return parsed?.message || parsed?._error_message;
+          }
+        } catch (e) {
+          return null;
+        }
+      })() ||
+      // 3. Fallback
+      "Failed to create sale order";
+
+    throw new Error(errorMessage);
   }
 };
 
