@@ -12,6 +12,7 @@
   "quotation",
   "sales_order",
   "status",
+  "return_status",
   "column_break_2yx1",
   "rental_from_date",
   "rental_to_date",
@@ -39,7 +40,7 @@
    "allow_on_submit": 1,
    "fieldname": "status",
    "fieldtype": "Select",
-   "label": "Status",
+   "label": "Booking Entry Status",
    "options": "\nReserved\nRented\nReturned\nPartially Returned\nCancelled\nComplete",
    "read_only": 1
   },
@@ -98,13 +99,21 @@
   {
    "fieldname": "section_break_mpzd",
    "fieldtype": "Section Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "return_status",
+   "fieldtype": "Select",
+   "label": "Item Return Status",
+   "options": "\nOverdue\nPartially Overdue\nDue Today\nDue Tomorrow\nUpcoming\nActive",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "is_calendar_and_gantt": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-03-08 00:44:33.139807",
+ "modified": "2025-05-29 17:16:05.328931",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking Entry",
