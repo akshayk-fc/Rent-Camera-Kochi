@@ -261,7 +261,7 @@ function RentalCart({
               addToast("Sales order name not found in the response.", "error");
             }
           } else {
-            addToast("Please submit the Quotation first", "error");
+            addToast("An error occurred while processing the checkout.", "error");
           }
         } catch (error) {
           addToast(
