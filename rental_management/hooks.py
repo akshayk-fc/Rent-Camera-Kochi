@@ -194,6 +194,15 @@ doc_events = {
 
 # Scheduled Tasks
 # ---------------
+scheduler_events = {
+    "cron": {
+        "0 10 * * *": [
+            "rental_management.rental_management.overdue_msg.send_overdue_booking_notifications"
+        ]
+    }
+}
+
+
 
 # scheduler_events = {
 # 	"all": [
