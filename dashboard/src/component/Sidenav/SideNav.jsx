@@ -168,7 +168,7 @@ const SideNav = ({
     setIsDropdownOpen(false);
 
     const hasOverdue = selected?.bookings?.some(
-      (booking) => booking.return_status === "overdue"
+      (booking) => booking.return_status === "Overdue"
     );
 
     if (hasOverdue) {
@@ -388,7 +388,7 @@ const SideNav = ({
                       <ul className="max-h-40 overflow-y-auto">
                         {filteredCustomers.map((customer) => {
                           const hasOverdue = customer.bookings?.some(
-                            (b) => b.return_status === "overdue"
+                            (b) => b.return_status === "Overdue"
                           );
                           return (
                             <li
