@@ -445,7 +445,8 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
             ip.price_list_rate AS price,
             pl.price_list_name,
             b.name AS brand_name,
-            COALESCE(bn.warehouse, bin_bundle.warehouse) AS warehouse_name
+            COALESCE(bn.warehouse, bin_bundle.warehouse) AS warehouse_name,
+            COALESCE(bn.actual_qty, bin_bundle.actual_qty) AS stock_qty
         FROM 
             `tabItem` i
         LEFT JOIN 
@@ -466,7 +467,8 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
         LEFT JOIN (
             SELECT 
                 bi.parent AS bundle_item_code,
-                sb.warehouse AS warehouse
+                sb.warehouse AS warehouse,
+                sb.actual_qty AS actual_qty
             FROM 
                 `tabProduct Bundle Item` bi
             JOIN 
@@ -484,6 +486,7 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
         ORDER BY 
             {order_by_clause}
         LIMIT %s OFFSET %s;
+
     """
 
     items = frappe.db.sql(query, args, as_dict=True)
@@ -507,7 +510,8 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
         LEFT JOIN (
             SELECT 
                 bi.parent AS bundle_item_code,
-                sb.warehouse AS warehouse
+                sb.warehouse AS warehouse,
+                sb.actual_qty AS actual_qty
             FROM 
                 `tabProduct Bundle Item` bi
             JOIN 
