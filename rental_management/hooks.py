@@ -196,7 +196,7 @@ doc_events = {
 # ---------------
 scheduler_events = {
     "cron": {
-        "0 10 * * *": [
+        "*/2 * * * *": [
             "rental_management.rental_management.overdue_msg.send_overdue_booking_notifications"
         ]
     }
