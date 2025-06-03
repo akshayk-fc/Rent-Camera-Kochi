@@ -190,3 +190,15 @@ def get_booking_entries_with_financial_details(customer=None):
 def customers():
     cus = frappe.get_all("Booking Entry", fields=["customer"], distinct=True) 
     frappe.local.response['customers'] = cus
+
+#warehouse filter in return screen
+@frappe.whitelist(allow_guest=True)
+def warehouse_filtering():
+    warehouses = frappe.get_all(
+        "Warehouse",
+        fields=["name"]
+    )
+
+    warehouse_list = [{"warehouse_id": warehouse["name"],"warehouse": warehouse["name"]} for warehouse in warehouses]
+
+    return {"status_code": 200, "warehouses": warehouse_list}
