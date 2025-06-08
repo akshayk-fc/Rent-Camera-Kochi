@@ -46,7 +46,7 @@ const Card = ({
               : status === "Due Tomorrow"
               ? "bg-blue-500"
               : bookingEntryStatus === "Partially Returned"
-              ? "bg-gray-900"
+              ? "bg-gray-600"
               : "bg-gray-500"
           }`}
         >

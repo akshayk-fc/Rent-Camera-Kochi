@@ -20,7 +20,7 @@ import {
 
 function App() {
   const [selectedBrands, setSelectedBrands] = useState("");
-  const [filterBrands, setfilterBrands] = useState("");
+  const [filterWarehouse, setFilterWarehouse] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
@@ -45,6 +45,7 @@ function App() {
   const [rentalItemsForCameraList, setRentalItemsForCameraList] = useState([]);
   const [isDateFieldDisabled, setDateFieldDisabled] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
   const [selectedPriceList, setSelectedPriceList] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cameras, setCameras] = useState([]);
@@ -53,7 +54,8 @@ function App() {
   const [financialData, setFinancialData] = useState([]);
   const [bookingEntryName, setBookingEntryName] = useState([]);
   const [salesAvailable, setSalesAvailable] = useState(false);
-  const [filterCustomer, setFilterCustomer] = useState("");
+  const [filterCustomer, setFilterCustomer] = useState(null);
+  const [filterDateStatus, setFilterDateStatus] = useState(null);
   const [allBookingData, setAllBookingData] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPageBooking, setCurrentPageBooking] = useState(1);
@@ -489,10 +491,11 @@ function App() {
     setSelectedBrands("");
     setFilterCustomer(null);
     setFilterCustomer("");
-    setfilterBrands("");
+    setFilterWarehouse("");
     setFinancialData(allBookingData);
     setExtendPickupDate(null);
     setExtendReturnDate(null);
+    setFilterDateStatus(null)
     setSortOption(null);
     if (!isUserWarehouse) {
       setSelectedWarehouse("");
@@ -545,8 +548,8 @@ function App() {
                   setFilterCustomer={setFilterCustomer}
                   allBookingData={allBookingData}
                   setFinancialData={setFinancialData}
-                  setfilterBrands={setfilterBrands}
-                  filterBrands={filterBrands}
+                  setFilterWarehouse={setFilterWarehouse}
+                  filterWarehouse={filterWarehouse}
                   setCurrentPageBooking={setCurrentPageBooking}
                   setSelectedWarehouse={setSelectedWarehouse}
                   selectedWarehouse={selectedWarehouse}
@@ -560,6 +563,10 @@ function App() {
                   setIsUserWarehouse={setIsUserWarehouse}
                   isUserWarehouse={isUserWarehouse}
                   setMainCartItems={setMainCartItems}
+                  setIsDateDropdownOpen={setIsDateDropdownOpen}
+                  filterDateStatus={filterDateStatus}
+                  isDateDropdownOpen={isDateDropdownOpen}
+                  setFilterDateStatus={setFilterDateStatus}
                 />
               )}
             </div>

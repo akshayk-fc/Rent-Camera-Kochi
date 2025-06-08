@@ -5,6 +5,7 @@ import {
   getCategories,
   getWarehouseList,
   getUserWarehouse,
+  getAllWarehouseList,
 } from "../../services/api.jsx";
 import { PiCaretUpDownLight } from "react-icons/pi";
 import "react-datepicker/dist/react-datepicker.css";
@@ -40,8 +41,8 @@ const SideNav = ({
   setFilterCustomer,
   allBookingData,
   setFinancialData,
-  setfilterBrands,
-  filterBrands,
+  setFilterWarehouse,
+  filterWarehouse,
   setCurrentPageBooking,
   setSelectedWarehouse,
   extendpickupDate,
@@ -55,10 +56,15 @@ const SideNav = ({
   setIsUserWarehouse,
   isUserWarehouse,
   setMainCartItems,
+  setFilterDateStatus,
+  setIsDateDropdownOpen,
+  filterDateStatus,
+  isDateDropdownOpen,
 }) => {
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
+  const [allWarehouse, setAllWarehouse] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
@@ -67,6 +73,8 @@ const SideNav = ({
   const [brandSearchTerm, setBrandSearchTerm] = useState("");
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
   const [warehouseSearchTerm, setWarehouseSearchTerm] = useState("");
+  const [filterwarehouseSearchTerm, setfilterWarehouseSearchTerm] =
+    useState("");
   const dropdownRef = useRef(null);
 
   const handleDateChange = (type, date) => {
@@ -128,7 +136,7 @@ const SideNav = ({
           customer_id: customer_data.customer_id,
           customer_name: customer_data.customer_name,
           customer_phone: customer_data.mobile_no,
-          booking_status: customer_data.bookings || [],
+          bookings: customer_data.bookings || [], // <-- use 'bookings' here
         }));
         setCustomers(formattedData);
       } catch (error) {
@@ -179,19 +187,33 @@ const SideNav = ({
     }
   };
 
+  const applyFilters = (customerName, dateStatus) => {
+    let filtered = [...allBookingData];
+
+    if (customerName) {
+      filtered = filtered.filter(
+        (entry) => entry.customer_data === customerName
+      );
+    }
+
+    if (dateStatus) {
+      filtered = filtered.filter((entry) => entry.status === dateStatus);
+    }
+
+    setCurrentPageBooking(1);
+    setFinancialData(filtered);
+  };
+
   const handleFilterCustomer = (customerName) => {
     setFilterCustomer(customerName);
     setIsDropdownOpen(false);
+    applyFilters(customerName, filterDateStatus);
+  };
 
-    if (customerName) {
-      setCurrentPageBooking(1);
-      const filteredData = allBookingData.filter(
-        (entry) => entry.customer_data === customerName
-      );
-      setFinancialData(filteredData);
-    } else {
-      setFinancialData(allBookingData);
-    }
+  const handleFilterDateStatus = (dateStatus) => {
+    setFilterDateStatus(dateStatus);
+    setIsDateDropdownOpen(false); // assuming you track this separately
+    applyFilters(filterCustomer, dateStatus);
   };
 
   const filteredBrands = brands.filter((brand) =>
@@ -220,20 +242,20 @@ const SideNav = ({
     setCurrentPage(1);
   };
 
-  const handleFilterBrand = (brandName) => {
-    setfilterBrands(brandName);
-    setIsBrandDropdownOpen(false);
+  // const handleFilterWarehouse = (warehouseName) => {
+  //   setFilterWarehouse(warehouseName);
+  //   setIsBrandDropdownOpen(false);
 
-    if (brandName) {
-      setCurrentPageBooking(1);
-      const filteredData = allBookingData.filter((entry) =>
-        entry.rentalItems.some((item) => item.brand === brandName)
-      );
-      setFinancialData(filteredData);
-    } else {
-      setFinancialData(allBookingData);
-    }
-  };
+  //   if (warehouseName) {
+  //     setCurrentPageBooking(1);
+  //     const filteredData = allBookingData.filter((entry) =>
+  //       entry.rentalItems.some((item) => item.brand === warehouseName)
+  //     );
+  //     setFinancialData(filteredData);
+  //   } else {
+  //     setFinancialData(allBookingData);
+  //   }
+  // };
 
   const handleSelectCategory = (categoryName) => {
     setSelectedCategory(categoryName);
@@ -315,6 +337,61 @@ const SideNav = ({
     };
   }, [isDropdownOpen, isBrandDropdownOpen, isCategoryDropdownOpen]);
 
+  // return page
+
+  useEffect(() => {
+    const fetchAllWarehouse = async () => {
+      try {
+        const response = await getAllWarehouseList();
+        const formattedData = response.map((warehouse_list) => ({
+          warehouse_id: warehouse_list.warehouse,
+        }));
+        setAllWarehouse(formattedData);
+      } catch (error) {
+        addToast(error.message || "Error fetching warehouse", "error");
+      }
+    };
+
+    fetchAllWarehouse();
+  }, []);
+
+  const filteredAllWarehouses = allWarehouse.filter((warehouse) =>
+    warehouse.warehouse_id
+      .toLowerCase()
+      .includes(filterwarehouseSearchTerm.toLowerCase())
+  );
+
+  const [selectedAllWarehouse, setSelectedAllWarehouse] = useState("");
+
+  const handleAllSelectWarehouse = (warehouseName) => {
+    setSelectedAllWarehouse(warehouseName);
+    setIsBrandDropdownOpen(false);
+    setCurrentPage(1);
+  };
+
+  // const filterBookingEntryWarehouse = warehouses.filter(
+  //   (warehouse) =>
+  //     warehouse.warehouse_id
+  // )
+  // const [filterwarehouse, setFilterWarehouse] = useState("");
+  // const [isfilterWarehouseOpen, setIsfilterWarehouseOpen] = useState(false);
+
+  // const handleFilterWarehouse = (warehouseName) => {
+  //   setFilterWarehouse(warehouseName);
+  //   setIsfilterWarehouseOpen(false);
+
+  // }
+
+  const dateStatusOptions = [
+    "Returned",
+    "Partially Returned",
+    "Due Today",
+    "Due Tomorrow",
+    "Active",
+    "Upcoming",
+    "Overdue",
+  ];
+
   return (
     <div>
       <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -334,7 +411,7 @@ const SideNav = ({
                 setActiveTab("rental");
                 onTabChange("rental");
                 setFilterCustomer("");
-                setfilterBrands("");
+                setFilterWarehouse("");
               }}
             >
               RENTAL
@@ -393,9 +470,7 @@ const SideNav = ({
                           return (
                             <li
                               key={customer.customer_id}
-                              className={`px-3 py-2 cursor-pointer text-white hover:bg-gray-500 ${
-                                hasOverdue ? "bg-red-700" : ""
-                              }`}
+                              className="px-3 py-2 cursor-pointer text-white hover:bg-gray-500"
                               onClick={() =>
                                 handleSelectCustomer(customer.customer_id)
                               }
@@ -764,7 +839,7 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
-                <div className="relative mt-1">
+                {/* <div className="relative mt-1">
                   <div
                     className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
                       isLoading
@@ -775,7 +850,7 @@ const SideNav = ({
                       !isLoading && setIsBrandDropdownOpen(!isBrandDropdownOpen)
                     }
                   >
-                    {filterBrands || "Filter by Brand"}
+                    {filterWarehouse || "Filter by Warehouse"}
                     <PiCaretUpDownLight fill="bg-[#F5C725]" />
                   </div>
                   {isBrandDropdownOpen && (
@@ -788,21 +863,52 @@ const SideNav = ({
                         onChange={(e) => setBrandSearchTerm(e.target.value)}
                       />
                       <ul className="max-h-40 overflow-y-auto">
-                        {filteredBrands.map((brand) => (
+                        {filteredAllWarehouses.map((warehouse) => (
                           <li
-                            key={brand.id}
+                            key={warehouse.warehouse_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                            onClick={() => handleFilterBrand(brand.name)}
+                            onClick={() =>
+                              handleFilterWarehouse(warehouse.warehouse)
+                            }
                           >
-                            {brand.name}
+                            {warehouse.warehouse_id}
                           </li>
                         ))}
-                        {filteredBrands.length === 0 && (
+                        {filteredAllWarehouses.length === 0 && (
                           <li className="px-3 py-2 text-gray-500">
                             No brands found
                           </li>
                         )}
                       </ul>
+                    </div>
+                  )}
+                </div> */}
+                <div className="relative mt-1">
+                  <div
+                    className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
+                      isLoading
+                        ? "opacity-50 cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                    onClick={() =>
+                      !isLoading && setIsDateDropdownOpen(!isDateDropdownOpen)
+                    }
+                  >
+                    {filterDateStatus || "Filter by Date Status"}
+                    <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                  </div>
+
+                  {isDateDropdownOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg max-h-40 overflow-y-auto z-50">
+                      {dateStatusOptions.map((status, index) => (
+                        <div
+                          key={index}
+                          className="px-4 py-2 text-white hover:bg-[#6A6F6E] cursor-pointer"
+                          onClick={() => handleFilterDateStatus(status)}
+                        >
+                          {status}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
