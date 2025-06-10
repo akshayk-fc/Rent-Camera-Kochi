@@ -7,6 +7,8 @@ import Header from "./component/Header/Header";
 import RentalCart from "./component/RentalCart/RentalCart";
 import Toast from "./component/ToastAlerts/Toast.jsx";
 import dayjs from "dayjs";
+import { VITE_AUTHENTICATION } from "../../constants.js";
+import axios from "axios";
 
 import {
   getCustomerDraftQuotations,
@@ -67,6 +69,37 @@ function App() {
   const [isUserWarehouse, setIsUserWarehouse] = useState(false);
   const [isSortActive, setIsSortActive] = useState(false);
   const [sortOption, setSortOption] = useState(null);
+  const [user, setUser] = useState(null);
+  const [userImage, setUserImage] = useState(null);
+
+
+  useEffect(() => {
+    const checkLogin = async () => {
+      try {
+        const res = await axios.get(`${VITE_AUTHENTICATION}/api/method/frappe.auth.get_logged_user`, {
+          withCredentials: true,
+        });
+
+        if (res.data.message && res.data.message !== "Guest") {
+          const userId = res.data.message;
+
+          const userInfo = await axios.get(`${VITE_AUTHENTICATION}/api/resource/User/${userId}`, {
+            withCredentials: true,
+          });
+
+          setUser(userInfo.data.data);
+          setUserImage(userInfo.data.data?.user_image || null);
+        } else {
+          window.location.href = `${VITE_AUTHENTICATION}/login`;
+        }
+      } catch (error) {
+        console.error("Error checking login:", error);
+        window.location.href = `${VITE_AUTHENTICATION}/login`;
+      }
+    };
+
+    checkLogin();
+  }, []);
 
   const addToast = (text, type) => {
     setToasts((prev) => [...prev, { text, type }]);
@@ -271,7 +304,7 @@ function App() {
       }
 
       if (sortOption) {
-        filters.sort_price = sortOption
+        filters.sort_price = sortOption;
       }
 
       let cameraListData = { items: [] };
@@ -352,7 +385,7 @@ function App() {
     currentPage,
     pickupDate,
     actual_returnDate,
-    sortOption
+    sortOption,
   ]);
 
   const handleSearchChange = (event) => {
@@ -495,7 +528,7 @@ function App() {
     setFinancialData(allBookingData);
     setExtendPickupDate(null);
     setExtendReturnDate(null);
-    setFilterDateStatus(null)
+    setFilterDateStatus(null);
     setSortOption(null);
     if (!isUserWarehouse) {
       setSelectedWarehouse("");
@@ -514,6 +547,8 @@ function App() {
               handleKeyDown={handleKeyDown}
               handleSearchClick={handleSearchClick}
               handleSearchChange={handleSearchChange}
+              userImage={userImage}
+              user={user}
             />
           </div>
 
@@ -521,11 +556,6 @@ function App() {
             <div className="col-span-12 sm:col-span-3">
               {isComponentSidenavVisible && (
                 <SideNav
-                  onFiltersChange={(category, brand, warehouse) => {
-                    setSelectedCategory(category);
-                    setSelectedBrands(brand);
-                    setSelectedWarehouse(warehouse);
-                  }}
                   onTabChange={handleTabChange}
                   selectedCategory={selectedCategory}
                   setSelectedCategory={setSelectedCategory}
