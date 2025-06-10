@@ -2,6 +2,7 @@ const CURRENT_PORT = window.location.port || 80;
 // const VITE_BACKEND_URL = `http://${window.location.hostname}:${CURRENT_PORT}`
 const VITE_BACKEND_URL = `https://erp.rentcamerakochi.com`
 
+export const VITE_AUTHENTICATION = `${VITE_BACKEND_URL}`;
 export const VITE_PUBLIC_ITEM_URL = `${VITE_BACKEND_URL}/api/method/rental_management.web_api.items`;
 export const VITE_PUBLIC_PRICE_LIST_QTY_URL = `${VITE_BACKEND_URL}/api/method/rental_management.rental_management.qty_basedon_pricelist.price_list_qty`;
 export const VITE_PUBLIC_RETURN_QTY_URL = `${VITE_BACKEND_URL}/api/method/rental_management.rental_management.qty_basedon_pricelist.qty_return`;

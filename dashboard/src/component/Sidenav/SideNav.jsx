@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   getBrands,
   getCustomerLists,
@@ -23,7 +23,6 @@ const SideNav = ({
   setSelectedCategory,
   selectedBrands,
   setSelectedBrands,
-  onFiltersChange,
   onDateChange,
   pickupDate,
   returnDate,
@@ -61,25 +60,15 @@ const SideNav = ({
   filterDateStatus,
   isDateDropdownOpen,
 }) => {
+  // state for storing the fetched items from the api.
+
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [allWarehouse, setAllWarehouse] = useState([]);
   const [customers, setCustomers] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
-  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
-  const [isWarehouseDropdownOpen, setIsWarehouseDropdownOpen] = useState(false);
-  const [brandSearchTerm, setBrandSearchTerm] = useState("");
-  const [categorySearchTerm, setCategorySearchTerm] = useState("");
-  const [warehouseSearchTerm, setWarehouseSearchTerm] = useState("");
-  const [filterwarehouseSearchTerm, setfilterWarehouseSearchTerm] =
-    useState("");
-  const dropdownRef = useRef(null);
 
-  const handleDateChange = (type, date) => {
-    onDateChange(type, date);
-  };
+  // fetches all the data from the api
 
   useEffect(() => {
     const fetchBrands = async () => {
@@ -158,16 +147,36 @@ const SideNav = ({
       }
     };
 
+    const fetchAllWarehouse = async () => {
+      try {
+        const response = await getAllWarehouseList();
+        const formattedData = response.map((warehouse_list) => ({
+          warehouse_id: warehouse_list.warehouse,
+        }));
+        setAllWarehouse(formattedData);
+      } catch (error) {
+        addToast(error.message || "Error fetching warehouse", "error");
+      }
+    };
+
     fetchBrands();
     fetchCustomers();
     fetchCategories();
     fetchWarehouses();
+    fetchAllWarehouse();
   }, []);
 
-  const filteredCustomers = customers.filter(
+  // customer functionality in rental screen
+  const [customerSearchTerm, setCustomerSearchTerm] = useState("");
+
+  const filterRentalCustomer = customers.filter(
     (customer) =>
-      customer.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.customer_phone?.toLowerCase().includes(searchTerm.toLowerCase())
+      customer.customer_id
+        .toLowerCase()
+        .includes(customerSearchTerm.toLowerCase()) ||
+      customer.customer_phone
+        ?.toLowerCase()
+        .includes(customerSearchTerm.toLowerCase())
   );
 
   const handleSelectCustomer = (customerId) => {
@@ -187,53 +196,59 @@ const SideNav = ({
     }
   };
 
-  const applyFilters = (customerName, dateStatus) => {
-    let filtered = [...allBookingData];
-
-    if (customerName) {
-      filtered = filtered.filter(
-        (entry) => entry.customer_data === customerName
-      );
-    }
-
-    if (dateStatus) {
-      filtered = filtered.filter((entry) => entry.status === dateStatus);
-    }
-
-    setCurrentPageBooking(1);
-    setFinancialData(filtered);
+  const addCustomer = () => {
+    const redirectUrl = `${VITE_PUBLIC_ADD_CUSTOMER_URL}`;
+    window.location.href = redirectUrl;
   };
 
-  const handleFilterCustomer = (customerName) => {
-    setFilterCustomer(customerName);
-    setIsDropdownOpen(false);
-    applyFilters(customerName, filterDateStatus);
+  const clearCustomer = (e) => {
+    e.stopPropagation();
+    setSelectedCustomer("");
+    setCustomerSearchTerm("");
+    setMainCartItems([]);
   };
 
-  const handleFilterDateStatus = (dateStatus) => {
-    setFilterDateStatus(dateStatus);
-    setIsDateDropdownOpen(false); // assuming you track this separately
-    applyFilters(filterCustomer, dateStatus);
+  // Pickup date functionalities in rental screen
+
+  const handleDateChange = (type, date) => {
+    onDateChange(type, date);
+  };
+
+  // category functionalities in rental screen
+
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
+
+  const handleSelectCategory = (categoryName) => {
+    setSelectedCategory(categoryName);
+    setIsCategoryDropdownOpen(false);
+    setCurrentPage(1);
+  };
+
+  const clearCategoryFilter = (e) => {
+    e.stopPropagation();
+    setSelectedCategory("");
+    setCategorySearchTerm("");
+  };
+
+  const [categorySearchTerm, setCategorySearchTerm] = useState("");
+
+  const filteredCategories = categories.filter((category) =>
+    category.name.toLowerCase().includes(categorySearchTerm.toLowerCase())
+  );
+
+  // brand functionalities in rental screen
+
+  const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
+  const [brandSearchTerm, setBrandSearchTerm] = useState("");
+
+  const clearBrandFilter = (e) => {
+    e.stopPropagation();
+    setSelectedBrands("");
+    setBrandSearchTerm("");
   };
 
   const filteredBrands = brands.filter((brand) =>
     brand.name.toLowerCase().includes(brandSearchTerm.toLowerCase())
-  );
-
-  const filteredWarehouses = warehouses.filter((warehouse) =>
-    warehouse.warehouse_name
-      .toLowerCase()
-      .includes(warehouseSearchTerm.toLowerCase())
-  );
-
-  const handleSelectWarehouse = (warehouseName) => {
-    setSelectedWarehouse(warehouseName);
-    setIsWarehouseDropdownOpen(false);
-    setCurrentPage(1);
-  };
-
-  const filteredCategories = categories.filter((category) =>
-    category.name.toLowerCase().includes(categorySearchTerm.toLowerCase())
   );
 
   const handleSelectBrand = (brandName) => {
@@ -241,6 +256,73 @@ const SideNav = ({
     setIsBrandDropdownOpen(false);
     setCurrentPage(1);
   };
+
+  // warehouse functionalities in rental screen
+
+  const [isWarehouseDropdownOpen, setIsWarehouseDropdownOpen] = useState(false);
+  const [warehouseSearchTerm, setWarehouseSearchTerm] = useState("");
+
+  const handleSelectWarehouse = (warehouseName) => {
+    setSelectedWarehouse(warehouseName);
+    setIsWarehouseDropdownOpen(false);
+    setCurrentPage(1);
+  };
+
+  const clearWarehouseFilter = (e) => {
+    if (!isUserWarehouse) {
+      e.stopPropagation();
+      setSelectedWarehouse("");
+      setWarehouseSearchTerm("");
+    }
+  };
+
+  const filteredWarehouses = warehouses.filter((warehouse) =>
+    warehouse.warehouse_name
+      .toLowerCase()
+      .includes(warehouseSearchTerm.toLowerCase())
+  );
+
+  // RETURN SCREEN
+  // filter by customer - booking entry
+
+  const [customerSearchTermBooking, setCustomerSearchTermBooking] =
+    useState("");
+
+  const filterReturnCustomer = customers.filter(
+    (customer) =>
+      customer.customer_id
+        .toLowerCase()
+        .includes(customerSearchTermBooking.toLowerCase()) ||
+      customer.customer_phone
+        ?.toLowerCase()
+        .includes(customerSearchTermBooking.toLowerCase())
+  );
+
+  const clearReturnCustomer = (e) => {
+    e.stopPropagation();
+    setFilterCustomer("");
+    setCustomerSearchTermBooking("");
+    applyFilters("", filterDateStatus, extendpickupDate, extendreturnDate);
+  };
+
+  const handleFilterCustomer = (customerName) => {
+    setFilterCustomer(customerName);
+    setIsDropdownOpen(false);
+    applyFilters(
+      customerName,
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate
+    );
+  };
+
+  // filter by warehouse - booking entry
+
+  // const [isFilterWarehouseDropdownOpen, setFilterWarehouseDropdownOpen] =
+  //   useState(false);
+
+  // const [filterwarehouseSearchTerm, setfilterWarehouseSearchTerm] =
+  //   useState("");
 
   // const handleFilterWarehouse = (warehouseName) => {
   //   setFilterWarehouse(warehouseName);
@@ -257,130 +339,15 @@ const SideNav = ({
   //   }
   // };
 
-  const handleSelectCategory = (categoryName) => {
-    setSelectedCategory(categoryName);
-    setIsCategoryDropdownOpen(false);
-    setCurrentPage(1);
-  };
+  // const filteredAllWarehouses = allWarehouse.filter((warehouse) =>
+  //   warehouse.warehouse_id
+  //     .toLowerCase()
+  //     .includes(filterwarehouseSearchTerm.toLowerCase())
+  // );
 
-  const clearCustomer = (e) => {
-    e.stopPropagation();
-    setSelectedCustomer("");
-    setSearchTerm("");
-    setMainCartItems([]);
-  };
+  // filter by date status - booking entry
 
-  const clearCategoryFilter = (e) => {
-    e.stopPropagation();
-    setSelectedCategory("");
-    setCategorySearchTerm("");
-  };
-
-  const clearBrandFilter = (e) => {
-    e.stopPropagation();
-    setSelectedBrands("");
-    setBrandSearchTerm("");
-  };
-
-  const clearWarehouseFilter = (e) => {
-    if (!isUserWarehouse) {
-      e.stopPropagation();
-      setSelectedWarehouse("");
-      setWarehouseSearchTerm("");
-    }
-  };
-
-  const addCustomer = () => {
-    const redirectUrl = `${VITE_PUBLIC_ADD_CUSTOMER_URL}`;
-    window.location.href = redirectUrl;
-  };
-
-  const handlePickupDateChange = (date) => {
-    setExtendPickupDate(date);
-
-    if (
-      extendreturnDate &&
-      date &&
-      new Date(extendreturnDate) < new Date(date)
-    ) {
-      setExtendReturnDate(null);
-    }
-  };
-
-  const handleReturnDateChange = (date) => {
-    if (
-      extendpickupDate &&
-      date &&
-      new Date(date) < new Date(extendpickupDate)
-    ) {
-      addToast("To Date cannot be earlier than From Date!", "error");
-      return;
-    }
-    setExtendReturnDate(date);
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsDropdownOpen(false);
-        setIsBrandDropdownOpen(false);
-        setIsCategoryDropdownOpen(false);
-      }
-    };
-
-    if (isDropdownOpen || isBrandDropdownOpen || isCategoryDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isDropdownOpen, isBrandDropdownOpen, isCategoryDropdownOpen]);
-
-  // return page
-
-  useEffect(() => {
-    const fetchAllWarehouse = async () => {
-      try {
-        const response = await getAllWarehouseList();
-        const formattedData = response.map((warehouse_list) => ({
-          warehouse_id: warehouse_list.warehouse,
-        }));
-        setAllWarehouse(formattedData);
-      } catch (error) {
-        addToast(error.message || "Error fetching warehouse", "error");
-      }
-    };
-
-    fetchAllWarehouse();
-  }, []);
-
-  const filteredAllWarehouses = allWarehouse.filter((warehouse) =>
-    warehouse.warehouse_id
-      .toLowerCase()
-      .includes(filterwarehouseSearchTerm.toLowerCase())
-  );
-
-  const [selectedAllWarehouse, setSelectedAllWarehouse] = useState("");
-
-  const handleAllSelectWarehouse = (warehouseName) => {
-    setSelectedAllWarehouse(warehouseName);
-    setIsBrandDropdownOpen(false);
-    setCurrentPage(1);
-  };
-
-  // const filterBookingEntryWarehouse = warehouses.filter(
-  //   (warehouse) =>
-  //     warehouse.warehouse_id
-  // )
-  // const [filterwarehouse, setFilterWarehouse] = useState("");
-  // const [isfilterWarehouseOpen, setIsfilterWarehouseOpen] = useState(false);
-
-  // const handleFilterWarehouse = (warehouseName) => {
-  //   setFilterWarehouse(warehouseName);
-  //   setIsfilterWarehouseOpen(false);
-
-  // }
+  const [dateStatusSearchTerm, setDateStatusSearchTerm] = useState("");
 
   const dateStatusOptions = [
     "Returned",
@@ -391,6 +358,115 @@ const SideNav = ({
     "Upcoming",
     "Overdue",
   ];
+
+  const handleFilterDateStatus = (dateStatus) => {
+    setFilterDateStatus(dateStatus);
+    setIsDateDropdownOpen(false); // assuming you track this separately
+    applyFilters(
+      filterCustomer,
+      dateStatus,
+      extendpickupDate,
+      extendreturnDate
+    );
+  };
+
+  const clearReturnStatus = (e) => {
+    e.stopPropagation();
+    setFilterDateStatus("");
+    setDateStatusSearchTerm("");
+    applyFilters(filterCustomer, "", extendpickupDate, extendreturnDate);
+  };
+
+  const filteredDateStatus = useMemo(() => {
+    return dateStatusOptions.filter((status) =>
+      status.toLowerCase().includes(dateStatusSearchTerm.toLowerCase())
+    );
+  }, [dateStatusSearchTerm]);
+
+  // filter by from date - booking entry
+
+  const handlePickupDateChange = (date) => {
+    setExtendPickupDate(date);
+
+    if (extendreturnDate && new Date(extendreturnDate) < new Date(date)) {
+      setExtendReturnDate(null);
+    } else {
+      applyFilters(filterCustomer, filterDateStatus, date, extendreturnDate);
+    }
+  };
+
+  // filter by to date - booking entry
+
+  const handleReturnDateChange = (date) => {
+    if (extendpickupDate && new Date(date) < new Date(extendpickupDate)) {
+      addToast("To Date cannot be earlier than From Date!", "error");
+      return;
+    }
+    setExtendReturnDate(date);
+    applyFilters(filterCustomer, filterDateStatus, extendpickupDate, date);
+  };
+
+  // COMMON FUNCTIONS
+  // main funct for filtering the booking entry
+
+  const applyFilters = (customerName, dateStatus, fromDate, toDate) => {
+    let filtered = [...allBookingData];
+
+    if (customerName) {
+      filtered = filtered.filter(
+        (entry) => entry.customer_data === customerName
+      );
+    }
+
+    if (dateStatus) {
+      filtered = filtered.filter((entry) => entry.status === dateStatus);
+    }
+
+    if (fromDate && toDate) {
+      filtered = filtered.filter((entry) => {
+        const bookingDate = new Date(entry.date);
+        return (
+          bookingDate >= new Date(fromDate) && bookingDate <= new Date(toDate)
+        );
+      });
+    }
+
+    setCurrentPageBooking(1);
+    setFinancialData(filtered);
+  };
+
+  // to close all the dropdown when click outside
+
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+        setIsBrandDropdownOpen(false);
+        setIsCategoryDropdownOpen(false);
+        setIsDateDropdownOpen(false);
+      }
+    };
+
+    if (
+      isDropdownOpen ||
+      isBrandDropdownOpen ||
+      isCategoryDropdownOpen ||
+      isDateDropdownOpen
+    ) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [
+    isDropdownOpen,
+    isBrandDropdownOpen,
+    isCategoryDropdownOpen,
+    isDateDropdownOpen,
+  ]);
 
   return (
     <div>
@@ -459,11 +535,11 @@ const SideNav = ({
                         type="text"
                         className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
                         placeholder="Search for a customer..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        value={customerSearchTerm}
+                        onChange={(e) => setCustomerSearchTerm(e.target.value)}
                       />
                       <ul className="max-h-40 overflow-y-auto">
-                        {filteredCustomers.map((customer) => {
+                        {filterRentalCustomer.map((customer) => {
                           const hasOverdue = customer.bookings?.some(
                             (b) => b.return_status === "Overdue"
                           );
@@ -485,7 +561,7 @@ const SideNav = ({
                             </li>
                           );
                         })}
-                        {filteredCustomers.length === 0 && (
+                        {filterRentalCustomer.length === 0 && (
                           <li className="px-3 py-2 text-gray-500">
                             No customers found
                           </li>
@@ -794,7 +870,7 @@ const SideNav = ({
                 <label htmlFor="customer" className="block text-gray-700 mt-4">
                   RENTAL RETURN PROCESS
                 </label>
-                <div className="relative">
+                <div className="relative mt-1">
                   <div
                     className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
                       isLoading
@@ -805,8 +881,17 @@ const SideNav = ({
                       !isLoading && setIsDropdownOpen(!isDropdownOpen)
                     }
                   >
-                    {filterCustomer || "Filter by Customer"}
-                    <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                    <span>{filterCustomer || "Filter by Customer"}</span>
+                    {filterCustomer ? (
+                      <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearReturnCustomer}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                    ) : (
+                      <PiCaretUpDownLight fill="text-white" />
+                    )}
                   </div>
                   {isDropdownOpen && !forceAvailable && (
                     <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
@@ -814,11 +899,13 @@ const SideNav = ({
                         type="text"
                         className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
                         placeholder="Search for a customer..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        value={customerSearchTermBooking}
+                        onChange={(e) =>
+                          setCustomerSearchTermBooking(e.target.value)
+                        }
                       />
                       <ul className="max-h-40 overflow-y-auto">
-                        {filteredCustomers.map((customer) => (
+                        {filterReturnCustomer.map((customer) => (
                           <li
                             key={customer.customer_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
@@ -830,7 +917,7 @@ const SideNav = ({
                             {customer.customer_phone || "Not available"})
                           </li>
                         ))}
-                        {filteredCustomers.length === 0 && (
+                        {filterReturnCustomer.length === 0 && (
                           <li className="px-3 py-2 text-gray-500">
                             No customers found
                           </li>
@@ -894,21 +981,41 @@ const SideNav = ({
                       !isLoading && setIsDateDropdownOpen(!isDateDropdownOpen)
                     }
                   >
-                    {filterDateStatus || "Filter by Date Status"}
-                    <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                    <span>{filterDateStatus || "Filter by Status"}</span>
+                    {filterDateStatus ? (
+                      <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearReturnStatus}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                    ) : (
+                      <PiCaretUpDownLight fill="text-white" />
+                    )}
                   </div>
 
                   {isDateDropdownOpen && (
-                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg max-h-40 overflow-y-auto z-50">
-                      {dateStatusOptions.map((status, index) => (
-                        <div
-                          key={index}
-                          className="px-4 py-2 text-white hover:bg-[#6A6F6E] cursor-pointer"
-                          onClick={() => handleFilterDateStatus(status)}
-                        >
-                          {status}
-                        </div>
-                      ))}
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search for status..."
+                        value={dateStatusSearchTerm}
+                        onChange={(e) =>
+                          setDateStatusSearchTerm(e.target.value)
+                        }
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredDateStatus.map((status, index) => (
+                          <div
+                            key={index}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() => handleFilterDateStatus(status)}
+                          >
+                            {status}
+                          </div>
+                        ))}
+                      </ul>
                     </div>
                   )}
                 </div>

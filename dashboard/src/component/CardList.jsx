@@ -15,8 +15,6 @@ const CardList = ({
   setAllBookingData,
   currentPage,
   setCurrentPage,
-  extendpickupDate,
-  extendreturnDate,
   isLoading,
   setIsLoading,
   allBookingData,
@@ -111,20 +109,20 @@ const CardList = ({
     fetchBookingData();
   }, []);
 
-  useEffect(() => {
-    if (!extendpickupDate || !extendreturnDate) return;
+  // useEffect(() => {
+  //   if (!extendpickupDate || !extendreturnDate) return;
 
-    const filteredData = allBookingData.filter((booking) => {
-      const bookingDate = new Date(booking.date);
-      return (
-        bookingDate >= new Date(extendpickupDate) &&
-        bookingDate <= new Date(extendreturnDate)
-      );
-    });
+  //   const filteredData = allBookingData.filter((booking) => {
+  //     const bookingDate = new Date(booking.date);
+  //     return (
+  //       bookingDate >= new Date(extendpickupDate) &&
+  //       bookingDate <= new Date(extendreturnDate)
+  //     );
+  //   });
 
-    setCurrentPage(1);
-    setFinancialData(filteredData);
-  }, [extendpickupDate, extendreturnDate, allBookingData]);
+  //   setCurrentPage(1);
+  //   setFinancialData(filteredData);
+  // }, [extendpickupDate, extendreturnDate, allBookingData]);
 
   const filteredData = financialData.filter(
     (data) =>

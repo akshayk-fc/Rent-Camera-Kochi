@@ -1,12 +1,12 @@
-import React, { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { FaSearch, FaBars } from "react-icons/fa";
 import { CiSearch } from "react-icons/ci";
 import { PiCaretDownBold } from "react-icons/pi";
-import headerprofile from "../../assets/images/header/header-profile-pic.png";
 import cameralogo from "../../assets/images/header/camera_logo.png";
 import {
   VITE_PUBLIC_DESK_LINK,
   VITE_PUBLIC_DASHBOARD,
+  VITE_AUTHENTICATION,
 } from "../../../../constants";
 
 function Header({
@@ -15,12 +15,51 @@ function Header({
   setSearchQuery,
   handleKeyDown,
   handleSearchClick,
-  handleSearchChange
+  handleSearchChange,
+  userImage,
+  user,
 }) {
-
   const [isNavbarVisible, setIsNavbarVisible] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const toggleDropdown = () => {
+    setDropdownOpen(!dropdownOpen);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch(`${VITE_AUTHENTICATION}/api/method/logout`, {
+        credentials: "include",
+      });
+      window.location.href = `${VITE_AUTHENTICATION}/login`; 
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
+  
 
   const toggleNavbar = () => setIsNavbarVisible(!isNavbarVisible);
+
+  function getUserInitials(fullName) {
+    if (!fullName) return "";
+
+    const names = fullName.trim().split(" ");
+    if (names.length === 1) {
+      return names[0][0];
+    }
+    return names[0][0] + names[names.length - 1][0];
+  }
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   return (
     <header className="w-full">
@@ -54,11 +93,34 @@ function Header({
         >
           DESK
         </a>
-        <img
-          src={headerprofile}
-          alt="Profile"
-          className="h-10 w-10 rounded-full"
-        />
+        <div className="relative" ref={dropdownRef}>
+          <div onClick={toggleDropdown} className="cursor-pointer">
+            {userImage ? (
+              <img
+                src={userImage}
+                alt="Profile"
+                className="h-10 w-10 rounded-full"
+              />
+            ) : (
+              <div className="h-9 w-9 rounded-full bg-[#ffe7a6] text-yellow-700 flex items-center justify-center font-bold text-md uppercase">
+                {getUserInitials(user?.full_name || user?.name)}
+              </div>
+            )}
+          </div>
+          {dropdownOpen && (
+            <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border z-50">
+              <div className="px-4 py-3 border-b font-medium text-gray-900">
+                {user?.full_name || user?.name}
+              </div>
+              <button
+                onClick={handleLogout}
+                className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
+              >
+                Logout
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Mobile Search Bar */}
@@ -74,7 +136,7 @@ function Header({
           />
           <div className="flex items-center justify-center bg-[#262E2C] text-white p-2 w-[60px] h-full">
             <CiSearch className="text-[#F5C725] h-[25px] w-[auto]" />
-          </div> 
+          </div>
         </div>
       </div>
 
