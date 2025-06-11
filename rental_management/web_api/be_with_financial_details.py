@@ -3,11 +3,11 @@ from frappe import _
 from datetime import datetime, timedelta
 
 @frappe.whitelist(allow_guest=True)
-def get_booking_entries_with_financial_details(customer=None, return_status=None):
+def get_booking_entries_with_financial_details(customer=None, return_status=None, from_date=None, to_date=None):
     today = datetime.now().date()
     tomorrow = today + timedelta(days=1)
 
-    conditions = ["be.status != 'Cancelled'"]
+    conditions = ["be.status NOT IN ('Cancelled', 'Reserved')"]
     params = []
 
     if customer:
@@ -17,6 +17,14 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
     if return_status:
         conditions.append("be.return_status = %s")
         params.append(return_status)
+
+    if from_date:
+        conditions.append("be.rental_from_date >= %s")
+        params.append(from_date)
+
+    if to_date:
+        conditions.append("be.rental_from_date <= %s")
+        params.append(to_date)
 
     where_clause = " AND ".join(conditions)
 
@@ -84,6 +92,34 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
                 fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity", "stock_quantity", "amount"],
                 order_by="idx ASC"
             )
+            # Fetch stock entries related to this booking where it's NOT a return
+            stock_entries = frappe.get_all(
+                "Stock Entry",
+                filters={
+                    "custom_booking_entry": booking_entry,
+                    "custom_is_return": 0
+                },
+                fields=["name"]
+            )
+
+            # Create a mapping of item_code to source_warehouse
+            item_warehouse_map = {}
+
+            for se in stock_entries:
+                stock_items = frappe.get_all(
+                    "Stock Entry Detail",
+                    filters={"parent": se.name},
+                    fields=["item_code", "s_warehouse"]
+                )
+                for stock_item in stock_items:
+                    # You may have multiple entries per item, you can choose to only keep one or collect all
+                    item_warehouse_map[stock_item.item_code] = stock_item.s_warehouse
+
+            # Add warehouse info to rental items
+            for item in rental_items:
+                item_code = item.get("item_name")
+                item["warehouse"] = item_warehouse_map.get(item_code, "Not Found")
+
 
             for item in rental_items:
                 item_doc = frappe.get_doc("Item", item["item_name"])
@@ -132,7 +168,6 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
             entry['payment_status'] = 'Pending'
 
     return list(booking_data.values())
-
 
 #function to update booking entry status
 @frappe.whitelist()
