@@ -639,10 +639,17 @@ const CameraList = ({
                         </div>
                       </div>
                       <div className="flex flex-col items-start px-3 mt-[-10px]">
-                        <div className="flex items-baseline gap-1.5 mt-[3px] text-[13px] font-[350]">
-                          <div className="h-auto">
-                            <strong className="font-bold text-[15px]">
-                              {camera.brand}
+                        <div 
+                        className="flex items-baseline gap-1.5 mt-[3px] text-[13px] font-[350] truncate max-w-full"
+                        title={
+                          camera.brand
+                            ? `${camera.brand} ${camera.name}`
+                            : camera.name
+                        }
+                        >
+                          <div className="h-auto ">
+                            <strong className="font-bold text-[15px] ">
+                              {camera?.brand}
                             </strong>{" "}
                             {camera.name}
                           </div>
@@ -660,7 +667,7 @@ const CameraList = ({
                         >
                           {camera.status}
                         </p>
-                        <p className="text-xs mt-[1px] font-[370] mb-1">
+                        <p className="text-xs mt-[1px] mb-1 truncate max-w-full">
                           {camera.warehouses ? (
                             <>
                               Warehouse: <strong>{camera.warehouses}</strong>
@@ -669,9 +676,18 @@ const CameraList = ({
                             <>&nbsp;</>
                           )}
                         </p>
+                        <p className="text-xs mb-1">
+                          {camera.stock_quantity ? (
+                            <>
+                              Stock Quantity: <strong>{camera.stock_quantity}</strong>
+                            </>
+                          ) : (
+                            <>&nbsp;</>
+                          )}
+                        </p>
 
                         <p className="text-xs mt-[1px] font-[370] mb-1">
-                          {camera.price_list} <strong>Rs {camera.price}</strong>
+                          {camera.price_list} <strong className="text-sm">Rs {camera.price}</strong>
                         </p>
                       </div>
                       <div className="flex items-center justify-end h-[40px] mt-[-32px]">

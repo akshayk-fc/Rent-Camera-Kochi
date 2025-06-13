@@ -25,6 +25,7 @@ function App() {
   const [filterWarehouse, setFilterWarehouse] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
+  const [selectedItemAvailStatus, setSelectedItemAvailStatus] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
   const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
     useState(true);
@@ -48,6 +49,7 @@ function App() {
   const [isDateFieldDisabled, setDateFieldDisabled] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
+  const [isItemStatusDropOpen, setIsItemStatusDropOpen] = useState(false);
   const [selectedPriceList, setSelectedPriceList] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cameras, setCameras] = useState([]);
@@ -307,6 +309,20 @@ function App() {
         filters.sort_price = sortOption;
       }
 
+      if (pickupDate) {
+        filters.start_datetime = formatDate(pickupDate);
+      }
+
+      if (returnDate) {
+        filters.end_datetime = formatDate(returnDate)
+      } else if (actual_returnDate) {
+        filters.end_datetime = formatDate(actual_returnDate)
+      }
+
+      if (selectedItemAvailStatus) {
+        filters.status = selectedItemAvailStatus
+      }
+
       let cameraListData = { items: [] };
 
       if (forceAvailable) {
@@ -356,6 +372,7 @@ function App() {
         image: item.item_image || "",
         description: item.item_description || "No description available",
         warehouses: item.warehouse_name,
+        stock_quantity: item.stock_qty
       }));
 
       setCameras(formattedData);
@@ -384,8 +401,10 @@ function App() {
     selectedPriceList,
     currentPage,
     pickupDate,
+    returnDate,
     actual_returnDate,
     sortOption,
+    selectedItemAvailStatus
   ]);
 
   const handleSearchChange = (event) => {
@@ -529,6 +548,7 @@ function App() {
     setExtendPickupDate(null);
     setExtendReturnDate(null);
     setFilterDateStatus(null);
+    setSelectedItemAvailStatus("");
     setSortOption(null);
     if (!isUserWarehouse) {
       setSelectedWarehouse("");
@@ -597,6 +617,10 @@ function App() {
                   filterDateStatus={filterDateStatus}
                   isDateDropdownOpen={isDateDropdownOpen}
                   setFilterDateStatus={setFilterDateStatus}
+                  selectedItemAvailStatus={selectedItemAvailStatus}
+                  setSelectedItemAvailStatus={setSelectedItemAvailStatus}
+                  setIsItemStatusDropOpen={setIsItemStatusDropOpen}
+                  isItemStatusDropOpen={isItemStatusDropOpen}
                 />
               )}
             </div>

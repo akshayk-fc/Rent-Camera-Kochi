@@ -262,7 +262,6 @@ export const getAllWarehouseList = async () => {
     const response = await axios.get(
       `${VITE_PUBLIC_BOOKING_ENTRY_DATA}.warehouse_filtering`
     );
-    console.log("response", response.data.message.warehouses)
     return response.data.message.warehouses;
   } catch (error) {
     throw new Error(error.response?.data?.message || "Failed to fetch warehouse");
