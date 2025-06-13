@@ -59,6 +59,10 @@ const SideNav = ({
   setIsDateDropdownOpen,
   filterDateStatus,
   isDateDropdownOpen,
+  selectedItemAvailStatus,
+  setSelectedItemAvailStatus,
+  setIsItemStatusDropOpen,
+  isItemStatusDropOpen,
 }) => {
   // state for storing the fetched items from the api.
 
@@ -281,6 +285,21 @@ const SideNav = ({
       .toLowerCase()
       .includes(warehouseSearchTerm.toLowerCase())
   );
+
+  // filter by item availability status
+
+  const itemAvailStatusList = ["Available", "Reserved", "Rented"];
+
+  const handleItemAvailStaus = (itemStatus) => {
+    setSelectedItemAvailStatus(itemStatus);
+    setIsItemStatusDropOpen(false);
+    setCurrentPage(1);
+  };
+
+  const clearItemStatus = (e) => {
+    e.stopPropagation();
+    setSelectedItemAvailStatus("");
+  };
 
   // RETURN SCREEN
   // filter by customer - booking entry
@@ -855,6 +874,49 @@ const SideNav = ({
                               No warehouses found
                             </li>
                           )}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {!forceAvailable && pickupDate && returnDate && actualReturnDate && (
+                <div className="mb-2">
+                  <label htmlFor="category" className="block text-gray-700">
+                    AVAILABILITY STATUS
+                  </label>
+                  <div className="relative">
+                    <div
+                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer flex items-center justify-between"
+                      onClick={() =>
+                        setIsItemStatusDropOpen(!isItemStatusDropOpen)
+                      }
+                    >
+                      <span>{selectedItemAvailStatus || "Filter by Status"}</span>
+                      {selectedItemAvailStatus && (
+                        <span
+                          className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                          onClick={clearItemStatus}
+                        >
+                          <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                        </span>
+                      )}
+                    </div>
+                    {isItemStatusDropOpen && (
+                      <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                        <ul className="max-h-40 overflow-y-auto">
+                          {itemAvailStatusList.map((status, index) => (
+                            <li
+                              key={index}
+                              className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                              onClick={() =>
+                                handleItemAvailStaus(status)
+                              }
+                            >
+                              {status}
+                            </li>
+                          ))}
                         </ul>
                       </div>
                     )}

@@ -1,5 +1,6 @@
 
 import frappe
+# from rental_management.rental_management.available_item import get_item_availability 
 
 
 @frappe.whitelist(allow_guest=True)
@@ -342,8 +343,9 @@ def get_price_lists():
 
 
 
+
 @frappe.whitelist(allow_guest=True)
-def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id=None, warehouse=None, sort_price=None, page=1, page_size=12):
+def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id=None, warehouse=None, sort_price=None, page=1, page_size=12, start_datetime=None, end_datetime=None, status=None):
     def fetch_children(parent):
         """Recursively fetch child item groups and their items"""
         children = frappe.get_all(
@@ -364,6 +366,37 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
             "items": items,
             "children": [fetch_children(child["name"]) for child in children]
         }
+    
+    def get_item_status_map(start_datetime, end_datetime):
+        rental_entries = frappe.db.sql("""
+            SELECT rbe.status, rbed.rental_item_id
+            FROM `tabBooking Entry` rbe
+            JOIN `tabBooking details Table` rbed ON rbe.name = rbed.parent
+            WHERE rbe.status IN ('Reserved', 'Rented')
+            AND (
+                (rbe.rental_from_date BETWEEN %(start)s AND %(end)s)
+                OR (rbe.actual_to_date BETWEEN %(start)s AND %(end)s)
+                OR (rbe.rental_from_date <= %(start)s AND rbe.actual_to_date >= %(end)s)
+            )
+        """, {
+            "start": start_datetime,
+            "end": end_datetime
+        }, as_dict=True)
+
+        status_map = {}
+        for entry in rental_entries:
+            item_id = entry.rental_item_id
+            if entry.status == "Rented":
+                status_map[item_id] = "Rented"
+            elif entry.status == "Reserved":
+                status_map.setdefault(item_id, "Reserved")
+
+        all_item_names = {x.name for x in frappe.get_all("Item", filters={"custom_show_in_rental_screen": 1}, fields=["name"])}
+        reserved_or_rented = set(status_map.keys())
+        for available_item in all_item_names - reserved_or_rented:
+            status_map[available_item] = "Available"
+
+        return status_map
 
     filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
 
@@ -434,7 +467,14 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
     page_size = int(page_size)
     offset = (page - 1) * page_size
 
-    args.extend([page_size, offset])
+    apply_sql_pagination = not (start_datetime and end_datetime and status)
+
+    if apply_sql_pagination:
+        args.extend([page_size, offset])
+        limit_clause = "LIMIT %s OFFSET %s"
+    else:
+        limit_clause = ""
+
 
     query = f"""
         SELECT 
@@ -485,54 +525,64 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
             {where_clause}
         ORDER BY 
             {order_by_clause}
-        LIMIT %s OFFSET %s;
+        {limit_clause};
 
     """
 
     items = frappe.db.sql(query, args, as_dict=True)
 
-    count_query = f"""
-        SELECT 
-            COUNT(*) AS total_count
-        FROM 
-            `tabItem` i
-        LEFT JOIN 
-            `tabItem Price` ip ON ip.item_code = i.name
-        LEFT JOIN 
-            `tabPrice List` pl ON pl.name = ip.price_list
-        LEFT JOIN 
-            `tabBin` bn ON bn.item_code = i.name  
-            AND bn.modified = (
-                SELECT MAX(modified) 
-                FROM `tabBin` 
-                WHERE item_code = i.name
-            )
-        LEFT JOIN (
-            SELECT 
-                bi.parent AS bundle_item_code,
-                sb.warehouse AS warehouse,
-                sb.actual_qty AS actual_qty
-            FROM 
-                `tabProduct Bundle Item` bi
-            JOIN 
-                `tabBin` sb ON bi.item_code = sb.item_code
-            WHERE 
-                bi.idx = 1
-            AND sb.modified = (
-                SELECT MAX(modified) 
-                FROM `tabBin` 
-                WHERE item_code = bi.item_code
-            )
-        ) AS bin_bundle ON bin_bundle.bundle_item_code = i.name
-        WHERE 
-            {where_clause}
-    """
+    status_map = {}
+    if start_datetime and end_datetime:
+        status_map = get_item_status_map(start_datetime, end_datetime)
+        for item in items:
+                item["status"] = status_map.get(item["item_id"], "Available")
+    else:
+        for item in items:
+            item["status"] = "Available"
 
-    count_args = args[:-2]
-    total_count = frappe.db.sql(count_query, count_args, as_dict=True)[0].get("total_count", 0)
-    total_count = int(total_count) if total_count else 0
-    total_pages = (total_count + page_size - 1) // page_size
+    # Filter by status (only when datetime is provided)
+    if start_datetime and end_datetime and status:
+        items = [item for item in items if item["status"] == status]
 
+
+# ✅ Manual pagination (only if status was filtered)
+    if not apply_sql_pagination:
+        total_count = len(items)
+        total_pages = (total_count + page_size - 1) // page_size
+        start = (page - 1) * page_size
+        end = start + page_size
+        items = items[start:end]
+    else:
+        count_query = f"""
+            SELECT COUNT(*) AS total_count
+            FROM `tabItem` i
+            LEFT JOIN `tabItem Price` ip ON ip.item_code = i.name
+            LEFT JOIN `tabPrice List` pl ON pl.name = ip.price_list
+            LEFT JOIN `tabBin` bn ON bn.item_code = i.name
+                AND bn.modified = (
+                    SELECT MAX(modified) FROM `tabBin` WHERE item_code = i.name
+                )
+            LEFT JOIN (
+                SELECT 
+                    bi.parent AS bundle_item_code,
+                    sb.warehouse AS warehouse,
+                    sb.actual_qty AS actual_qty
+                FROM 
+                    `tabProduct Bundle Item` bi
+                JOIN 
+                    `tabBin` sb ON bi.item_code = sb.item_code
+                WHERE 
+                    bi.idx = 1
+                    AND sb.modified = (
+                        SELECT MAX(modified) FROM `tabBin` WHERE item_code = bi.item_code
+                    )
+            ) AS bin_bundle ON bin_bundle.bundle_item_code = i.name
+            WHERE {where_clause}
+        """
+        count_args = args[:-2]
+        total_count = frappe.db.sql(count_query, count_args, as_dict=True)[0].get("total_count", 0)
+        total_pages = (total_count + page_size - 1) // page_size
+        
     return {
         "categories": category_tree,
         "items": items,

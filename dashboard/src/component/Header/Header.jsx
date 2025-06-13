@@ -96,11 +96,13 @@ function Header({
         <div className="relative" ref={dropdownRef}>
           <div onClick={toggleDropdown} className="cursor-pointer">
             {userImage ? (
-              <img
-                src={userImage}
-                alt="Profile"
-                className="h-10 w-10 rounded-full"
-              />
+              <div className="h-10 w-10 rounded-full overflow-hidden bg-white">
+                <img
+                  src={userImage}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                />
+              </div>
             ) : (
               <div className="h-9 w-9 rounded-full bg-[#ffe7a6] text-yellow-700 flex items-center justify-center font-bold text-md uppercase">
                 {getUserInitials(user?.full_name || user?.name)}
