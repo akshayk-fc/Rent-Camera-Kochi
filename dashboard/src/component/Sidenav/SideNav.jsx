@@ -321,7 +321,7 @@ const SideNav = ({
     e.stopPropagation();
     setFilterCustomer("");
     setCustomerSearchTermBooking("");
-    applyFilters("", filterDateStatus, extendpickupDate, extendreturnDate);
+    applyFilters("", filterDateStatus, extendpickupDate, extendreturnDate, filterWarehouse);
   };
 
   const handleFilterCustomer = (customerName) => {
@@ -331,38 +331,62 @@ const SideNav = ({
       customerName,
       filterDateStatus,
       extendpickupDate,
-      extendreturnDate
+      extendreturnDate,
+      filterWarehouse
     );
   };
 
   // filter by warehouse - booking entry
 
-  // const [isFilterWarehouseDropdownOpen, setFilterWarehouseDropdownOpen] =
-  //   useState(false);
+  const [isFilterWarehouseDropdownOpen, setFilterWarehouseDropdownOpen] =
+    useState(false);
 
-  // const [filterwarehouseSearchTerm, setfilterWarehouseSearchTerm] =
-  //   useState("");
+  const [filterwarehouseSearchTerm, setfilterWarehouseSearchTerm] =
+    useState("");
 
-  // const handleFilterWarehouse = (warehouseName) => {
-  //   setFilterWarehouse(warehouseName);
-  //   setIsBrandDropdownOpen(false);
+  const handleFilterWarehouse = (warehouseName) => {
+    setFilterWarehouse(warehouseName);
+    setFilterWarehouseDropdownOpen(false);
+    applyFilters(
+      filterCustomer,
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate,
+      warehouseName
+    );
 
-  //   if (warehouseName) {
-  //     setCurrentPageBooking(1);
-  //     const filteredData = allBookingData.filter((entry) =>
-  //       entry.rentalItems.some((item) => item.brand === warehouseName)
-  //     );
-  //     setFinancialData(filteredData);
-  //   } else {
-  //     setFinancialData(allBookingData);
-  //   }
-  // };
+    if (warehouseName) {
+      setCurrentPageBooking(1);
+      const filteredData = allBookingData.filter((entry) =>
+        entry.rentalItems.some(
+          (item) => item.warehouse && item.warehouse === warehouseName
+        )
+      );
 
-  // const filteredAllWarehouses = allWarehouse.filter((warehouse) =>
-  //   warehouse.warehouse_id
-  //     .toLowerCase()
-  //     .includes(filterwarehouseSearchTerm.toLowerCase())
-  // );
+      setFinancialData(filteredData);
+    } else {
+      setFinancialData(allBookingData);
+    }
+  };
+
+  const filteredAllWarehouses = allWarehouse.filter((warehouse) =>
+    warehouse.warehouse_id
+      .toLowerCase()
+      .includes(filterwarehouseSearchTerm.toLowerCase())
+  );
+
+  const clearBookingWarehouseFilter = (e) => {
+    e.stopPropagation();
+    setFilterWarehouse("");
+    setfilterWarehouseSearchTerm("");
+    applyFilters(
+      filterCustomer,
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate,
+      ""
+    );
+  };
 
   // filter by date status - booking entry
 
@@ -385,7 +409,8 @@ const SideNav = ({
       filterCustomer,
       dateStatus,
       extendpickupDate,
-      extendreturnDate
+      extendreturnDate,
+      filterWarehouse
     );
   };
 
@@ -393,7 +418,7 @@ const SideNav = ({
     e.stopPropagation();
     setFilterDateStatus("");
     setDateStatusSearchTerm("");
-    applyFilters(filterCustomer, "", extendpickupDate, extendreturnDate);
+    applyFilters(filterCustomer, "", extendpickupDate, extendreturnDate, filterWarehouse);
   };
 
   const filteredDateStatus = useMemo(() => {
@@ -410,7 +435,7 @@ const SideNav = ({
     if (extendreturnDate && new Date(extendreturnDate) < new Date(date)) {
       setExtendReturnDate(null);
     } else {
-      applyFilters(filterCustomer, filterDateStatus, date, extendreturnDate);
+      applyFilters(filterCustomer, filterDateStatus, date, extendreturnDate, filterWarehouse);
     }
   };
 
@@ -422,13 +447,19 @@ const SideNav = ({
       return;
     }
     setExtendReturnDate(date);
-    applyFilters(filterCustomer, filterDateStatus, extendpickupDate, date);
+    applyFilters(filterCustomer, filterDateStatus, extendpickupDate, date, filterWarehouse);
   };
 
   // COMMON FUNCTIONS
   // main funct for filtering the booking entry
 
-  const applyFilters = (customerName, dateStatus, fromDate, toDate) => {
+  const applyFilters = (
+    customerName,
+    dateStatus,
+    fromDate,
+    toDate,
+    warehouseName
+  ) => {
     let filtered = [...allBookingData];
 
     if (customerName) {
@@ -448,6 +479,14 @@ const SideNav = ({
           bookingDate >= new Date(fromDate) && bookingDate <= new Date(toDate)
         );
       });
+    }
+
+    if (warehouseName) {
+      filtered = filtered.filter((entry) =>
+        entry.rentalItems.some(
+          (item) => item.warehouse && item.warehouse === warehouseName
+        )
+      );
     }
 
     setCurrentPageBooking(1);
@@ -881,48 +920,51 @@ const SideNav = ({
                 </div>
               )}
 
-              {!forceAvailable && pickupDate && returnDate && actualReturnDate && (
-                <div className="mb-2">
-                  <label htmlFor="category" className="block text-gray-700">
-                    AVAILABILITY STATUS
-                  </label>
-                  <div className="relative">
-                    <div
-                      className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer flex items-center justify-between"
-                      onClick={() =>
-                        setIsItemStatusDropOpen(!isItemStatusDropOpen)
-                      }
-                    >
-                      <span>{selectedItemAvailStatus || "Filter by Status"}</span>
-                      {selectedItemAvailStatus && (
-                        <span
-                          className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
-                          onClick={clearItemStatus}
-                        >
-                          <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+              {!forceAvailable &&
+                pickupDate &&
+                returnDate &&
+                actualReturnDate && (
+                  <div className="mb-2">
+                    <label htmlFor="category" className="block text-gray-700">
+                      AVAILABILITY STATUS
+                    </label>
+                    <div className="relative">
+                      <div
+                        className="w-full px-3 py-1.5 mt-1 border rounded-lg bg-[#4B5150] text-white text-sm cursor-pointer flex items-center justify-between"
+                        onClick={() =>
+                          setIsItemStatusDropOpen(!isItemStatusDropOpen)
+                        }
+                      >
+                        <span>
+                          {selectedItemAvailStatus || "Filter by Status"}
                         </span>
+                        {selectedItemAvailStatus && (
+                          <span
+                            className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                            onClick={clearItemStatus}
+                          >
+                            <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                          </span>
+                        )}
+                      </div>
+                      {isItemStatusDropOpen && (
+                        <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                          <ul className="max-h-40 overflow-y-auto">
+                            {itemAvailStatusList.map((status, index) => (
+                              <li
+                                key={index}
+                                className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                                onClick={() => handleItemAvailStaus(status)}
+                              >
+                                {status}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       )}
                     </div>
-                    {isItemStatusDropOpen && (
-                      <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
-                        <ul className="max-h-40 overflow-y-auto">
-                          {itemAvailStatusList.map((status, index) => (
-                            <li
-                              key={index}
-                              className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
-                              onClick={() =>
-                                handleItemAvailStaus(status)
-                              }
-                            >
-                              {status}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
                   </div>
-                </div>
-              )}
+                )}
             </div>
           )}
 
@@ -988,7 +1030,7 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
-                {/* <div className="relative mt-1">
+                <div className="relative mt-1">
                   <div
                     className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
                       isLoading
@@ -996,20 +1038,34 @@ const SideNav = ({
                         : "cursor-pointer"
                     }`}
                     onClick={() =>
-                      !isLoading && setIsBrandDropdownOpen(!isBrandDropdownOpen)
+                      !isLoading &&
+                      setFilterWarehouseDropdownOpen(
+                        !isFilterWarehouseDropdownOpen
+                      )
                     }
                   >
                     {filterWarehouse || "Filter by Warehouse"}
-                    <PiCaretUpDownLight fill="bg-[#F5C725]" />
+                    {filterWarehouse ? (
+                      <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearBookingWarehouseFilter}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                    ) : (
+                      <PiCaretUpDownLight fill="text-white" />
+                    )}
                   </div>
-                  {isBrandDropdownOpen && (
+                  {isFilterWarehouseDropdownOpen && (
                     <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
                       <input
                         type="text"
                         className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
                         placeholder="Search for a brand..."
-                        value={brandSearchTerm}
-                        onChange={(e) => setBrandSearchTerm(e.target.value)}
+                        value={filterwarehouseSearchTerm}
+                        onChange={(e) =>
+                          setfilterWarehouseSearchTerm(e.target.value)
+                        }
                       />
                       <ul className="max-h-40 overflow-y-auto">
                         {filteredAllWarehouses.map((warehouse) => (
@@ -1017,7 +1073,7 @@ const SideNav = ({
                             key={warehouse.warehouse_id}
                             className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
                             onClick={() =>
-                              handleFilterWarehouse(warehouse.warehouse)
+                              handleFilterWarehouse(warehouse.warehouse_id)
                             }
                           >
                             {warehouse.warehouse_id}
@@ -1025,13 +1081,13 @@ const SideNav = ({
                         ))}
                         {filteredAllWarehouses.length === 0 && (
                           <li className="px-3 py-2 text-gray-500">
-                            No brands found
+                            No Warehouse found
                           </li>
                         )}
                       </ul>
                     </div>
                   )}
-                </div> */}
+                </div>
                 <div className="relative mt-1">
                   <div
                     className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${

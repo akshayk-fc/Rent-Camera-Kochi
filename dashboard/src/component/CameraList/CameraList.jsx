@@ -410,7 +410,6 @@ const CameraList = ({
       console.error("Error fetching quantities for cameras:", error);
     }
   };
-  
 
   const fetchReturnQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -470,72 +469,82 @@ const CameraList = ({
     }
   }, [pickupDate, actual_returnDate, cameras]);
 
-  if (loading) return <p>Loading cameras...</p>;
+
   if (error) return <h4>Error: {error}</h4>;
 
   return (
     <div className="flex justify-center items-center font-barlow">
-      <div className="w-full main-container">
-        <div className="flex flex-wrap items-center justify-between p-2">
-          <div className="flex flex-1 items-center gap-1.5 mb-4 flex-wrap rent-options-container">
-            <div className="relative inline-block text-left">
-              <button
-                className={`flex items-center justify-center text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px] gap-1.5 transition-colors duration-300 ${
-                  isSortActive || sortOption ? "bg-[#F5C725]" : ""
-                }`}
-                onClick={toggleSort}
-              >
-                <BsArrowDownUp />
-                Sort
-                <IoIosArrowDown />
-              </button>
+      {loading ? (
+        <div className="fixed inset-0 flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center">
+            <div className="w-12 h-12 border-4 border-gray-300 border-t-[#F5C725] rounded-full animate-spin"></div>
+            <p className="mt-4 text-gray-600 text-sm font-medium">
+              Loading Items...
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="w-full main-container">
+          <div className="flex flex-wrap items-center justify-between p-2">
+            <div className="flex flex-1 items-center gap-1.5 mb-4 flex-wrap rent-options-container">
+              <div className="relative inline-block text-left">
+                <button
+                  className={`flex items-center justify-center text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-[70px] gap-1.5 transition-colors duration-300 ${
+                    isSortActive || sortOption ? "bg-[#F5C725]" : ""
+                  }`}
+                  onClick={toggleSort}
+                >
+                  <BsArrowDownUp />
+                  Sort
+                  <IoIosArrowDown />
+                </button>
 
-              {isSortActive && (
-                <div className="absolute mt-1 w-36 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10">
-                  <div className="py-1 text-xs text-gray-700">
-                    <button
-                      className={`block px-4 py-2 w-full text-left ${
-                        !sortOption ? "bg-[#F5C725]" : "hover:bg-[#F5C725]"
-                      }`}
-                      onClick={() => {
-                        setSortOption(null);
-                        setIsSortActive(false);
-                      }}
-                    >
-                      Default
-                    </button>
-                    <button
-                      className={`block px-4 py-2 w-full text-left ${
-                        sortOption === "low_to_high"
-                          ? "bg-[#F5C725]"
-                          : "hover:bg-[#F5C725]"
-                      }`}
-                      onClick={() => {
-                        setSortOption("low_to_high");
-                        setIsSortActive(false);
-                      }}
-                    >
-                      Price: Low to High
-                    </button>
-                    <button
-                      className={`block px-4 py-2 w-full text-left ${
-                        sortOption === "high_to_low"
-                          ? "bg-[#F5C725]"
-                          : "hover:bg-[#F5C725]"
-                      }`}
-                      onClick={() => {
-                        setSortOption("high_to_low");
-                        setIsSortActive(false);
-                      }}
-                    >
-                      Price: High to Low
-                    </button>
+                {isSortActive && (
+                  <div className="absolute mt-1 w-36 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10">
+                    <div className="py-1 text-xs text-gray-700">
+                      <button
+                        className={`block px-4 py-2 w-full text-left ${
+                          !sortOption ? "bg-[#F5C725]" : "hover:bg-[#F5C725]"
+                        }`}
+                        onClick={() => {
+                          setSortOption(null);
+                          setIsSortActive(false);
+                        }}
+                      >
+                        Default
+                      </button>
+                      <button
+                        className={`block px-4 py-2 w-full text-left ${
+                          sortOption === "low_to_high"
+                            ? "bg-[#F5C725]"
+                            : "hover:bg-[#F5C725]"
+                        }`}
+                        onClick={() => {
+                          setSortOption("low_to_high");
+                          setIsSortActive(false);
+                        }}
+                      >
+                        Price: Low to High
+                      </button>
+                      <button
+                        className={`block px-4 py-2 w-full text-left ${
+                          sortOption === "high_to_low"
+                            ? "bg-[#F5C725]"
+                            : "hover:bg-[#F5C725]"
+                        }`}
+                        onClick={() => {
+                          setSortOption("high_to_low");
+                          setIsSortActive(false);
+                        }}
+                      >
+                        Price: High to Low
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* 
+              {/* 
             {!showRentOptions ? (
               <button
                 className="flex items-center justify-between text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-full sm:w-[170px] gap-2"
@@ -545,218 +554,223 @@ const CameraList = ({
                 <IoIosArrowDown />
               </button>
             ) : ( */}
-            <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
-              {priceLists
-                .filter((priceList) => {
-                  const diffHours =
-                    pickupDate && returnDate
-                      ? dayjs(returnDate).diff(dayjs(pickupDate), "hour")
-                      : 0;
+              <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
+                {priceLists
+                  .filter((priceList) => {
+                    const diffHours =
+                      pickupDate && returnDate
+                        ? dayjs(returnDate).diff(dayjs(pickupDate), "hour")
+                        : 0;
 
-                  return (
-                    priceList.enabled === 1 &&
-                    !(
-                      isMoreThanOneDay() &&
-                      ["hourly", "half day"].includes(
-                        priceList.price_list_name.toLowerCase()
+                    return (
+                      priceList.enabled === 1 &&
+                      !(
+                        isMoreThanOneDay() &&
+                        ["hourly", "half day"].includes(
+                          priceList.price_list_name.toLowerCase()
+                        )
                       )
-                    )
-                  );
-                })
-                .map((priceList) => (
-                  <button
-                    key={priceList.price_list_name}
-                    onClick={() =>
-                      handlePriceListChange(priceList.price_list_name)
-                    }
-                    className={`text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px] ${
-                      selectedPriceList === priceList.price_list_name
-                        ? "bg-[#F5C725]"
-                        : ""
-                    }`}
-                  >
-                    {priceList.price_list_name}
-                  </button>
-                ))}
-            </div>
-            {/* )} */}
-          </div>
-
-          <div className="flex items-center justify-end w-full sm:w-auto gap-2 list-view-container mb-4">
-            {forceAvailable && (
-              <button
-                className="px-4 py-1 bg-[#F5C725] text-black text-sm font-bold rounded shadow-md hover:bg-yellow-600 transition-colors"
-                onClick={handleExtendButton}
-              >
-                Add All Items to Cart
-              </button>
-            )}
-            <button
-              onClick={() => setActiveTab("grid")}
-              className={`text-lg cursor-pointer transition-all duration-300 view-button ${
-                activeTab === "grid" ? "text-[#F5C725]" : "text-black"
-              }`}
-            >
-              <BsGrid3X3Gap />
-            </button>
-            <button
-              onClick={() => setActiveTab("list")}
-              className={`text-xl cursor-pointer transition-all duration-300 view-button ${
-                activeTab === "list" ? "text-[#F5C725]" : "text-black"
-              }`}
-            >
-              <HiViewList />
-            </button>
-          </div>
-
-          {activeTab === "grid" && (
-            <div className="flex flex-wrap w-full justify-center gap-2">
-              {cameras.length > 0 ? (
-                cameras.map((camera, index) => {
-                  const cameraData = quantities[camera.id] || {
-                    quantity: 0,
-                    // totalRate: camera.price,
-                  };
-                  return (
-                    <div
-                      key={index}
-                      className="w-full max-w-[400px] min-h-[215px] h-auto min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
-                      onClick={() => {
-                        if (!forceAvailable) {
-                          openModal(camera);
-                        }
-                      }}
+                    );
+                  })
+                  .map((priceList) => (
+                    <button
+                      key={priceList.price_list_name}
+                      onClick={() =>
+                        handlePriceListChange(priceList.price_list_name)
+                      }
+                      className={`text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-auto min-w-[90px] ${
+                        selectedPriceList === priceList.price_list_name
+                          ? "bg-[#F5C725]"
+                          : ""
+                      }`}
                     >
-                      <div className="absolute top-1 left-1 w-[30px] h-[30px] bg-[#F5C725] rounded-full flex items-center justify-center">
-                        <LuShoppingCart className="cart-icon" />
-                      </div>
-                      <div className="flex items-center justify-center w-auto px-[4px] py-[5px]">
-                        <div className="h-full w-auto">
-                          <img
-                            src={camera.image}
-                            className="h-[140px] w-auto"
-                          />
+                      {priceList.price_list_name}
+                    </button>
+                  ))}
+              </div>
+              {/* )} */}
+            </div>
+
+            <div className="flex items-center justify-end w-full sm:w-auto gap-2 list-view-container mb-4">
+              {forceAvailable && (
+                <button
+                  className="px-4 py-1 bg-[#F5C725] text-black text-sm font-bold rounded shadow-md hover:bg-yellow-600 transition-colors"
+                  onClick={handleExtendButton}
+                >
+                  Add All Items to Cart
+                </button>
+              )}
+              <button
+                onClick={() => setActiveTab("grid")}
+                className={`text-lg cursor-pointer transition-all duration-300 view-button ${
+                  activeTab === "grid" ? "text-[#F5C725]" : "text-black"
+                }`}
+              >
+                <BsGrid3X3Gap />
+              </button>
+              <button
+                onClick={() => setActiveTab("list")}
+                className={`text-xl cursor-pointer transition-all duration-300 view-button ${
+                  activeTab === "list" ? "text-[#F5C725]" : "text-black"
+                }`}
+              >
+                <HiViewList />
+              </button>
+            </div>
+
+            {activeTab === "grid" && (
+              <div className="flex flex-wrap w-full justify-center gap-2">
+                {cameras.length > 0 ? (
+                  cameras.map((camera, index) => {
+                    const cameraData = quantities[camera.id] || {
+                      quantity: 0,
+                      // totalRate: camera.price,
+                    };
+                    return (
+                      <div
+                        key={index}
+                        className="w-full max-w-[400px] min-h-[215px] h-auto min-w-[200px] flex-1 border border-1 border-black rounded-lg relative cursor-pointer shadow-md text-center font-barlow transition-colors duration-300 hover:border-[#F5C725]"
+                        onClick={() => {
+                          if (!forceAvailable) {
+                            openModal(camera);
+                          }
+                        }}
+                      >
+                        <div className="absolute top-1 left-1 w-[30px] h-[30px] bg-[#F5C725] rounded-full flex items-center justify-center">
+                          <LuShoppingCart className="cart-icon" />
                         </div>
-                      </div>
-                      <div className="flex flex-col items-start px-3 mt-[-10px]">
-                        <div 
-                        className="flex items-baseline gap-1.5 mt-[3px] text-[13px] font-[350] truncate max-w-full"
-                        title={
-                          camera.brand
-                            ? `${camera.brand} ${camera.name}`
-                            : camera.name
-                        }
-                        >
-                          <div className="h-auto ">
-                            <strong className="font-bold text-[15px] ">
-                              {camera?.brand}
-                            </strong>{" "}
-                            {camera.name}
+                        <div className="flex items-center justify-center w-auto px-[4px] py-[5px]">
+                          <div className="h-full w-auto">
+                            <img
+                              src={camera.image}
+                              className="h-[140px] w-auto"
+                            />
                           </div>
                         </div>
-                        <p
-                          className={`text-xs mt-[1px] font-bold ${
-                            camera.status.toLowerCase() === "available"
-                              ? "text-[#34C759]"
-                              : camera.status.toLowerCase() === "reserved"
-                              ? "text-[#E56218]"
-                              : camera.status.toLowerCase() === "rented"
-                              ? "text-[#FF0F00]"
-                              : "text-gray-500"
-                          }`}
-                        >
-                          {camera.status}
-                        </p>
-                        <p className="text-xs mt-[1px] mb-1 truncate max-w-full">
-                          {camera.warehouses ? (
-                            <>
-                              Warehouse: <strong>{camera.warehouses}</strong>
-                            </>
-                          ) : (
-                            <>&nbsp;</>
-                          )}
-                        </p>
-                        <p className="text-xs mb-1">
-                          {camera.stock_quantity ? (
-                            <>
-                              Stock Quantity: <strong>{camera.stock_quantity}</strong>
-                            </>
-                          ) : (
-                            <>&nbsp;</>
-                          )}
-                        </p>
+                        <div className="flex flex-col items-start px-3 mt-[-10px]">
+                          <div
+                            className="flex items-baseline gap-1.5 mt-[3px] text-[13px] font-[350] truncate max-w-full"
+                            title={
+                              camera.brand
+                                ? `${camera.brand} ${camera.name}`
+                                : camera.name
+                            }
+                          >
+                            <div className="h-auto ">
+                              <strong className="font-bold text-[15px] ">
+                                {camera?.brand}
+                              </strong>{" "}
+                              {camera.name}
+                            </div>
+                          </div>
+                          <p
+                            className={`text-xs mt-[1px] font-bold ${
+                              camera.status.toLowerCase() === "available"
+                                ? "text-[#34C759]"
+                                : camera.status.toLowerCase() === "reserved"
+                                ? "text-[#E56218]"
+                                : camera.status.toLowerCase() === "rented"
+                                ? "text-[#FF0F00]"
+                                : "text-gray-500"
+                            }`}
+                          >
+                            {camera.status}
+                          </p>
+                          <p className="text-xs mt-[1px] mb-1 truncate max-w-full">
+                            {camera.warehouses ? (
+                              <>
+                                Warehouse: <strong>{camera.warehouses}</strong>
+                              </>
+                            ) : (
+                              <>&nbsp;</>
+                            )}
+                          </p>
+                          <p className="text-xs mb-1">
+                            {camera.stock_quantity ? (
+                              <>
+                                Stock Quantity:{" "}
+                                <strong>{camera.stock_quantity}</strong>
+                              </>
+                            ) : (
+                              <>&nbsp;</>
+                            )}
+                          </p>
 
-                        <p className="text-xs mt-[1px] font-[370] mb-1">
-                          {camera.price_list} <strong className="text-sm">Rs {camera.price}</strong>
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-end h-[40px] mt-[-32px]">
-                        <div className="flex items-center justify-center mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2">
-                          <span className="text-sm">
-                            {camera.price_list}:
-                            <strong className="font-bold text-[15px]">
-                              {cameraData.quantity}
+                          <p className="text-xs mt-[1px] font-[370] mb-1">
+                            {camera.price_list}{" "}
+                            <strong className="text-sm">
+                              Rs {camera.price}
                             </strong>
-                          </span>
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-end h-[40px] mt-[-32px]">
+                          <div className="flex items-center justify-center mr-3.5 bg-[#F5C725] gap-1.5 w-auto h-[22px] rounded-full px-2">
+                            <span className="text-sm">
+                              {camera.price_list}:
+                              <strong className="font-bold text-[15px]">
+                                {cameraData.quantity}
+                              </strong>
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="text-gray-500 font-bold text-lg mt-5">
-                  No items found.
-                </p>
-              )}
-              {hasProductBundle && selectedCamera && (
-                <CameraDetails
-                  camera={selectedCamera}
-                  onClose={closeModal}
-                  onAddToCart={addToCart}
-                  itemsState={itemsState}
-                  setItemsState={setItemsState}
-                />
-              )}
+                    );
+                  })
+                ) : (
+                  <p className="text-gray-500 font-bold text-lg mt-5">
+                    No items found.
+                  </p>
+                )}
+                {hasProductBundle && selectedCamera && (
+                  <CameraDetails
+                    camera={selectedCamera}
+                    onClose={closeModal}
+                    onAddToCart={addToCart}
+                    itemsState={itemsState}
+                    setItemsState={setItemsState}
+                  />
+                )}
 
-              {isCartOpen && (
-                <CartModal
-                  cartItems={cartItems}
-                  cartModalItems={cartModalItems}
-                  closeCart={closeCart}
-                  onContinueToCheckout={onContinueToCheckout}
-                  Quantity={quantities}
-                />
-              )}
+                {isCartOpen && (
+                  <CartModal
+                    cartItems={cartItems}
+                    cartModalItems={cartModalItems}
+                    closeCart={closeCart}
+                    onContinueToCheckout={onContinueToCheckout}
+                    Quantity={quantities}
+                  />
+                )}
+              </div>
+            )}
+            {activeTab === "list" && (
+              <Rentlist
+                cameras={cameras}
+                quantities={quantities}
+                openModal={openModal}
+                hasProductBundle={hasProductBundle}
+                selectedCamera={selectedCamera}
+                closeModal={closeModal}
+                addToCart={addToCart}
+                cartItems={cartItems}
+                isCartOpen={isCartOpen}
+                cartModalItems={cartModalItems}
+                closeCart={closeCart}
+                onContinueToCheckout={onContinueToCheckout}
+              />
+            )}
+          </div>
+          {totalPages > 1 && (
+            <div className="pagination-container mb-4">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={onPageChange}
+                selectedPriceList={selectedPriceList}
+              />
             </div>
           )}
-          {activeTab === "list" && (
-            <Rentlist
-              cameras={cameras}
-              quantities={quantities}
-              openModal={openModal}
-              hasProductBundle={hasProductBundle}
-              selectedCamera={selectedCamera}
-              closeModal={closeModal}
-              addToCart={addToCart}
-              cartItems={cartItems}
-              isCartOpen={isCartOpen}
-              cartModalItems={cartModalItems}
-              closeCart={closeCart}
-              onContinueToCheckout={onContinueToCheckout}
-            />
-          )}
         </div>
-        {totalPages > 1 && (
-          <div className="pagination-container mb-4">
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={onPageChange}
-              selectedPriceList={selectedPriceList}
-            />
-          </div>
-        )}
-      </div>
+      )}
       <ConfirmCheckoutModal
         isOpen={confirmModal}
         onClose={() => setConfirmModal(false)}
