@@ -50,8 +50,6 @@ const CameraList = ({
   error,
   cameras,
   forceAvailable,
-  isMoreThanOneDay,
-  getDefaultPriceList,
   setDefaultPriceList,
   itemsState,
   setItemsState,
@@ -94,19 +92,38 @@ const CameraList = ({
     fetchPriceLists();
   }, []);
 
+  const getDefaultPriceList = () => {
+    if (!pickupDate || !returnDate || priceLists.length === 0) return null;
+
+    const pickup = dayjs(pickupDate);
+    const returnD = dayjs(returnDate);
+    const diffHours = returnD.diff(pickup, "hour");
+
+    const sorted = [...priceLists].sort(
+      (a, b) => b.custom_valid_hour - a.custom_valid_hour
+    );
+
+    for (let priceList of sorted) {
+      if (diffHours >= priceList.custom_valid_hour) {
+        return priceList.price_list_name;
+      }
+    }
+
+    return sorted[sorted.length - 1]?.price_list_name || null;
+  };
+
   useEffect(() => {
     const defaultPrice = getDefaultPriceList();
     if (defaultPrice) {
       setDefaultPriceList(defaultPrice);
       setSelectedPriceList(defaultPrice);
     }
-  }, [pickupDate, returnDate]);
+  }, [pickupDate, returnDate, priceLists]);
 
   const handlePriceListChange = (priceList) => {
     setSelectedPriceList(priceList);
     const pageForPriceList = pageNumbers[priceList] || 1;
     setCurrentPage(pageForPriceList);
-    // fetchData();
   };
 
   const toggleSort = () => setIsSortActive(!isSortActive);
@@ -348,8 +365,6 @@ const CameraList = ({
     setShowRentOptions(!showRentOptions);
   };
 
-  const defaultPriceList = getDefaultPriceList();
-
   const addToCart = (camera) => {
     const cameraData = quantities[camera.id] || { quantity: 0, totalRate: 0 };
     const { quantity, totalRate } = cameraData;
@@ -469,7 +484,6 @@ const CameraList = ({
     }
   }, [pickupDate, actual_returnDate, cameras]);
 
-
   if (error) return <h4>Error: {error}</h4>;
 
   return (
@@ -557,20 +571,18 @@ const CameraList = ({
               <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
                 {priceLists
                   .filter((priceList) => {
-                    const diffHours =
-                      pickupDate && returnDate
-                        ? dayjs(returnDate).diff(dayjs(pickupDate), "hour")
-                        : 0;
+                    if (!pickupDate || !returnDate) return true;
 
-                    return (
-                      priceList.enabled === 1 &&
-                      !(
-                        isMoreThanOneDay() &&
-                        ["hourly", "half day"].includes(
-                          priceList.price_list_name.toLowerCase()
-                        )
-                      )
+                    const diffHours = dayjs(returnDate).diff(
+                      dayjs(pickupDate),
+                      "hour"
                     );
+
+                    // Hide price lists where custom_valid_hour <= 24 when duration > 24hrs
+                    const shouldHide =
+                      diffHours > 24 && priceList.custom_valid_hour < 24;
+
+                    return priceList.enabled === 1 && !shouldHide;
                   })
                   .map((priceList) => (
                     <button
