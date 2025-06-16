@@ -461,35 +461,6 @@ function App() {
     }
   };
 
-  const isMoreThanOneDay = () => {
-    if (!pickupDate || !returnDate) return false;
-    const pickup = dayjs(pickupDate);
-    const returnD = dayjs(returnDate);
-
-    const diffDays = returnD.diff(pickup, "day");
-    const diffHours = returnD.diff(pickup, "hour") % 24;
-    const diffMinutes = returnD.diff(pickup, "minute") % 60;
-    return (
-      diffDays > 1 || (diffDays === 1 && (diffHours > 0 || diffMinutes > 0))
-    );
-  };
-
-  const getDefaultPriceList = () => {
-    if (!pickupDate || !returnDate) return null;
-
-    const pickup = dayjs(pickupDate);
-    const returnD = dayjs(returnDate);
-
-    const diffHours = returnD.diff(pickup, "hour");
-
-    if (diffHours <= 4) {
-      return "Hourly";
-    } else if (diffHours <= 8) {
-      return "Half Day";
-    } else {
-      return "Daily";
-    }
-  };
 
   useEffect(() => {
     const fetchQuotations = async () => {
@@ -662,8 +633,6 @@ function App() {
                   cameras={cameras}
                   forceAvailable={forceAvailable}
                   findMatchingQuantity={findMatchingQuantity}
-                  isMoreThanOneDay={isMoreThanOneDay}
-                  getDefaultPriceList={getDefaultPriceList}
                   setDefaultPriceList={setDefaultPriceList}
                   itemsState={itemsState}
                   setItemsState={setItemsState}
