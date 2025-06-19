@@ -74,13 +74,16 @@ const CameraList = ({
     const fetchPriceLists = async () => {
       try {
         const data = await getPriceLists();
-        const enabledPriceLists = data.filter(
-          (priceList) => priceList.enabled === 1
-        );
+        const enabledPriceLists = data.filter((priceList) => priceList.enabled === 1);
         setPriceLists(enabledPriceLists);
-
-        if (enabledPriceLists.length > 1) {
-          setSelectedPriceList(enabledPriceLists[1].price_list_name);
+  
+        // Try to find a price list with custom_valid_hour === 24
+        const valid24 = enabledPriceLists.find(
+          (priceList) => priceList.custom_valid_hour === 24
+        );
+  
+        if (valid24) {
+          setSelectedPriceList(valid24.price_list_name);
         } else if (enabledPriceLists.length > 0) {
           setSelectedPriceList(enabledPriceLists[0].price_list_name);
         }
@@ -88,9 +91,10 @@ const CameraList = ({
         console.error("Error fetching price lists:", err);
       }
     };
-
+  
     fetchPriceLists();
   }, []);
+  
 
   const getDefaultPriceList = () => {
     if (!pickupDate || !returnDate || priceLists.length === 0) return null;
@@ -580,7 +584,7 @@ const CameraList = ({
 
                     // Hide price lists where custom_valid_hour <= 24 when duration > 24hrs
                     const shouldHide =
-                      diffHours > 24 && priceList.custom_valid_hour < 24;
+                      diffHours >= 24 && priceList.custom_valid_hour < 24;
 
                     return priceList.enabled === 1 && !shouldHide;
                   })
