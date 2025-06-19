@@ -11,6 +11,8 @@ const Toast = ({ messages, removeToast }) => {
             ? "bg-green-500 text-white"
             : msg.type === "warning"
             ? "bg-orange-500 text-white"
+            : msg.type === "info"
+            ? "bg-[#17a2b8] text-white"
             : "bg-red-500 text-white"
         }`}
       >

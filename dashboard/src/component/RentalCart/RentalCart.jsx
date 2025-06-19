@@ -61,14 +61,14 @@ function RentalCart({
   const timerRef = useRef(null);
 
   // API Functionalities.
-  
+
   const getCSRFToken = () => {
     return window.csrf_token;
   };
 
   const toggleSubitems = (index) => {
     if (expandedItemId === index) {
-      setExpandedItemId(null); 
+      setExpandedItemId(null);
     } else {
       setExpandedItemId(index);
     }
@@ -261,7 +261,10 @@ function RentalCart({
               addToast("Sales order name not found in the response.", "error");
             }
           } else {
-            addToast("An error occurred while processing the checkout.", "error");
+            addToast(
+              "An error occurred while processing the checkout.",
+              "error"
+            );
           }
         } catch (error) {
           addToast(
@@ -316,7 +319,7 @@ function RentalCart({
           setTimer((prev) => {
             if (prev <= 1) {
               clearInterval(timerRef.current);
-              setIsCheckoutStarted(false); 
+              setIsCheckoutStarted(false);
               return 0;
             }
             return prev - 1;
@@ -361,70 +364,6 @@ function RentalCart({
   const handleOtpChange = (e) => {
     setEnteredOtp(e.target.value);
   };
-
-  // const handleDelete = async (item, isSubitem = false) => {
-  //   console.log("hai")
-  //   console.log("ancjl",mainCartItems)
-  //   let itemsToDelete = [];
-
-  //   if (isSubitem) {
-
-  //     itemsToDelete = [{ rental_item_id: item.bundle_item_code, isSubitem: true }];
-  //     console.log(itemsToDelete,"items to delte subitems")
-  //   } else {
-
-  //     const bundleItemCodes = item.bundleItems?.map(subItem => subItem.bundle_item_code) || [];
-  //     itemsToDelete = [
-  //       { rental_item_id: item.id, isSubitem: false },
-  //       ...bundleItemCodes.map(code => ({ rental_item_id: code, isSubitem: true }))
-  //     ];
-  //     console.log("bundleitem to delete",itemsToDelete)
-  //   }
-
-  //   if (itemsToDelete.length > 0) {
-  //       try {
-  //           const csrfToken = getCSRFToken();
-  //           const response = await axios.post(
-  //               VITE_PUBLIC_SINGLE_CART,
-  //               { customer: selectedCustomer, itemsToDelete },
-  //               { headers: { "X-Frappe-CSRF-Token": csrfToken,"Content-Type": "application/json", "Accept": "application/json"} }
-
-  //           );
-  //           console.log("response",response)
-
-  //           if (response.status === 200) {
-  //               let updatedCart;
-
-  //               if (isSubitem) {
-  //                   updatedCart = mainCartItems.map(cartItem => {
-  //                       if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code)) {
-  //                           return {
-  //                               ...cartItem,
-  //                               bundleItems: cartItem.bundleItems.filter(subItem => subItem.bundle_item_code !== item.bundle_item_code)
-  //                           };
-  //                       }
-  //                       return cartItem;
-  //                   });
-  //               } else {
-  //                   // Remove main item and all its subitems
-  //                   updatedCart = mainCartItems.filter(cartItem =>
-  //                       !itemsToDelete.some(deletedItem => deletedItem.rental_item_id === cartItem.id)
-  //                   );
-  //               }
-
-  //               setMainCartItems(updatedCart);
-  //               console.log(mainCartItems,":knfjqeh")
-  //               // console.log("Deleted:", item.bundle_item_code || item.name, "individually from frontend & backend");
-  //           } else {
-  //               // console.error(" Backend deletion failed:", response.data.message);
-  //           }
-  //       } catch (error) {
-  //           // console.error("Error sending delete request:", error);
-  //       }
-  //   } else {
-  //       // console.log("No matching item found for deletion!");
-  //   }
-  // };
 
   const handleDelete = async (item, isSubitem = false) => {
     let itemsToDelete = [];
@@ -483,20 +422,6 @@ function RentalCart({
         if (response.status === 200) {
           let updatedCart;
 
-          // if (isSubitem) {
-          //     updatedCart = mainCartItems.map(cartItem => {
-          //         if (cartItem.bundleItems?.some(subItem => subItem.bundle_item_code === item.bundle_item_code || subItem.rental_item_id === item.rental_item_id)) {
-          //             return {
-          //                 ...cartItem,
-          //                 bundleItems: cartItem.bundleItems.filter(subItem =>
-          //                     // Remove only the specific subitem that matches the deleted subitem
-          //                     !(subItem.bundle_item_code === item.bundle_item_code && subItem.rental_item_id === item.rental_item_id)
-          //                 )
-          //             };
-          //         }
-          //         return cartItem;
-          //     });
-          // }
           if (isSubitem) {
             updatedCart = mainCartItems.map((cartItem) => {
               const hasBundleItems =
@@ -549,7 +474,10 @@ function RentalCart({
           setMainCartItems(updatedCart);
           // console.log(mainCartItems, ": updated cart items");
         } else {
-          addToast(response.data.message || "Backend deletion failed:", "error");
+          addToast(
+            response.data.message || "Backend deletion failed:",
+            "error"
+          );
         }
       } catch (error) {
         addToast(error.message || "Error sending delete request:", "error");
@@ -563,13 +491,17 @@ function RentalCart({
 
   useEffect(() => {}, [displayDiscount]);
 
+  const [initialTotal, setInitialTotal] = useState(0);
+
   useEffect(() => {
-    const initialTotal = totalAmountCart?.length
-      ? totalAmountCart.reduce((acc, item) => item.total || item.price || 0, 0)
+    const calculatedTotal = totalAmountCart?.length
+      ? totalAmountCart.reduce((acc, item) => item.total || item.price || 0)
       : mainCartItems?.length
-      ? mainCartItems.reduce((acc, item) => item.total || item.price || 0, 0)
+      ? mainCartItems.reduce((acc, item) => item.total || item.price || 0)
       : 0;
-    setDisplayDiscount(initialTotal);
+    setInitialTotal(calculatedTotal); // this holds the correct total from API
+    setGrandTotal(calculatedTotal);
+    setDisplayDiscount(calculatedTotal);
   }, [totalAmountCart, mainCartItems]);
 
   useEffect(() => {
@@ -580,13 +512,61 @@ function RentalCart({
     setDisplayDiscount(initialTotal);
   }, [mainCartItems]);
 
+  const [useAmount, setUseAmount] = useState(false);
+  const [usePercentage, setUsePercentage] = useState(false);
+
+  const handleAmountCheckboxChange = () => {
+    setUseAmount((prev) => {
+      const newVal = !prev;
+      if (newVal) {
+        if (additionalDiscountPercentage) {
+          addToast("Switched to amount discount. Resetting total.", "info");
+        }
+        setUsePercentage(false);
+        setadditionalDiscountPercentage("");
+        setGrandTotal(initialTotal);
+        setDisplayDiscount(initialTotal);
+      } else {
+        setadditionalDiscountAmount("");
+        setDisplayDiscount(initialTotal);
+        setGrandTotal(initialTotal);
+      }
+      return newVal;
+    });
+  };
+
+  const handlePercentageCheckboxChange = () => {
+    setUsePercentage((prev) => {
+      const newVal = !prev;
+      if (newVal) {
+        if (additionalDiscountAmount) {
+          addToast("Switched to percentage discount. Resetting total.", "info");
+        }
+        setUseAmount(false);
+        setadditionalDiscountAmount("");
+        setGrandTotal(initialTotal);
+        setDisplayDiscount(initialTotal);
+      } else {
+        setadditionalDiscountPercentage("");
+        setDisplayDiscount(initialTotal);
+        setGrandTotal(initialTotal);
+      }
+      return newVal;
+    });
+  };
+
   const handleApplyDiscount = async () => {
-    if (!quotationNames.length) {
-      addToast("customer Name is required to apply discount", "error");
+    if (!useAmount && !usePercentage) {
+      addToast("Please select a discount method.", "error");
       return;
     }
-    if (!additionalDiscountPercentage && !additionalDiscountAmount) {
-      addToast("Please enter a discount amount or percentage.", "error");
+    if (useAmount && !additionalDiscountAmount) {
+      addToast("Please enter discount amount.", "error");
+      return;
+    }
+
+    if (usePercentage && !additionalDiscountPercentage) {
+      addToast("Please enter discount percentage.", "error");
       return;
     }
 
@@ -602,19 +582,15 @@ function RentalCart({
     try {
       const response = await updateAdditionalDiscount(
         quotationName,
-        additionalDiscountPercentage,
-        additionalDiscountAmount,
+        usePercentage ? additionalDiscountPercentage : null,
+        useAmount ? additionalDiscountAmount : null,
         csrfToken
       );
 
       const message = response?.message || {};
       const grandTotal = message?.grand_total;
 
-      if (grandTotal === undefined) {
-        addToast("Grand total not received from the response.", "error");
-        return;
-      }
-      if (isNaN(grandTotal)) {
+      if (grandTotal === undefined || isNaN(grandTotal)) {
         addToast("Invalid grand total value.", "error");
       } else {
         setGrandTotal(grandTotal);
@@ -630,18 +606,17 @@ function RentalCart({
         "error"
       );
     } finally {
-      setIsDisabled(false); 
+      setIsDisabled(false);
     }
   };
 
   useEffect(() => {
     if (isOtpVerified) {
-      clearInterval(timerRef.current); 
+      clearInterval(timerRef.current);
       setTimer(0);
-      setIsCheckoutStarted(true); 
+      setIsCheckoutStarted(true);
     }
   }, [isOtpVerified]);
-
 
   return (
     <div className="max-w-full mx-auto relative w-full px-2">
@@ -691,9 +666,11 @@ function RentalCart({
                         <div className="flex items-baseline gap-1.5 text-[12px] font-normal">
                           <strong>{item.brand}</strong>
                           <span
-                          className="max-w-[140px] h-[20px] overflow-hidden text-ellipsis whitespace-nowrap inline-block align-middle"
-                          title={item.item_name}
-                          >{item.item_name}</span>
+                            className="max-w-[140px] h-[20px] overflow-hidden text-ellipsis whitespace-nowrap inline-block align-middle"
+                            title={item.item_name}
+                          >
+                            {item.item_name}
+                          </span>
                         </div>
                         <p className="mt-[5px]">
                           Quantity:{" "}
@@ -838,69 +815,104 @@ function RentalCart({
           </ul>
         )}
       </div>
-      <div className="mt-4 border border-yellow-500 p-4 rounded-md max-h-96 overflow-y-auto">
+      <div className="mt-4 border border-yellow-500 p-4 rounded-lg max-h-96 overflow-y-auto">
         <div className="grid grid-cols-1 gap-2">
           <h5 className="text-black text-sm md:text-base">Discount Amount</h5>
+          <div className="flex relative">
+            <input
+              type="number"
+              min="0"
+              className={`bg-[#4B5150] h-8 py-2 px-7 rounded-lg w-full text-white text-sm ${
+                !useAmount || !quotationNames[0]
+                  ? "opacity-50 cursor-not-allowed"
+                  : ""
+              }`}
+              placeholder="0.00"
+              value={additionalDiscountAmount}
+              disabled={!useAmount || !quotationNames[0]}
+              onFocus={() => setAddPercentage(true)}
+              onBlur={() => setAddPercentage(false)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (Number(value) >= 0) {
+                  setadditionalDiscountAmount(value);
+                }
+              }}
+            />
 
-          <input
-            type="text"
-            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-              isDisabled || isAddDiscount ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-            placeholder="0.00"
-            value={additionalDiscountAmount}
-            disabled={isAddDiscount || isDisabled}
-            onFocus={() => setAddPercentage(true)}
-            onBlur={() => setAddPercentage(false)}
-            onChange={(e) => setadditionalDiscountAmount(e.target.value)}
-          />
+            <input
+              type="checkbox"
+              checked={useAmount}
+              onClick={handleAmountCheckboxChange}
+              disabled={!quotationNames[0]}
+              className="absolute accent-[#F5C725] left-2 top-2 w-4 h-4"
+            />
+          </div>
 
           <h5 className="text-black text-sm md:text-base">
             Discount Percentage
           </h5>
 
-          <input
-            type="text"
-            className={`bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm ${
-              isDisabled || isAddPercentage
-                ? "opacity-50 cursor-not-allowed"
-                : ""
-            }`}
-            placeholder="0.00"
-            value={additionalDiscountPercentage}
-            disabled={isAddPercentage || isDisabled}
-            onFocus={() => setAddDiscount(true)}
-            onBlur={() => setAddDiscount(false)}
-            onChange={(e) => setadditionalDiscountPercentage(e.target.value)}
-          />
+          <div className="flex relative">
+            <input
+              type="number"
+              className={`bg-[#4B5150] h-8 py-2 px-7 rounded-lg w-full text-white text-sm ${
+                !usePercentage || !quotationNames[0]
+                  ? "opacity-50 cursor-not-allowed"
+                  : ""
+              }`}
+              placeholder="0.00"
+              min="0"
+              value={additionalDiscountPercentage}
+              disabled={!usePercentage || !quotationNames[0]}
+              onFocus={() => setAddDiscount(true)}
+              onBlur={() => setAddDiscount(false)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (Number(value) >= 0) {
+                  setadditionalDiscountPercentage(value);
+                }
+              }}
+            />
+            <input
+              type="checkbox"
+              disabled={!quotationNames[0]}
+              checked={usePercentage}
+              onChange={handlePercentageCheckboxChange}
+              className="absolute accent-[#F5C725] left-2 top-2 w-4 h-4"
+            />
+          </div>
 
           <button
             onClick={handleApplyDiscount}
-            className={`mt-2 px-2 w-full py-1 bg-[#F5C725] text-grey rounded-lg hover:bg-yellow-500 ${
-              isDisabled ? "opacity-50 cursor-not-allowed" : ""
+            className={`mt-2 px-2 w-full py-1 text-grey rounded-lg  ${
+              !quotationNames[0]
+                ? "bg-gray-300 cursor-not-allowed"
+                : "bg-[#F5C725] cursor-pointer hover:bg-yellow-500"
             }`}
-            disabled={isDisabled}
+            disabled={!quotationNames[0]}
           >
             Apply Discount
           </button>
-          <input
-            type="text"
-            className="bg-[#4B5150] h-8 p-2 rounded-md w-full text-white text-sm"
-            placeholder="Total"
-            // value={`Total: Rs ${displayDiscount ?? 0}`}
-            value={`Total: Rs ${
-              typeof displayDiscount === "number"
+          <div
+            className={`bg-[#4B5150] h-8 p-2 rounded-lg w-full text-white text-sm`}
+          >
+            <span className="text-gray-400">Total:</span>
+            <span className="ml-1 font-semibold text-white">
+              Rs{" "}
+              {typeof displayDiscount === "number"
                 ? displayDiscount.toFixed(2)
-                : 0
-            }`}
-            readOnly
-          />
+                : typeof displayDiscount === "object" && displayDiscount?.total
+                ? displayDiscount.total.toFixed(2)
+                : 0}
+            </span>
+          </div>
 
           <h5 className="text-black text-sm md:text-base">Delivery Boy</h5>
           <div className="relative">
             <button
               onClick={() => setShowCustomDropdown(!showCustomDropdown)}
-              className="bg-[#4B5150] p-1 h-8 rounded-md w-full flex items-center justify-between"
+              className="bg-[#4B5150] p-2 h-8 rounded-lg w-full flex items-center justify-between"
               placeholder="Select a delivery boy"
             >
               <span className="text-white text-sm">
@@ -919,22 +931,16 @@ function RentalCart({
                   salesPersons.map((person, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between h-14 bg-[#4B5150] rounded-md shadow-lg p-2 cursor-pointer"
+                      className="flex items-center justify-center gap-2 bg-[#4B5150] rounded-lg shadow-lg p-2 cursor-pointer"
                       onClick={() => {
                         setSelectedSalesPerson(person.sales_person_name);
                         setShowCustomDropdown(false);
                       }}
                     >
-                      <IoMdPerson className="bg-white border rounded-xl h-8 w-8" />
-                      <div className="flex flex-col">
-                        <span className="text-yellow-500 text-xs sm:text-sm">
-                          {person.sales_person_name}
-                        </span>
-                        <span className="text-yellow-500 text-xs sm:text-sm">
-                          {`${person.sales_person_name.toLowerCase()}@gmail.com`}
-                        </span>
-                      </div>
-                      <MdLocalPhone fill="yellow" />
+                      <IoMdPerson className="text-white" />
+                      <span className="text-yellow-500 text-xs sm:text-sm">
+                        {person.sales_person_name}
+                      </span>
                     </div>
                   ))
                 ) : (
@@ -947,12 +953,12 @@ function RentalCart({
           </div>
           <input
             type="text"
-            className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white text-sm"
+            className="bg-[#4B5150] p-2 h-8 rounded-lg w-full text-white text-sm"
             placeholder="Delivery Charges"
           />
           <input
             type="text"
-            className="bg-[#4B5150] p-2 h-8 rounded-md w-full text-white text-sm"
+            className="bg-[#4B5150] p-2 h-8 rounded-lg w-full text-white text-sm"
             placeholder="Tax"
             // value={`Tax: ${
             //   totalAmountCart?.length
@@ -968,11 +974,11 @@ function RentalCart({
           <button
             disabled={!quotationNames[0] || isCheckoutStarted}
             onClick={continueToCheckout}
-            className={`h-8 p-2 text-sm font-semibold rounded-md text-white 
+            className={`p-2 rounded-lg 
               ${
                 !quotationNames[0] || isCheckoutStarted
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-[#4B5150] hover:bg-yellow-500"
+                  ? "bg-gray-300 text-grey cursor-not-allowed"
+                  : "bg-[#4B5150] font-semibold text-white hover:text-gray-700 hover:bg-yellow-500"
               }
             `}
           >
@@ -980,7 +986,8 @@ function RentalCart({
           </button>
           {isCheckoutStarted && !isOtpVerified && (
             <p className="text-sm text-gray-600">
-              Resend after {Math.floor(timer / 60)}:{String(timer % 60).padStart(2, "0")} minutes
+              Resend after {Math.floor(timer / 60)}:
+              {String(timer % 60).padStart(2, "0")} minutes
             </p>
           )}
 
@@ -988,7 +995,7 @@ function RentalCart({
             <div className="relative flex w-full">
               <input
                 type="text"
-                className="bg-[#4B5150] p-2 h-8 rounded-md w-full pr-24 text-white text-sm"
+                className="bg-[#4B5150] p-2 h-8 rounded-lg w-full pr-24 text-white text-sm"
                 placeholder="Enter OTP"
                 value={enteredOtp}
                 onChange={handleOtpChange}
@@ -997,12 +1004,12 @@ function RentalCart({
               <button
                 onClick={verifyOtp}
                 disabled={!isOtpSent || isOtpVerified}
-                className={`h-8 w-1/3 rounded-md absolute right-0 top-0 transform -translate-y-0 ${
+                className={`h-8 w-1/3 rounded-lg absolute right-0 top-0 transform -translate-y-0 ${
                   isOtpVerified
                     ? "bg-green-500 text-white cursor-not-allowed"
                     : isOtpSent
                     ? "bg-yellow-500"
-                    : "bg-gray-300 text-gray-600 cursor-not-allowed"
+                    : "bg-gray-300 text-gray cursor-not-allowed"
                 }`}
               >
                 {isOtpVerified ? "Verified" : "Verify"}
@@ -1012,16 +1019,15 @@ function RentalCart({
 
           <button
             onClick={confirmToCheckout}
-            className={`mt-4 px-4 py-2 rounded-md ${
+            className={`mt-4 px-4 py-2 rounded-lg ${
               isOtpVerified
-                ? "bg-green-500 text-white"
-                : "bg-gray-300 text-gray-600 cursor-not-allowed"
+                ? "bg-green-500 font-semibold text-white"
+                : "bg-gray-300 text-gray cursor-not-allowed"
             }`}
             disabled={!isOtpVerified}
           >
             Confirm to Checkout
           </button>
-
 
           <QuotationSubmitModal
             isOpen={isClearCartModalOpen}
