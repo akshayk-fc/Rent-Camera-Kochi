@@ -321,7 +321,13 @@ const SideNav = ({
     e.stopPropagation();
     setFilterCustomer("");
     setCustomerSearchTermBooking("");
-    applyFilters("", filterDateStatus, extendpickupDate, extendreturnDate, filterWarehouse);
+    applyFilters(
+      "",
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate,
+      filterWarehouse
+    );
   };
 
   const handleFilterCustomer = (customerName) => {
@@ -418,7 +424,13 @@ const SideNav = ({
     e.stopPropagation();
     setFilterDateStatus("");
     setDateStatusSearchTerm("");
-    applyFilters(filterCustomer, "", extendpickupDate, extendreturnDate, filterWarehouse);
+    applyFilters(
+      filterCustomer,
+      "",
+      extendpickupDate,
+      extendreturnDate,
+      filterWarehouse
+    );
   };
 
   const filteredDateStatus = useMemo(() => {
@@ -428,26 +440,36 @@ const SideNav = ({
   }, [dateStatusSearchTerm]);
 
   // filter by from date - booking entry
-
   const handlePickupDateChange = (date) => {
-    setExtendPickupDate(date);
+    setExtendPickupDate(date); // store the actual dayjs object
 
-    if (extendreturnDate && new Date(extendreturnDate) < new Date(date)) {
+    if (extendreturnDate && date && extendreturnDate.isBefore(date)) {
       setExtendReturnDate(null);
     } else {
-      applyFilters(filterCustomer, filterDateStatus, date, extendreturnDate, filterWarehouse);
+      applyFilters(
+        filterCustomer,
+        filterDateStatus,
+        date,
+        extendreturnDate,
+        filterWarehouse
+      );
     }
   };
 
-  // filter by to date - booking entry
-
   const handleReturnDateChange = (date) => {
-    if (extendpickupDate && new Date(date) < new Date(extendpickupDate)) {
+    if (extendpickupDate && date && date.isBefore(extendpickupDate)) {
       addToast("To Date cannot be earlier than From Date!", "error");
       return;
     }
+
     setExtendReturnDate(date);
-    applyFilters(filterCustomer, filterDateStatus, extendpickupDate, date, filterWarehouse);
+    applyFilters(
+      filterCustomer,
+      filterDateStatus,
+      extendpickupDate,
+      date,
+      filterWarehouse
+    );
   };
 
   // COMMON FUNCTIONS
@@ -474,10 +496,8 @@ const SideNav = ({
 
     if (fromDate && toDate) {
       filtered = filtered.filter((entry) => {
-        const bookingDate = new Date(entry.date);
-        return (
-          bookingDate >= new Date(fromDate) && bookingDate <= new Date(toDate)
-        );
+        const bookingDate = dayjs(entry.date);
+        return bookingDate.isAfter(fromDate) && bookingDate.isBefore(toDate);
       });
     }
 
@@ -657,8 +677,8 @@ const SideNav = ({
                   value={pickupDate ? dayjs(pickupDate) : null}
                   onChange={(date) => handleDateChange("pickup", date)}
                   readOnly={isDateFieldDisabled}
-                  // dateFormat="YYYY-MM-DD HH:mm:ss"
-                  placeholderText="MM-DD-YY"
+                  format="DD/MM/YYYY hh:mm A"
+                  placeholderText="DD/MM/YYYY hh:mm A"
                   disablePast
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
@@ -692,7 +712,8 @@ const SideNav = ({
                   value={returnDate ? dayjs(returnDate) : null}
                   onChange={(date) => handleDateChange("return", date)}
                   readOnly={isDateFieldDisabled}
-                  placeholderText="MM-DD-YY"
+                  format="DD/MM/YYYY hh:mm A"
+                  placeholderText="DD/MM/YYYY hh:mm A"
                   disablePast
                   minDate={
                     pickupDate ? dayjs(pickupDate).add(1, "minute") : null
@@ -729,7 +750,8 @@ const SideNav = ({
                   value={actualReturnDate ? dayjs(actualReturnDate) : null}
                   onChange={(date) => handleDateChange("actual_return", date)}
                   readOnly={isDateFieldDisabled}
-                  placeholderText="MM-DD-YY"
+                  format="DD/MM/YYYY hh:mm A"
+                  placeholderText="DD/MM/YYYY hh:mm A"
                   disablePast
                   minDate={returnDate ? dayjs(returnDate) : null}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
@@ -1144,6 +1166,7 @@ const SideNav = ({
               >
                 Clear Filters
               </button>
+
               <div className="mb-4 flex items-center bg-[#4B5150] rounded-lg">
                 <label
                   htmlFor="pickup"
@@ -1152,9 +1175,10 @@ const SideNav = ({
                   FROM DATE
                 </label>
                 <DateTimePicker
-                  value={extendpickupDate}
+                  value={extendpickupDate || null}
                   onChange={handlePickupDateChange}
-                  placeholderText="MM-DD-YY"
+                  format="DD/MM/YYYY hh:mm A"
+                  placeholderText="DD/MM/YYYY hh:mm A"
                   disabled={isLoading}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
@@ -1185,9 +1209,10 @@ const SideNav = ({
                   TO DATE
                 </label>
                 <DateTimePicker
-                  value={extendreturnDate}
+                  value={extendreturnDate || null}
                   onChange={handleReturnDateChange}
-                  placeholderText="MM-DD-YY"
+                  format="DD/MM/YYYY hh:mm A"
+                  placeholderText="DD/MM/YYYY hh:mm A"
                   disabled={isLoading}
                   className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
                   viewRenderers={{
