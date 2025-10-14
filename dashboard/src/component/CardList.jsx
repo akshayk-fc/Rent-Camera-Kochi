@@ -6,6 +6,7 @@ import {
   getRetunedItemStatus,
 } from "../services/api";
 import Pagination from "./Pagination/Pagination.jsx";
+import dayjs from "dayjs";
 
 const CardList = ({
   addToast,
@@ -159,7 +160,7 @@ const CardList = ({
                 id={data.id}
                 status={data.status}
                 customer={data.customer_data}
-                date={data.date ? new Date(data.date).toLocaleString() : "N/A"}
+                date={dayjs(data.date).format("DD/MM/YYYY hh:mm A")}
                 totalPrice={data.totalPrice}
                 advanceAmount={data.advanceAmount}
                 balanceAmount={data.balanceAmount}
@@ -176,7 +177,7 @@ const CardList = ({
                     data.id,
                     data.rentalItems,
                     data.customer_data,
-                    data.date ? new Date(data.date).toLocaleString() : "N/A",
+                    dayjs(data.date).format("DD/MM/YYYY hh:mm A"),
                     toDate
                   )
                 }

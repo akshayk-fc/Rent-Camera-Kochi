@@ -74,20 +74,25 @@ function App() {
   const [user, setUser] = useState(null);
   const [userImage, setUserImage] = useState(null);
 
-
   useEffect(() => {
     const checkLogin = async () => {
       try {
-        const res = await axios.get(`${VITE_AUTHENTICATION}/api/method/frappe.auth.get_logged_user`, {
-          withCredentials: true,
-        });
+        const res = await axios.get(
+          `${VITE_AUTHENTICATION}/api/method/frappe.auth.get_logged_user`,
+          {
+            withCredentials: true,
+          }
+        );
 
         if (res.data.message && res.data.message !== "Guest") {
           const userId = res.data.message;
 
-          const userInfo = await axios.get(`${VITE_AUTHENTICATION}/api/resource/User/${userId}`, {
-            withCredentials: true,
-          });
+          const userInfo = await axios.get(
+            `${VITE_AUTHENTICATION}/api/resource/User/${userId}`,
+            {
+              withCredentials: true,
+            }
+          );
 
           setUser(userInfo.data.data);
           setUserImage(userInfo.data.data?.user_image || null);
@@ -314,13 +319,13 @@ function App() {
       }
 
       if (returnDate) {
-        filters.end_datetime = formatDate(returnDate)
+        filters.end_datetime = formatDate(returnDate);
       } else if (actual_returnDate) {
-        filters.end_datetime = formatDate(actual_returnDate)
+        filters.end_datetime = formatDate(actual_returnDate);
       }
 
       if (selectedItemAvailStatus) {
-        filters.status = selectedItemAvailStatus
+        filters.status = selectedItemAvailStatus;
       }
 
       let cameraListData = { items: [] };
@@ -437,30 +442,36 @@ function App() {
   };
 
   const handleDateChange = (type, date) => {
+    if (!date) return;
+
+    // Only add current time if the user just picked a date
+    const now = dayjs();
+    const dateWithTime = dayjs(date)
+      .hour(now.hour())
+      .minute(now.minute())
+      .second(now.second());
+
     if (type === "pickup") {
-      if (returnDate && date > returnDate) {
+      if (returnDate && dateWithTime > returnDate) {
         addToast("Pickup date cannot be after return date.", "error");
         return;
       }
-
-      setPickupDate(date);
+      setPickupDate(dateWithTime);
     } else if (type === "return") {
-      if (pickupDate && date < pickupDate) {
+      if (pickupDate && dateWithTime < pickupDate) {
         addToast("Return date cannot be before pickup date.", "error");
         return;
       }
-
-      setReturnDate(date);
-      setActual_ReturnDate(date);
+      setReturnDate(dateWithTime);
+      setActual_ReturnDate(dateWithTime);
     } else if (type === "actual_return") {
-      if (returnDate && date < returnDate) {
+      if (returnDate && dateWithTime < returnDate) {
         addToast("Actual return date cannot be before return date.", "error");
         return;
       }
-      setActual_ReturnDate(date);
+      setActual_ReturnDate(dateWithTime);
     }
   };
-
 
   useEffect(() => {
     const fetchQuotations = async () => {
