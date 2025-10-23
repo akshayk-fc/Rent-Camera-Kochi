@@ -444,13 +444,23 @@ function App() {
   const handleDateChange = (type, date) => {
     if (!date) return;
 
-    // Only add current time if the user just picked a date
-    const now = dayjs();
-    const dateWithTime = dayjs(date)
-      .hour(now.hour())
-      .minute(now.minute())
-      .second(now.second());
-
+    const selectedDate = dayjs(date);
+    const isOnlyDateSelected = 
+      selectedDate.hour() === 0 && 
+      selectedDate.minute() === 0 && 
+      selectedDate.second() === 0;
+    
+    let dateWithTime;
+    if (isOnlyDateSelected) {
+      const now = dayjs();
+      dateWithTime = selectedDate
+        .hour(now.hour())
+        .minute(now.minute())
+        .second(now.second());
+    } else {
+      dateWithTime = selectedDate;
+    }
+  
     if (type === "pickup") {
       if (returnDate && dateWithTime > returnDate) {
         addToast("Pickup date cannot be after return date.", "error");
