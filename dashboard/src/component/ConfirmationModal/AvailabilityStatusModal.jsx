@@ -20,7 +20,7 @@ const AvailabilityStatusModal = ({
   setToDate,
   formatDate,
   itemNames,
-  fetchData
+  fetchData,
 }) => {
   const [loadingBookingData, setLoadingBookingData] = useState(false);
   const [bookingItemsModal, setBookingItemsModal] = useState(false);
@@ -65,7 +65,10 @@ const AvailabilityStatusModal = ({
       return;
     }
 
-    if (new Date(toDate) < new Date(actualToDate)) {
+    const from = dayjs(actualToDate, "DD/MM/YYYY hh:mm A");
+    const to = dayjs(toDate, "DD/MM/YYYY hh:mm A");
+
+    if (to.isBefore(from)) {
       addToast("'To Date' cannot be earlier than 'From Date'", "error");
       return;
     }
@@ -77,6 +80,7 @@ const AvailabilityStatusModal = ({
         toDate,
         csrfToken
       );
+
       if (response.unavailable_items.length > 0) {
         addToast(
           `This Item ${response.unavailable_items.join(
@@ -91,13 +95,9 @@ const AvailabilityStatusModal = ({
         onClose();
       }
     } catch (error) {
-      addToast(error.message || "Error checking availability", "error")
+      addToast(error.message || "Error checking availability", "error");
     }
   };
-
-  const formattedDate = actualToDate
-    ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
-    : "";
 
   if (!isOpen) return null;
 
@@ -110,7 +110,7 @@ const AvailabilityStatusModal = ({
             <label className="block text-sm font-medium">From Date</label>
             <input
               type="text"
-              value={formattedDate}
+              value={actualToDate}
               disabled
               className="w-full px-2 py-2 text-gray-600 bg-gray-200 rounded-lg border border-gray-300"
             />
@@ -118,11 +118,11 @@ const AvailabilityStatusModal = ({
           <div className="mb-4">
             <label className="block text-sm font-medium">To Date</label>
             <DateTimePicker
-              value={toDate}
+              value={toDate ? dayjs(toDate) : null}
               onChange={setToDate}
               className="w-full px-2 py-2 text-gray-600 bg-gray-200 rounded-lg border border-gray-300"
-              placeholderText="MM-DD-YY"
-              // className="w-full px-2 py-2 text-gray-300 bg-[#4B5150] rounded-lg border border-gray-700 placeholder-gray-400"
+              format="DD/MM/YYYY hh:mm A"
+              placeholderText="DD/MM/YYYY hh:mm A"
               viewRenderers={{
                 hours: renderTimeViewClock,
                 minutes: renderTimeViewClock,
@@ -174,7 +174,7 @@ const AvailabilityStatusModal = ({
         loadingReservedData={loadingBookingData}
         reservedData={bookingEntryData}
         addToast={addToast}
-        fetchData={fetchData} 
+        fetchData={fetchData}
         onRedirectToCameraList={onRedirectToCameraList}
         bookingModal={bookingModal}
       />

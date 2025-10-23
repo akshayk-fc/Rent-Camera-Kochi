@@ -268,18 +268,16 @@ function App() {
     setActiveComponent("cameraList");
     setActiveTab("rental");
     setRentalItemsForCameraList(rentalItems);
+    
+    const pickup = actualToDate ? dayjs(actualToDate, "DD/MM/YYYY hh:mm A") : null;
 
-    const validatedActualToDate =
-      actualToDate && dayjs(actualToDate)
-        ? dayjs(actualToDate).format("MM/DD/YYYY hh:mm A")
-        : null;
     const validatedToDate =
       toDate && dayjs(toDate)
         ? dayjs(toDate).format("MM/DD/YYYY hh:mm A")
         : null;
 
     setBookingEntryName(bookingEntryId);
-    setPickupDate(validatedActualToDate);
+    setPickupDate(pickup);
     setReturnDate(validatedToDate);
     setActual_ReturnDate(validatedToDate);
     setSelectedCustomer(customerData);
@@ -287,6 +285,8 @@ function App() {
     setForceAvailable(true);
     setSalesAvailable(true);
   };
+
+  
 
   const fetchData = async (query = searchQuery) => {
     setLoading(true);
