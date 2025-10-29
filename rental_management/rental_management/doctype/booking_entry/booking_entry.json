@@ -113,7 +113,7 @@
   {
    "fetch_from": "customer.customer_name",
    "fieldname": "customer_name",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "label": "Customer Name",
    "options": "Customer"
   }
@@ -122,7 +122,7 @@
  "is_calendar_and_gantt": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-10-29 15:35:57.574916",
+ "modified": "2025-10-29 15:47:55.300498",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking Entry",
