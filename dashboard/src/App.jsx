@@ -268,8 +268,10 @@ function App() {
     setActiveComponent("cameraList");
     setActiveTab("rental");
     setRentalItemsForCameraList(rentalItems);
-    
-    const pickup = actualToDate ? dayjs(actualToDate, "DD/MM/YYYY hh:mm A") : null;
+
+    const pickup = actualToDate
+      ? dayjs(actualToDate, "DD/MM/YYYY hh:mm A")
+      : null;
 
     const validatedToDate =
       toDate && dayjs(toDate)
@@ -285,8 +287,6 @@ function App() {
     setForceAvailable(true);
     setSalesAvailable(true);
   };
-
-  
 
   const fetchData = async (query = searchQuery) => {
     setLoading(true);
@@ -377,7 +377,7 @@ function App() {
         image: item.item_image || "",
         description: item.item_description || "No description available",
         warehouses: item.warehouse_name,
-        stock_quantity: item.stock_qty
+        stock_quantity: item.stock_qty,
       }));
 
       setCameras(formattedData);
@@ -409,7 +409,7 @@ function App() {
     returnDate,
     actual_returnDate,
     sortOption,
-    selectedItemAvailStatus
+    selectedItemAvailStatus,
   ]);
 
   const handleSearchChange = (event) => {
@@ -445,11 +445,11 @@ function App() {
     if (!date) return;
 
     const selectedDate = dayjs(date);
-    const isOnlyDateSelected = 
-      selectedDate.hour() === 0 && 
-      selectedDate.minute() === 0 && 
+    const isOnlyDateSelected =
+      selectedDate.hour() === 0 &&
+      selectedDate.minute() === 0 &&
       selectedDate.second() === 0;
-    
+
     let dateWithTime;
     if (isOnlyDateSelected) {
       const now = dayjs();
@@ -460,7 +460,7 @@ function App() {
     } else {
       dateWithTime = selectedDate;
     }
-  
+
     if (type === "pickup") {
       if (returnDate && dateWithTime > returnDate) {
         addToast("Pickup date cannot be after return date.", "error");

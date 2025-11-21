@@ -69,19 +69,22 @@ const CameraList = ({
   const [loadingReservedData, setLoadingReservedData] = useState(false);
   const [selectedItemName, setSelectedItemName] = useState("");
   const [hideAddToCartButton, setHideAddToCartButton] = useState(false);
+  const [loadingQuantities, setLoadingQuantities] = useState(false);
 
   useEffect(() => {
     const fetchPriceLists = async () => {
       try {
         const data = await getPriceLists();
-        const enabledPriceLists = data.filter((priceList) => priceList.enabled === 1);
+        const enabledPriceLists = data.filter(
+          (priceList) => priceList.enabled === 1
+        );
         setPriceLists(enabledPriceLists);
-  
+
         // Try to find a price list with custom_valid_hour === 24
         const valid24 = enabledPriceLists.find(
           (priceList) => priceList.custom_valid_hour === 24
         );
-  
+
         if (valid24) {
           setSelectedPriceList(valid24.price_list_name);
         } else if (enabledPriceLists.length > 0) {
@@ -91,10 +94,9 @@ const CameraList = ({
         console.error("Error fetching price lists:", err);
       }
     };
-  
+
     fetchPriceLists();
   }, []);
-  
 
   const getDefaultPriceList = () => {
     if (!pickupDate || !returnDate || priceLists.length === 0) return null;
@@ -395,6 +397,7 @@ const CameraList = ({
   const fetchQuantities = async () => {
     if (!pickupDate || !returnDate) return;
 
+    setLoadingQuantities(true);
     try {
       const formattedPickupDate = formatDate(pickupDate);
       const formattedReturnDate = formatDate(returnDate);
@@ -427,12 +430,15 @@ const CameraList = ({
       setQuantities(updatedQuantities);
     } catch (error) {
       console.error("Error fetching quantities for cameras:", error);
+    } finally {
+      setLoadingQuantities(false);
     }
   };
 
   const fetchReturnQuantities = async () => {
     if (!pickupDate || !returnDate) return;
 
+    setLoadingQuantities(true);
     try {
       const formattedPickupDate = formatDate(pickupDate);
       const formattedActaulReturnDate = formatDate(actual_returnDate);
@@ -465,6 +471,8 @@ const CameraList = ({
       setQuantities(updatedQuantities);
     } catch (error) {
       console.error("Error fetching quantities for cameras:", error);
+    } finally {
+      setLoadingQuantities(false);
     }
   };
 
@@ -480,19 +488,19 @@ const CameraList = ({
     if (pickupDate && returnDate) {
       fetchQuantities();
     }
-  }, [pickupDate, returnDate, cameras]);
+  }, [pickupDate, returnDate, cameras, selectedPriceList]);
 
   useEffect(() => {
     if (pickupDate && actual_returnDate) {
       fetchReturnQuantities();
     }
-  }, [pickupDate, actual_returnDate, cameras]);
+  }, [pickupDate, actual_returnDate, cameras, selectedPriceList]);
 
   if (error) return <h4>Error: {error}</h4>;
 
   return (
     <div className="flex justify-center items-center font-barlow">
-      {loading ? (
+      {loading || loadingQuantities ? (
         <div className="fixed inset-0 flex items-center justify-center">
           <div className="flex flex-col items-center justify-center">
             <div className="w-12 h-12 border-4 border-gray-300 border-t-[#F5C725] rounded-full animate-spin"></div>
