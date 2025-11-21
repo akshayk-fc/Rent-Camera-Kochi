@@ -15,7 +15,7 @@ import {
   VITE_PUBLIC_SINGLE_CART,
   VITE_PUBLIC_SEARCH_ITEM,
   VITE_PUBLIC_CREATE_PAYMENT_ENTRY,
-  VITE_PUBLIC_ITEM_WAREHOUSE
+  VITE_PUBLIC_ITEM_WAREHOUSE,
 } from "../../../constants";
 
 // API for fetching CameraList Items.
@@ -31,11 +31,11 @@ export const getCameraList = async (params) => {
 
     throw new Error("Invalid API response");
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch items from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch items from server"
+    );
   }
 };
-
-
 
 export const getServiceItem = async () => {
   try {
@@ -49,7 +49,10 @@ export const getServiceItem = async () => {
 
     throw new Error("Invalid API response");
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch service item from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch service item from server"
+    );
   }
 };
 
@@ -64,7 +67,9 @@ export const getWarehouseList = async () => {
     }
     throw new Error("Invalid API response");
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch warehouses from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch warehouses from server"
+    );
   }
 };
 
@@ -79,26 +84,32 @@ export const searchItems = async (query, priceList) => {
     }
     throw new Error("Invalid API response");
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to search item from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to search item from server"
+    );
   }
 };
 
 export const getRetunedItemStatus = async (bookingEntryId) => {
   try {
-    const response = await axios.get(`${VITE_PUBLIC_ITEM_WAREHOUSE}.get_rental_items_status`, {
-      params: { booking_entry_id: bookingEntryId},
-    });
+    const response = await axios.get(
+      `${VITE_PUBLIC_ITEM_WAREHOUSE}.get_rental_items_status`,
+      {
+        params: { booking_entry_id: bookingEntryId },
+      }
+    );
 
     if (response.data && response.data.message) {
       return response.data.message;
     }
     throw new Error("Invalid API response");
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch returned item status from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch returned item status from server"
+    );
   }
 };
-
-
 
 export const getItemAvailability = async (startDatetime, endDatetime) => {
   try {
@@ -114,7 +125,10 @@ export const getItemAvailability = async (startDatetime, endDatetime) => {
     }
     throw new Error("Invalid API response");
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch item availability status from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch item availability status from server"
+    );
   }
 };
 
@@ -144,7 +158,10 @@ export const getReservedBookingEntryData = async (
     }
     throw new Error("Invalid API response");
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch booking entry status from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch booking entry status from server"
+    );
   }
 };
 
@@ -155,7 +172,10 @@ export const getBeWithFinancialDetails = async () => {
     );
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch booking entry from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch booking entry from server"
+    );
   }
 };
 
@@ -166,10 +186,12 @@ export const getBookingEntryStatus = async () => {
     );
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch booking entry status from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch booking entry status from server"
+    );
   }
 };
-
 
 // export const getFilteredBeByCustomer = async (customerName) => {
 //   try {
@@ -190,7 +212,9 @@ export const getCategories = async () => {
     const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_item_groups`);
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch categories from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch categories from server"
+    );
   }
 };
 
@@ -201,7 +225,10 @@ export const getSalesPerson = async () => {
     );
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch sales person from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch sales person from server"
+    );
   }
 };
 
@@ -211,7 +238,9 @@ export const getBrands = async () => {
     const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_item_brands`);
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch brands from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch brands from server"
+    );
   }
 };
 
@@ -220,7 +249,9 @@ export const getPriceLists = async () => {
     const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_price_lists`);
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch price list from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch price list from server"
+    );
   }
 };
 
@@ -231,7 +262,9 @@ export const getProductBundleList = async () => {
     );
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch bundle list from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch bundle list from server"
+    );
   }
 };
 
@@ -242,9 +275,12 @@ export const getCustomerLists = async () => {
     );
     return response.data.customers;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch customer list from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch customer list from server"
+    );
   }
-}; 
+};
 
 export const getItemWarehouse = async () => {
   try {
@@ -253,9 +289,11 @@ export const getItemWarehouse = async () => {
     );
     return response.data.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch warehouses from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch warehouses from server"
+    );
   }
-}
+};
 
 export const getAllWarehouseList = async () => {
   try {
@@ -264,9 +302,11 @@ export const getAllWarehouseList = async () => {
     );
     return response.data.message.warehouses;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch warehouse");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch warehouse"
+    );
   }
-}
+};
 
 export const getUserWarehouse = async () => {
   try {
@@ -275,9 +315,12 @@ export const getUserWarehouse = async () => {
     );
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch user warehouse from server");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch user warehouse from server"
+    );
   }
-}
+};
 
 export const getPriceListQty = async (
   item_code,
@@ -286,31 +329,19 @@ export const getPriceListQty = async (
   return_date
 ) => {
   // try {
-    const queryParams = new URLSearchParams({
-      item_code,
-      price_list,
-      pickup_date,
-      return_date,
-    });
-  
-    // const csrfToken = document.cookie
-    //   .split(";")
-    //   .find((row) => row.trim().startsWith("csrftoken="));
-    // if (csrfToken) {
-    //   const token = csrfToken.split("=")[1];
-    //   console.log("CSRF token found:", token);
-    // } else {
-    //   console.warn("CSRF token not found.");
-    // }
-    const response = await axios.get(
-      `${VITE_PUBLIC_PRICE_LIST_QTY_URL}?${queryParams.toString()}`
-    );
-    if (response.data) {
-      return response.data;
-    }
-  // } catch (error) {
-  //   throw new Error(error.response?.data?.message || "Failed to fetch price quantity from server");
-  // }
+  const queryParams = new URLSearchParams({
+    item_code,
+    price_list,
+    pickup_date,
+    return_date,
+  });
+
+  const response = await axios.get(
+    `${VITE_PUBLIC_PRICE_LIST_QTY_URL}?${queryParams.toString()}`
+  );
+  if (response.data) {
+    return response.data;
+  }
 };
 
 export const gettQtyReturn = async (
@@ -332,7 +363,9 @@ export const gettQtyReturn = async (
     );
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch quantity from server");
+    throw new Error(
+      error.response?.data?.message || "Failed to fetch quantity from server"
+    );
   }
 };
 
@@ -374,7 +407,9 @@ export const createQuotation = async (
 
     return message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to create quotation");
+    throw new Error(
+      error.response?.data?.message || "Failed to create quotation"
+    );
   }
 };
 
@@ -402,7 +437,9 @@ export const extendBooking = async (
 
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to extend booking");
+    throw new Error(
+      error.response?.data?.message || "Failed to extend booking"
+    );
   }
 };
 
@@ -427,7 +464,9 @@ export const cancelBookingEntries = async (selectedRows, csrfToken) => {
 
     return message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to cancel booking entries");
+    throw new Error(
+      error.response?.data?.message || "Failed to cancel booking entries"
+    );
   }
 };
 
@@ -450,7 +489,10 @@ export const extendBookingAvailability = async (
 
     return response.data.availability;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to fetch status of extend booking");
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to fetch status of extend booking"
+    );
   }
 };
 
@@ -481,7 +523,9 @@ export const deleteQuotation = async (customer, csrfToken) => {
     );
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to delete quotation");
+    throw new Error(
+      error.response?.data?.message || "Failed to delete quotation"
+    );
   }
 };
 
@@ -507,7 +551,9 @@ export const submitQuotation = async (
     );
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to submit quotation");
+    throw new Error(
+      error.response?.data?.message || "Failed to submit quotation"
+    );
   }
 };
 
@@ -529,7 +575,9 @@ export const submitQuotationWithoutBooking = async (
     );
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to submit quotation");
+    throw new Error(
+      error.response?.data?.message || "Failed to submit quotation"
+    );
   }
 };
 
@@ -579,24 +627,25 @@ export const CreateSaleOrder = async (
   }
 };
 
-
 export const createPaymentEntry = async (bookingEntryId, csrfToken) => {
   try {
     const response = await axios.post(
       `${VITE_PUBLIC_CREATE_PAYMENT_ENTRY}.create_payment_entry`,
-      { booking_id: bookingEntryId},
+      { booking_id: bookingEntryId },
       {
         headers: {
           "Content-Type": "application/json",
           "X-Frappe-CSRF-Token": csrfToken,
-        }
+        },
       }
     );
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Failed to create payment entry");
+    throw new Error(
+      error.response?.data?.message || "Failed to create payment entry"
+    );
   }
-}
+};
 
 export const generateOtp = async (customer, csrfToken) => {
   try {
@@ -736,6 +785,8 @@ export const rentalReturnBooking = async (
 
     return response.data.message;
   } catch (error) {
-    throw new Error(error.response?.data?.message || "Error processing rental return booking");
+    throw new Error(
+      error.response?.data?.message || "Error processing rental return booking"
+    );
   }
 };
