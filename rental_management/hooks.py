@@ -353,6 +353,9 @@ fixtures = [{
             'Booking Entry-custom_rental_security',
             'Product Bundle Item-custom_is_main_item',
             'Customer-custom_email',
+            'Sales Invoice-custom_rental_details',
+            'Sales Invoice-custom_column_break_tx32a'
+
             
             
             
@@ -375,8 +378,11 @@ fixtures = [{
             'Booking Entry-main-links_order',
             'Customer-mobile_no-in_standard_filter',
             'Item-brand-reqd',
-            'Booking Entry-rental_items-mandatory_depends_on'
-            
+            'Booking Entry-rental_items-mandatory_depends_on',
+            'Item-brand-mandatory_depends_on',
+            'Item-gst_hsn_code-mandatory_depends_on',
+            'Item Price-uom-default',
+            'Item-gst_hsn_code-default'
         ]]
     ]
 
