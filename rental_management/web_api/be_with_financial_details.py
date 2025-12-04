@@ -55,6 +55,65 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
     """
 
     results = frappe.db.sql(query, params, as_dict=True)
+    
+    # Get all booking entry names for batch processing
+    booking_entry_names = list(set([row['booking_entry'] for row in results]))
+    
+    # BATCH FETCH: Get all rental items in one query
+    rental_items_by_booking = {}
+    if booking_entry_names:
+        all_rental_items = frappe.get_all(
+            "Booking details Table",
+            filters={"parent": ["in", booking_entry_names]},
+            fields=["parent", "rental_item_id", "item_name", "pricelist_name", 
+                    "price", "quantity", "stock_quantity", "amount", "returned_item"],
+            order_by="parent, idx ASC"
+        )
+        
+        for item in all_rental_items:
+            parent = item.pop("parent")
+            if parent not in rental_items_by_booking:
+                rental_items_by_booking[parent] = []
+            rental_items_by_booking[parent].append(item)
+    
+    # BATCH FETCH: Get all stock entries in one query
+    stock_entries_by_booking = {}
+    if booking_entry_names:
+        stock_entries = frappe.db.sql("""
+            SELECT 
+                se.custom_booking_entry,
+                sed.item_code,
+                sed.s_warehouse
+            FROM 
+                `tabStock Entry` se
+            INNER JOIN 
+                `tabStock Entry Detail` sed ON sed.parent = se.name
+            WHERE 
+                se.custom_booking_entry IN %(booking_entries)s
+                AND se.custom_is_return = 0
+        """, {"booking_entries": booking_entry_names}, as_dict=True)
+        
+        for entry in stock_entries:
+            booking = entry['custom_booking_entry']
+            if booking not in stock_entries_by_booking:
+                stock_entries_by_booking[booking] = {}
+            stock_entries_by_booking[booking][entry['item_code']] = entry['s_warehouse']
+    
+    # BATCH FETCH: Get all item brands in one query
+    all_item_names = list(set([
+        item['item_name'] 
+        for items in rental_items_by_booking.values() 
+        for item in items
+    ]))
+    
+    item_brands = {}
+    if all_item_names:
+        items_data = frappe.get_all(
+            "Item",
+            filters={"name": ["in", all_item_names]},
+            fields=["name", "brand"]
+        )
+        item_brands = {item['name']: item.get('brand', 'No Brand') for item in items_data}
 
     booking_data = {}
     for row in results:
@@ -86,44 +145,15 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
             elif not actual_to_date:
                 date_status = "No Actual To Date"
 
-            rental_items = frappe.get_all(
-                "Booking details Table",
-                filters={"parent": booking_entry},
-                fields=["rental_item_id", "item_name", "pricelist_name", "price", "quantity", "stock_quantity", "amount"],
-                order_by="idx ASC"
-            )
-            # Fetch stock entries related to this booking where it's NOT a return
-            stock_entries = frappe.get_all(
-                "Stock Entry",
-                filters={
-                    "custom_booking_entry": booking_entry,
-                    "custom_is_return": 0
-                },
-                fields=["name"]
-            )
-
-            # Create a mapping of item_code to source_warehouse
-            item_warehouse_map = {}
-
-            for se in stock_entries:
-                stock_items = frappe.get_all(
-                    "Stock Entry Detail",
-                    filters={"parent": se.name},
-                    fields=["item_code", "s_warehouse"]
-                )
-                for stock_item in stock_items:
-                    # You may have multiple entries per item, you can choose to only keep one or collect all
-                    item_warehouse_map[stock_item.item_code] = stock_item.s_warehouse
-
-            # Add warehouse info to rental items
+            # Get rental items from batch fetch
+            rental_items = rental_items_by_booking.get(booking_entry, [])
+            
+            # Add warehouse info from batch fetch
+            item_warehouse_map = stock_entries_by_booking.get(booking_entry, {})
             for item in rental_items:
                 item_code = item.get("item_name")
                 item["warehouse"] = item_warehouse_map.get(item_code, "Not Found")
-
-
-            for item in rental_items:
-                item_doc = frappe.get_doc("Item", item["item_name"])
-                item["brand"] = item_doc.brand if hasattr(item_doc, "brand") else "No Brand"
+                item["brand"] = item_brands.get(item_code, "No Brand")
 
             booking_data[booking_entry] = {
                 'booking_entry': booking_entry,
