@@ -90,27 +90,6 @@ export const searchItems = async (query, priceList) => {
   }
 };
 
-export const getRetunedItemStatus = async (bookingEntryId) => {
-  try {
-    const response = await axios.get(
-      `${VITE_PUBLIC_ITEM_WAREHOUSE}.get_rental_items_status`,
-      {
-        params: { booking_entry_id: bookingEntryId },
-      }
-    );
-
-    if (response.data && response.data.message) {
-      return response.data.message;
-    }
-    throw new Error("Invalid API response");
-  } catch (error) {
-    throw new Error(
-      error.response?.data?.message ||
-        "Failed to fetch returned item status from server"
-    );
-  }
-};
-
 export const getItemAvailability = async (startDatetime, endDatetime) => {
   try {
     const response = await axios.get(
@@ -193,20 +172,7 @@ export const getBookingEntryStatus = async () => {
   }
 };
 
-// export const getFilteredBeByCustomer = async (customerName) => {
-//   try {
-//     const response = await axios.get(
-//       `${VITE_PUBLIC_CUSTOMER_FILTER_IN_BE}.get_booking_entries_with_financial_details`,
-//       { customer: customerName }
-//     );
-//     return response.data.message;
-//   } catch (error) {
-//     console.error("Error fetching Financial Details:", error);
-//     throw error;
-//   }
-// };
 
-// API for fetching Categories.
 export const getCategories = async () => {
   try {
     const response = await axios.get(`${VITE_PUBLIC_ITEM_URL}.get_item_groups`);

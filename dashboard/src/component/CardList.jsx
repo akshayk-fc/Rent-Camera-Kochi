@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Card from "./Card";
 import {
   getBeWithFinancialDetails,
   getBookingEntryStatus,
-  getRetunedItemStatus,
 } from "../services/api";
 import Pagination from "./Pagination/Pagination.jsx";
 import dayjs from "dayjs";
@@ -29,26 +28,27 @@ const CardList = ({
   const [sortOrder, setSortOrder] = useState("newest");
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
-  const sortBookingData = (data, order) => {
+  // Memoize sort function
+  const sortBookingData = useCallback((data, order) => {
     return [...data].sort((a, b) => {
-      const dateA = new Date(a.date);
-      const dateB = new Date(b.date);
-
-      if (order === "newest") {
-        return dateB - dateA; // Newest first
-      } else {
-        return dateA - dateB; // Oldest first
-      }
+      const dateA = a.date.getTime();
+      const dateB = b.date.getTime();
+      return order === "newest" ? dateB - dateA : dateA - dateB;
     });
-  };
+  }, []);
 
   useEffect(() => {
     const fetchBookingData = async () => {
       try {
         setIsLoading(true);
-        const BookingData = await getBeWithFinancialDetails();
-        const bookingStatusData = await getBookingEntryStatus();
+        
+        // Parallel API calls
+        const [BookingData, bookingStatusData] = await Promise.all([
+          getBeWithFinancialDetails(),
+          getBookingEntryStatus()
+        ]);
 
+        // Create status map
         const bookingStatusMap = new Map(
           bookingStatusData.booking_entries.map((entry) => [
             entry.name,
@@ -56,37 +56,14 @@ const CardList = ({
           ])
         );
 
-        const returnedItemsStatusPromises = BookingData.map(
-          async (booking_detail) => {
-            const returnedStatus = await getRetunedItemStatus(
-              booking_detail.booking_entry
-            );
-            return { bookingId: booking_detail.booking_entry, returnedStatus };
-          }
-        );
-
-        const returnedItemsStatusArray = await Promise.all(
-          returnedItemsStatusPromises
-        );
-        const returnedItemsMap = new Map(
-          returnedItemsStatusArray.map(({ bookingId, returnedStatus }) => [
-            bookingId,
-            returnedStatus?.rental_items || [],
-          ])
-        );
-
+        // Format booking data - NO MORE N+1 API CALLS!
+        // The returned_item field is now included in rental_items from backend
         const formattedBookingData = (BookingData || [])
           .map((booking_detail) => {
-            const rentalItems = booking_detail.rental_items.map((item) => {
-              const isReturned = returnedItemsMap
-                .get(booking_detail.booking_entry)
-                ?.some(
-                  (retItem) =>
-                    retItem.rental_item_id === item.item_name &&
-                    retItem.returned_item === 1
-                );
-              return { ...item, isReturned };
-            });
+            const rentalItems = booking_detail.rental_items.map((item) => ({
+              ...item,
+              isReturned: item.returned_item === 1
+            }));
 
             return {
               id: booking_detail.booking_entry,
@@ -109,10 +86,10 @@ const CardList = ({
           .filter(
             (booking) =>
               booking.bookingEntryStatus !== "Reserved" &&
-              booking.bookingEntryStatus != "Cancelled"
+              booking.bookingEntryStatus !== "Cancelled"
           );
 
-        // Apply initial sorting (newest first)
+        // Apply initial sorting
         const sortedData = sortBookingData(formattedBookingData, sortOrder);
 
         setFinancialData(sortedData);
@@ -128,32 +105,52 @@ const CardList = ({
     };
 
     fetchBookingData();
-  }, []);
+  }, []); // Remove sortOrder from dependencies
 
+  // Separate effect for sorting
   useEffect(() => {
     if (allBookingData.length > 0) {
       const sortedData = sortBookingData(allBookingData, sortOrder);
       setFinancialData(sortedData);
     }
-  }, [sortOrder, allBookingData]);
+  }, [sortOrder, allBookingData, sortBookingData]);
 
-  const filteredData = financialData.filter(
-    (data) =>
-      data.status !== "Upcoming" &&
-      data.status !== "No Rental From Date" &&
-      data.status !== "No Actual To Date"
-  );
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const paginatedData = filteredData.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  // Memoize filtered and paginated data
+  const { filteredData, paginatedData, totalPages } = useMemo(() => {
+    const filtered = financialData.filter(
+      (data) =>
+        data.status !== "Upcoming" &&
+        data.status !== "No Rental From Date" &&
+        data.status !== "No Actual To Date"
+    );
+    
+    const pages = Math.ceil(filtered.length / itemsPerPage);
+    const paginated = filtered.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage
+    );
 
-  const handlePageChange = (newPage) => {
+    return {
+      filteredData: filtered,
+      paginatedData: paginated,
+      totalPages: pages
+    };
+  }, [financialData, currentPage, itemsPerPage]);
+
+  const handlePageChange = useCallback((newPage) => {
     if (newPage >= 1 && newPage <= totalPages) {
       setCurrentPage(newPage);
     }
-  };
+  }, [totalPages, setCurrentPage]);
+
+  const toggleSortDropdown = useCallback(() => {
+    setIsSortDropdownOpen(prev => !prev);
+  }, []);
+
+  const handleSortChange = useCallback((order) => {
+    setSortOrder(order);
+    setIsSortDropdownOpen(false);
+  }, []);
 
   return (
     <div>
@@ -162,7 +159,7 @@ const CardList = ({
           <div className="relative inline-block text-left">
             <button
               className="flex items-center justify-center text-black border border-gray-500 px-3 py-1.5 text-sm rounded-md gap-2 transition-colors duration-300 hover:bg-gray-50"
-              onClick={() => setIsSortDropdownOpen(!isSortDropdownOpen)}
+              onClick={toggleSortDropdown}
             >
               <BsArrowDownUp />
               Sort by Modified Date
@@ -182,10 +179,7 @@ const CardList = ({
                         ? "bg-[#F5C725]"
                         : "hover:bg-[#F5C725]"
                     }`}
-                    onClick={() => {
-                      setSortOrder("newest");
-                      setIsSortDropdownOpen(false);
-                    }}
+                    onClick={() => handleSortChange("newest")}
                   >
                     Newest First
                   </button>
@@ -195,10 +189,7 @@ const CardList = ({
                         ? "bg-[#F5C725]"
                         : "hover:bg-[#F5C725]"
                     }`}
-                    onClick={() => {
-                      setSortOrder("oldest");
-                      setIsSortDropdownOpen(false);
-                    }}
+                    onClick={() => handleSortChange("oldest")}
                   >
                     Oldest First
                   </button>
@@ -208,6 +199,7 @@ const CardList = ({
           </div>
         )}
       </div>
+      
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
         {isLoading ? (
           <div className="col-span-full flex flex-col justify-center items-center py-10">
@@ -217,8 +209,8 @@ const CardList = ({
             </p>
           </div>
         ) : paginatedData.length > 0 ? (
-          paginatedData.map((data, index) => (
-            <div key={index} className="flex-none">
+          paginatedData.map((data) => (
+            <div key={data.id} className="flex-none">
               <Card
                 id={data.id}
                 status={data.status}
@@ -253,6 +245,7 @@ const CardList = ({
           </div>
         )}
       </div>
+      
       {!isLoading && totalPages > 1 && (
         <Pagination
           currentPage={currentPage}
@@ -264,4 +257,5 @@ const CardList = ({
     </div>
   );
 };
+
 export default CardList;
