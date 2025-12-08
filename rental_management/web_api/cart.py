@@ -122,6 +122,30 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
         })
     
     total_tax_amount = sum(tax.get('tax_amount', 0) for tax in quotation.taxes)
+    # -----------------------
+    # STOCK DEDUCTION LOGIC
+    # -----------------------
+    def deduct_stock(item_code, qty):
+        current_stock = frappe.db.get_value(
+            "Bin",
+            {"item_code": item_code, "warehouse": "Stores - RAC"},
+            "actual_qty"
+        ) or 0
+
+        if float(current_stock) < float(qty):
+            frappe.throw(f"Insufficient stock for Item {item_code}. Available: {current_stock}")
+
+        new_qty = float(current_stock) - float(qty)
+
+        frappe.db.set_value(
+            "Bin",
+            {"item_code": item_code, "warehouse": "Stores - RAC"},
+            "actual_qty",
+            new_qty
+        )
+
+    for it in quotation.custom_rental_items:
+        deduct_stock(it.rental_item_id, it.quantity)
 
     try:
         quotation.save(ignore_permissions=True)
