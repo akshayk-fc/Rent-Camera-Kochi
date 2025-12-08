@@ -344,8 +344,19 @@ def get_price_lists():
 
 
 
+
 @frappe.whitelist(allow_guest=True)
 def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id=None, warehouse=None, sort_price=None, page=1, page_size=12, start_datetime=None, end_datetime=None, status=None):
+    def resolve_primary_warehouse():
+        conf = getattr(frappe.local, "conf", {}) or {}
+        meta = frappe.get_meta("Rental Settings")
+
+        primary = conf.get("rental_primary_warehouse")
+        if not primary and meta.has_field("warehouse"):
+            primary = frappe.db.get_single_value("Rental Settings", "warehouse")
+
+        return primary or "Stores - RAC"
+
     def fetch_children(parent):
         """Recursively fetch child item groups and their items"""
         children = frappe.get_all(
@@ -486,7 +497,8 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
             pl.price_list_name,
             b.name AS brand_name,
             COALESCE(bn.warehouse, bin_bundle.warehouse) AS warehouse_name,
-            COALESCE(bn.actual_qty, bin_bundle.actual_qty) AS stock_qty
+            COALESCE(bn.actual_qty, bin_bundle.actual_qty) AS stock_qty,
+            i.custom_is_bulk_item
         FROM 
             `tabItem` i
         LEFT JOIN 
@@ -530,6 +542,19 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
     """
 
     items = frappe.db.sql(query, args, as_dict=True)
+
+    # Override stock to show quantity from the primary store warehouse only
+    primary_warehouse = resolve_primary_warehouse()
+    for item in items:
+        store_qty = frappe.db.get_value(
+            "Bin",
+            {"item_code": item["item_id"], "warehouse": primary_warehouse},
+            "actual_qty",
+        ) or 0
+        item["stock_qty"] = store_qty
+        # Remove UI-only fields the response should not expose
+        item.pop("actual_qty", None)
+        item.pop("max_quantity", None)
 
     status_map = {}
     if start_datetime and end_datetime:
@@ -593,6 +618,7 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
             "total_pages": total_pages,
         },
     }
+
 
 
 
