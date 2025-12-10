@@ -318,30 +318,30 @@ def create_quotation(customer=None, booking_details=None, quantity=0, stock_quan
     try:
         quotation.save(ignore_permissions=True)
         frappe.db.commit()
-        return {
-            "quotation_name": quotation.name,
-            "custom_rental_items": all_items,
-            "total": total_amount,
-            "tax": total_tax_amount
-        }
         # return {
         #     "quotation_name": quotation.name,
-        #     "custom_rental_items": [
-        #         {
-        #             "rental_item_id": i.rental_item_id,
-        #             "item_name": i.item_name,
-        #             "pricelist_name": i.pricelist_name,
-        #             "price": i.price,
-        #             "quantity": i.quantity,
-        #             "stock_quantity": i.stock_quantity,
-        #             "amount": i.amount,
-        #             "rental_item_id": i.rental_item_id
-        #         }
-        #         for i in quotation.custom_rental_items
-        #     ],
+        #     "custom_rental_items": all_items,
         #     "total": total_amount,
         #     "tax": total_tax_amount
         # }
+        return {
+            "quotation_name": quotation.name,
+            "custom_rental_items": [
+                {
+                    "rental_item_id": i.rental_item_id,
+                    "item_name": i.item_name,
+                    "pricelist_name": i.pricelist_name,
+                    "price": i.price,
+                    "quantity": i.quantity,
+                    "stock_quantity": i.stock_quantity,
+                    "amount": i.amount,
+                    "rental_item_id": i.rental_item_id
+                }
+                for i in quotation.custom_rental_items
+            ],
+            "total": total_amount,
+            "tax": total_tax_amount
+        }
     except Exception as e:
         return {"error": f"Failed to save Quotation: {str(e)}"}
 
