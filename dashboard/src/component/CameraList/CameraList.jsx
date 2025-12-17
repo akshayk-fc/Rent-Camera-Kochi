@@ -3,6 +3,7 @@ import { HiViewList } from "react-icons/hi";
 import { useState, useEffect } from "react";
 import { IoIosArrowDown } from "react-icons/io";
 import { LuShoppingCart } from "react-icons/lu";
+import { FaPlus, FaMinus } from "react-icons/fa";
 import CartModal from "../CartModal/CartModal.jsx";
 import { BsArrowDownUp, BsGrid3X3Gap } from "react-icons/bs";
 import CameraDetails from "../CameraDetails/CameraDetails.jsx";
@@ -21,6 +22,8 @@ import {
 import CancelBookingModal from "../ConfirmationModal/CancelBookingModal.jsx";
 
 const CameraList = ({
+  stockQuantities,
+  setStockQuantities,
   setMainCartItems,
   mainCartItems,
   onContinueToCheckout,
@@ -70,6 +73,32 @@ const CameraList = ({
   const [selectedItemName, setSelectedItemName] = useState("");
   const [hideAddToCartButton, setHideAddToCartButton] = useState(false);
   const [loadingQuantities, setLoadingQuantities] = useState(false);
+
+  useEffect(() => {
+    const initialStockQty = {};
+    cameras.forEach((camera) => {
+      if (camera.custom_is_bulk_item === 1) {
+        initialStockQty[camera.id] = camera.stock_qty || camera.stock_quantity;
+      }
+    });
+    setStockQuantities(initialStockQty);
+  }, [cameras]);
+
+  const handleStockQuantityChange = (cameraId, delta) => {
+    setStockQuantities((prev) => {
+      const currentStock = prev[cameraId];
+      const camera = cameras.find((c) => c.id === cameraId);
+      const maxStock = camera?.stock_quantity || 1;
+
+      const current = currentStock !== undefined ? currentStock : maxStock;
+      const newStock = Math.max(1, Math.min(maxStock, current + delta));
+
+      return {
+        ...prev,
+        [cameraId]: newStock,
+      };
+    });
+  };
 
   useEffect(() => {
     const fetchPriceLists = async () => {
@@ -235,24 +264,13 @@ const CameraList = ({
           quantity: quantity,
           amount: totalRate,
           item_name: camera.id,
+          custom_is_bulk_item: camera.custom_is_bulk_item,
+          stock_quantity: camera.stock_quantity,
         };
         const itemExists = mainCartItems.some(
           (item) =>
             item.id === newItem.id && item.price_list === newItem.price_list
         );
-
-        // const draftQuotationsResponse = await getCustomerDraftQuotations(
-        //   selectedCustomer
-        // );
-
-        // const existingQuotationItems =
-        // draftQuotationsResponse.message?.quotations?.flatMap((quotation) =>
-        //   quotation.custom_rental_items.map((item) => item.item_name)
-        // ) || [];
-
-        // const itemExistsInDraftQuotations = existingQuotationItems.includes(
-        //   newItem.item_name
-        // );
 
         if (itemExists || itemExistsInDraftQuotations) {
           addToast("This item already exist in your cart", "error");
@@ -433,7 +451,7 @@ const CameraList = ({
     } finally {
       setLoadingQuantities(false);
     }
-  };
+  };  
 
   const fetchReturnQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -570,16 +588,6 @@ const CameraList = ({
                 )}
               </div>
 
-              {/* 
-            {!showRentOptions ? (
-              <button
-                className="flex items-center justify-between text-black border border-gray-500 px-2 py-1 text-xs rounded-md h-[25px] w-full sm:w-[170px] gap-2"
-                onClick={toggleRentOptions}
-              >
-                Pay for rent
-                <IoIosArrowDown />
-              </button>
-            ) : ( */}
               <div className="flex flex-wrap items-center gap-1.5 rent-duration-buttons">
                 {priceLists
                   .filter((priceList) => {
@@ -590,7 +598,6 @@ const CameraList = ({
                       "hour"
                     );
 
-                    // Hide price lists where custom_valid_hour <= 24 when duration > 24hrs
                     const shouldHide =
                       diffHours >= 24 && priceList.custom_valid_hour < 24;
 
@@ -612,7 +619,6 @@ const CameraList = ({
                     </button>
                   ))}
               </div>
-              {/* )} */}
             </div>
 
             <div className="flex items-center justify-end w-full sm:w-auto gap-2 list-view-container mb-4">
@@ -646,10 +652,13 @@ const CameraList = ({
               <div className="flex flex-wrap w-full justify-center gap-2">
                 {cameras.length > 0 ? (
                   cameras.map((camera, index) => {
-                    const cameraData = quantities[camera.id] || {
-                      quantity: 0,
-                      // totalRate: camera.price,
-                    };
+                    const cameraData = quantities[camera.id] || { quantity: 0 };
+                    const stockQty =
+                      stockQuantities[camera.id] !== undefined
+                        ? stockQuantities[camera.id]
+                        : camera.custom_is_bulk_item === 1
+                        ? camera.stock_quantity
+                        : 1;
                     return (
                       <div
                         key={index}
@@ -671,6 +680,7 @@ const CameraList = ({
                             />
                           </div>
                         </div>
+
                         <div className="flex flex-col items-start px-3 mt-[-10px]">
                           <div
                             className="flex items-baseline gap-1.5 mt-[3px] text-[13px] font-[350] truncate max-w-full"
@@ -709,16 +719,59 @@ const CameraList = ({
                               <>&nbsp;</>
                             )}
                           </p>
-                          <p className="text-xs mb-1">
+                          <div className="flex items-center justify-between w-full mb-1">
                             {camera.stock_quantity ? (
-                              <>
+                              <p className="text-xs">
                                 Stock Quantity:{" "}
                                 <strong>{camera.stock_quantity}</strong>
-                              </>
+                              </p>
                             ) : (
-                              <>&nbsp;</>
+                              <p className="text-xs">&nbsp;</p>
                             )}
-                          </p>
+                            {camera.custom_is_bulk_item === 1 && (
+                              <span className="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full ml-2">
+                                BULK
+                              </span>
+                            )}
+                          </div>
+
+                          {camera.custom_is_bulk_item == 1 && (
+                            <div
+                              className="w-full mb-2 mt-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="flex items-center justify-between bg-gray-50 rounded-lg p-1 border border-gray-200">
+                                <span className="text-xs font-medium text-gray-700">
+                                  Select Qty:
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleStockQuantityChange(camera.id, -1);
+                                    }}
+                                    disabled={stockQty <= 1}
+                                    className="w-7 h-7 flex items-center justify-center rounded-md bg-white border border-gray-300 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                  >
+                                    <FaMinus className="w-4 h-4 text-gray-700" />
+                                  </button>
+                                  <span className="text-sm font-bold min-w-[30px] text-center">
+                                    {stockQty}
+                                  </span>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleStockQuantityChange(camera.id, 1);
+                                    }}
+                                    disabled={stockQty >= camera.stock_quantity}
+                                    className="w-7 h-7 flex items-center justify-center rounded-md bg-white border border-gray-300 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                  >
+                                    <FaPlus className="w-4 h-4 text-gray-700" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
 
                           <p className="text-xs mt-[1px] font-[370] mb-1">
                             {camera.price_list}{" "}
