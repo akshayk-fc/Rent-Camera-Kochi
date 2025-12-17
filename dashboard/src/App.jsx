@@ -73,7 +73,8 @@ function App() {
   const [sortOption, setSortOption] = useState(null);
   const [user, setUser] = useState(null);
   const [userImage, setUserImage] = useState(null);
-
+  const [stockQuantities, setStockQuantities] = useState({});
+  
   useEffect(() => {
     const checkLogin = async () => {
       try {
@@ -149,18 +150,26 @@ function App() {
       const cameraData = findMatchingQuantity(item.id, quantities);
       const { quantity, totalRate } = cameraData;
 
+      const stockQuantity =
+        item.custom_is_bulk_item === 1
+          ? stockQuantities[item.id] !== undefined
+            ? stockQuantities[item.id]
+            : item.stock_quantity || 1
+          : 1;
+
       return {
         rental_item_id: item.id,
         item_name: item.id,
         pricelist_name: item.price_list,
         price: item.price,
         quantity: quantity,
+        stock_quantity: stockQuantity,
         amount: totalRate,
         selected_subitems:
           item.bundleItems?.map((bundleItem) => ({
             item_code: bundleItem.bundle_item_code,
             quantity: quantity,
-            stock_quantity: bundleItem.stock_quantity || 0,
+            stock_quantity: bundleItem.stock_quantity || 1,
           })) || [],
       };
     });
@@ -196,12 +205,10 @@ function App() {
         settotalAmountCart((prevItems) => [
           ...prevItems,
           { total: quotationResponse.total },
-          // { tax: quotationResponse.tax },
         ]);
       }
     } catch (error) {
       if (error.response) {
-        // console.error("Backend Response Error:", error.response);
         addToast("Backend Response Error:", error.response, "error");
 
         const backendError = error.response.data;
@@ -213,7 +220,6 @@ function App() {
           }`
         );
       } else if (error.request) {
-        // console.error("Request Error:", error.request);
         addToast(
           "No response received from the server. Please check your network connection.",
           "error"
@@ -378,6 +384,7 @@ function App() {
         description: item.item_description || "No description available",
         warehouses: item.warehouse_name,
         stock_quantity: item.stock_qty,
+        custom_is_bulk_item: item.custom_is_bulk_item,
       }));
 
       setCameras(formattedData);
@@ -626,6 +633,8 @@ function App() {
             >
               {activeComponent === "cameraList" ? (
                 <CameraList
+                  stockQuantities={stockQuantities}
+                  setStockQuantities={setStockQuantities}
                   setMainCartItems={setMainCartItems}
                   mainCartItems={mainCartItems}
                   onContinueToCheckout={handleContinueToCheckout}
