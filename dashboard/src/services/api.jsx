@@ -374,7 +374,7 @@ export const createQuotation = async (
     return message;
   } catch (error) {
     throw new Error(
-      error.response?.data?.message || "Failed to create quotation"
+      error.response?.data?.message
     );
   }
 };

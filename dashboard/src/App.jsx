@@ -74,7 +74,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [userImage, setUserImage] = useState(null);
   const [stockQuantities, setStockQuantities] = useState({});
-  
+
   useEffect(() => {
     const checkLogin = async () => {
       try {
@@ -196,35 +196,58 @@ function App() {
       );
 
       if (quotationResponse) {
+        // Update quotation names
         setQuotationNames((prevQuotationNames) => [
           ...prevQuotationNames,
           quotationResponse.quotation_name,
         ]);
-        addToast("Item added to cart successfully", "success");
 
-        settotalAmountCart((prevItems) => [
-          ...prevItems,
-          { total: quotationResponse.total },
-        ]);
+        // Fetch the updated draft quotations to get the real data
+        const response = await getCustomerDraftQuotations(selectedCustomer);
+        if (response.message && response.message.quotations) {
+          const quotations = response.message.quotations;
+
+          const quotationNames = quotations.map((quotation) => quotation.name);
+          setQuotationNames(quotationNames);
+
+          const formattedData = quotations.flatMap((quotation) =>
+            quotation.custom_rental_items.map((item) => ({
+              ...item,
+              total: quotation.total,
+              transaction_date: quotation.transaction_date,
+            }))
+          );
+          setMainCartItems(formattedData);
+
+          if (formattedData.length > 0) {
+            setPickupDate(quotations[0].custom_rental_from_date);
+            setReturnDate(quotations[0].custom_rental_to_date);
+            setActual_ReturnDate(quotations[0].custom_actual_to_date);
+          }
+        }
+
+        addToast("Item added to cart successfully", "success");
       }
     } catch (error) {
-      if (error.response) {
-        addToast("Backend Response Error:", error.response, "error");
+      console.error("Error creating quotation:", error);
 
+      let errorMessage = "Failed to add item to cart";
+
+      if (error.response) {
         const backendError = error.response.data;
-        alert(
-          `Backend error: ${
-            typeof backendError === "object"
-              ? JSON.stringify(backendError, null, 2)
-              : backendError
-          }`
-        );
+        if (typeof backendError === "object" && backendError.message) {
+          errorMessage = backendError.message;
+        } else if (typeof backendError === "string") {
+          errorMessage = backendError;
+        }
       } else if (error.request) {
-        addToast(
-          "No response received from the server. Please check your network connection.",
-          "error"
-        );
+        errorMessage =
+          "No response received from the server. Please check your network connection.";
+      } else if (error.message) {
+        errorMessage = error.message;
       }
+
+      addToast(errorMessage, "error");
     }
   };
 
@@ -383,7 +406,7 @@ function App() {
         image: item.item_image || "",
         description: item.item_description || "No description available",
         warehouses: item.warehouse_name,
-        stock_quantity: item.stock_qty,
+        stock_quantity: item.stock_qty ?? 0,
         custom_is_bulk_item: item.custom_is_bulk_item,
       }));
 

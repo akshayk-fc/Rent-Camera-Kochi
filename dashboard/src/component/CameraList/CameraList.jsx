@@ -210,6 +210,14 @@ const CameraList = ({
       return;
     }
 
+    if (!camera.stock_quantity || camera.stock_quantity <= 0) {
+      addToast(
+        "Insufficient stock. This item is currently out of stock and cannot be added to the cart.",
+        "error"
+      );
+      return;
+    }
+
     if (new Date(actual_returnDate) < new Date(returnDate)) {
       addToast("Actual return date cannot be before return date.", "error");
     }
@@ -275,7 +283,6 @@ const CameraList = ({
         if (itemExists || itemExistsInDraftQuotations) {
           addToast("This item already exist in your cart", "error");
         } else {
-          setMainCartItems((prevArray) => [...prevArray, newItem]);
           createQuotationHandler([newItem]);
         }
       }
@@ -323,33 +330,10 @@ const CameraList = ({
 
     const filteredItems = validatedItems.filter(Boolean);
 
-    setMainCartItems((prevItems) => {
-      const updatedCart = [...prevItems];
-
-      filteredItems.forEach((item) => {
-        const existingItem = updatedCart.find(
-          (cartItem) =>
-            cartItem.id === item.id && cartItem.price_list === item.price_list
-        );
-
-        if (existingItem) {
-          existingItem.quantity += item.quantity;
-          existingItem.amount += item.amount;
-        } else {
-          updatedCart.push(item);
-        }
-      });
-
-      return updatedCart;
-    });
-
-    createQuotationHandler(filteredItems);
-    setHideAddToCartButton(true);
-
-    addToast(
-      "Quotations created and items added to the cart successfully!",
-      "success"
-    );
+    if (filteredItems.length > 0) {
+      createQuotationHandler(filteredItems);
+      setHideAddToCartButton(true);
+    }
   };
 
   const handleConfirm = async () => {
@@ -451,7 +435,7 @@ const CameraList = ({
     } finally {
       setLoadingQuantities(false);
     }
-  };  
+  };
 
   const fetchReturnQuantities = async () => {
     if (!pickupDate || !returnDate) return;
@@ -720,14 +704,19 @@ const CameraList = ({
                             )}
                           </p>
                           <div className="flex items-center justify-between w-full mb-1">
-                            {camera.stock_quantity ? (
-                              <p className="text-xs">
-                                Stock Quantity:{" "}
-                                <strong>{camera.stock_quantity}</strong>
-                              </p>
-                            ) : (
-                              <p className="text-xs">&nbsp;</p>
-                            )}
+                            <p className="text-xs">
+                              Stock Quantity:{" "}
+                              <strong
+                                className={
+                                  camera.stock_quantity <= 0
+                                    ? "text-red-600"
+                                    : ""
+                                }
+                              >
+                                {Math.max(camera.stock_quantity ?? 0, 0)}
+                              </strong>
+                            </p>
+
                             {camera.custom_is_bulk_item === 1 && (
                               <span className="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full ml-2">
                                 BULK
