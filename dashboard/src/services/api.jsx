@@ -294,7 +294,6 @@ export const getPriceListQty = async (
   pickup_date,
   return_date
 ) => {
-  // try {
   const queryParams = new URLSearchParams({
     item_code,
     price_list,
@@ -305,10 +304,10 @@ export const getPriceListQty = async (
   const response = await axios.get(
     `${VITE_PUBLIC_PRICE_LIST_QTY_URL}?${queryParams.toString()}`
   );
-  if (response.data) {
-    return response.data;
-  }
+
+  return response?.data?.message ?? null;
 };
+
 
 export const gettQtyReturn = async (
   item_code,

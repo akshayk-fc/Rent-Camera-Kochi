@@ -559,7 +559,7 @@ function App() {
       setPickupDate(null);
       setReturnDate(null);
       setActual_ReturnDate(null);
-      setQuantities(0);
+      setQuantities({});
     }
     setSelectedCategory("");
     setSelectedBrands("");
