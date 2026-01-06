@@ -417,15 +417,12 @@ const CameraList = ({
 
       const updatedQuantities = results.reduce((acc, result, index) => {
         const cameraId = cameras[index].id;
-        const quantity =
-          result && result["the quantity"] !== undefined
-            ? result["the quantity"]
-            : 0;
-        const totalRate =
-          result && result["the total rate "] !== undefined
-            ? result["the total rate "]
-            : 0;
-        acc[cameraId] = { quantity, totalRate };
+
+        acc[cameraId] = {
+          quantity: result?.quantity ?? 0,
+          totalRate: result?.total_rate ?? 0,
+        };
+
         return acc;
       }, {});
 
@@ -437,46 +434,46 @@ const CameraList = ({
     }
   };
 
-  const fetchReturnQuantities = async () => {
-    if (!pickupDate || !returnDate) return;
+  // const fetchReturnQuantities = async () => {
+  //   if (!pickupDate || !returnDate) return;
 
-    setLoadingQuantities(true);
-    try {
-      const formattedPickupDate = formatDate(pickupDate);
-      const formattedActaulReturnDate = formatDate(actual_returnDate);
+  //   setLoadingQuantities(true);
+  //   try {
+  //     const formattedPickupDate = formatDate(pickupDate);
+  //     const formattedActaulReturnDate = formatDate(actual_returnDate);
 
-      const quantityPromises = cameras.map((camera) =>
-        gettQtyReturn(
-          camera.id,
-          selectedPriceList,
-          formattedPickupDate,
-          formattedActaulReturnDate
-        )
-      );
+  //     const quantityPromises = cameras.map((camera) =>
+  //       gettQtyReturn(
+  //         camera.id,
+  //         selectedPriceList,
+  //         formattedPickupDate,
+  //         formattedActaulReturnDate
+  //       )
+  //     );
 
-      const results = await Promise.all(quantityPromises);
+  //     const results = await Promise.all(quantityPromises);
 
-      const updatedQuantities = results.reduce((acc, result, index) => {
-        const cameraId = cameras[index].id;
-        const quantity =
-          result && result["the quantity"] !== undefined
-            ? result["the quantity"]
-            : 0;
-        const totalRate =
-          result && result["the total rate "] !== undefined
-            ? result["the total rate "]
-            : 0;
-        acc[cameraId] = { quantity, totalRate };
-        return acc;
-      }, {});
+  //     const updatedQuantities = results.reduce((acc, result, index) => {
+  //       const cameraId = cameras[index].id;
+  //       const quantity =
+  //         result && result["the quantity"] !== undefined
+  //           ? result["the quantity"]
+  //           : 0;
+  //       const totalRate =
+  //         result && result["the total rate "] !== undefined
+  //           ? result["the total rate "]
+  //           : 0;
+  //       acc[cameraId] = { quantity, totalRate };
+  //       return acc;
+  //     }, {});
 
-      setQuantities(updatedQuantities);
-    } catch (error) {
-      console.error("Error fetching quantities for cameras:", error);
-    } finally {
-      setLoadingQuantities(false);
-    }
-  };
+  //     // setQuantities(updatedQuantities);
+  //   } catch (error) {
+  //     console.error("Error fetching quantities for cameras:", error);
+  //   } finally {
+  //     setLoadingQuantities(false);
+  //   }
+  // };
 
   const handleExtendButton = () => {
     if (mainCartItems.length > 0) {
@@ -492,11 +489,11 @@ const CameraList = ({
     }
   }, [pickupDate, returnDate, cameras, selectedPriceList]);
 
-  useEffect(() => {
-    if (pickupDate && actual_returnDate) {
-      fetchReturnQuantities();
-    }
-  }, [pickupDate, actual_returnDate, cameras, selectedPriceList]);
+  // useEffect(() => {
+  //   if (pickupDate && actual_returnDate) {
+  //     fetchReturnQuantities();
+  //   }
+  // }, [pickupDate, actual_returnDate, cameras, selectedPriceList]);
 
   if (error) return <h4>Error: {error}</h4>;
 
