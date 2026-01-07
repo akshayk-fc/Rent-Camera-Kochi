@@ -238,5 +238,21 @@
   "property_type": "Text",
   "row_name": null,
   "value": "997329"
+ },
+ {
+  "default_value": null,
+  "doc_type": "Item Group",
+  "docstatus": 0,
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocField",
+  "field_name": "gst_hsn_code",
+  "is_system_generated": 0,
+  "modified": "2026-01-07 16:36:04.121315",
+  "module": null,
+  "name": "Item Group-gst_hsn_code-default",
+  "property": "default",
+  "property_type": "Text",
+  "row_name": null,
+  "value": "997329"
  }
 ]

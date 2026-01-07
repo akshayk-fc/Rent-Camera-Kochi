@@ -383,7 +383,8 @@ fixtures = [{
             'Item-brand-mandatory_depends_on',
             'Item-gst_hsn_code-mandatory_depends_on',
             'Item Price-uom-default',
-            'Item-gst_hsn_code-default'
+            'Item-gst_hsn_code-default',
+            'Item Group-gst_hsn_code-default'
         ]]
     ]
 
