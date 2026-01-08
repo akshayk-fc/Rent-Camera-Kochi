@@ -378,7 +378,6 @@ fixtures = [{
             'Customer-main-field_order',
             'Booking Entry-main-links_order',
             'Customer-mobile_no-in_standard_filter',
-            'Item-brand-reqd',
             'Booking Entry-rental_items-mandatory_depends_on',
             'Item-brand-mandatory_depends_on',
             'Item-gst_hsn_code-mandatory_depends_on',
