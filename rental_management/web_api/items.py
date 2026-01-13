@@ -546,11 +546,32 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
     # Override stock to show quantity from the primary store warehouse only
     primary_warehouse = resolve_primary_warehouse()
     for item in items:
-        store_qty = frappe.db.get_value(
-            "Bin",
-            {"item_code": item["item_id"], "warehouse": primary_warehouse},
-            "actual_qty",
-        ) or 0
+        # Check if item is a bundle item
+        is_bundle = frappe.db.exists("Product Bundle", {"name": item["item_id"]})
+        
+        if is_bundle:
+            # Get first sub-item's quantity
+            first_sub_item = frappe.db.get_value(
+                "Product Bundle Item",
+                {"parent": item["item_id"], "idx": 1},
+                "item_code"
+            )
+            if first_sub_item:
+                store_qty = frappe.db.get_value(
+                    "Bin",
+                    {"item_code": first_sub_item, "warehouse": primary_warehouse},
+                    "actual_qty",
+                ) or 0
+            else:
+                store_qty = 0
+        else:
+            # Regular item
+            store_qty = frappe.db.get_value(
+                "Bin",
+                {"item_code": item["item_id"], "warehouse": primary_warehouse},
+                "actual_qty",
+            ) or 0
+        
         item["stock_qty"] = store_qty
         # Remove UI-only fields the response should not expose
         item.pop("actual_qty", None)
