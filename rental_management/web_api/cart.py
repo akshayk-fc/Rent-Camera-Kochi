@@ -7,14 +7,31 @@ from frappe.utils import getdate
 from frappe.utils import now_datetime, get_datetime
 from datetime import datetime
 
-def revert_stock(item_code, qty, warehouse="Stores - RAC"):
+def revert_stock(item_code, qty, stock_qty=1, warehouse="Stores - RAC"):
+    """
+    Revert stock based on stock_quantity multiplier
+    Only revert if Bin record exists (skip bundles)
+    """
+    actual_reversion = float(qty) * float(stock_qty)
+    
+    # Check if item has stock tracking (Bin record exists)
+    bin_exists = frappe.db.exists("Bin", {
+        "item_code": item_code, 
+        "warehouse": warehouse
+    })
+    
+    if not bin_exists:
+        # Item doesn't track stock (likely a bundle/service item)
+        frappe.logger().info(f"Skipping stock reversion for {item_code} - no Bin record")
+        return
+    
     current_stock = frappe.db.get_value(
         "Bin",
         {"item_code": item_code, "warehouse": warehouse},
         "actual_qty"
     ) or 0
 
-    new_qty = float(current_stock) + float(qty)
+    new_qty = float(current_stock) + actual_reversion
 
     frappe.db.set_value(
         "Bin",
@@ -22,6 +39,8 @@ def revert_stock(item_code, qty, warehouse="Stores - RAC"):
         "actual_qty",
         new_qty
     )
+    
+    frappe.logger().info(f"Reverted stock for {item_code}: {current_stock} + {actual_reversion} = {new_qty}")
 
 
 @frappe.whitelist(allow_guest=True)
@@ -141,17 +160,32 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
     # -----------------------
     # STOCK DEDUCTION LOGIC
     # -----------------------
-    def deduct_stock(item_code, qty):
+    def deduct_stock(item_code, qty, stock_qty=1):
+        """
+        Deduct stock based on stock_quantity multiplier
+        """
+        actual_deduction = float(qty) * float(stock_qty)
+        
+        # Check if item has stock tracking (Bin record exists)
+        bin_exists = frappe.db.exists("Bin", {
+            "item_code": item_code, 
+            "warehouse": "Stores - RAC"
+        })
+        
+        if not bin_exists:
+            # Item doesn't track stock (likely a bundle/service item)
+            return
+        
         current_stock = frappe.db.get_value(
             "Bin",
             {"item_code": item_code, "warehouse": "Stores - RAC"},
             "actual_qty"
         ) or 0
 
-        if float(current_stock) < float(qty):
-            frappe.throw(f"Insufficient stock for Item {item_code}. Available: {current_stock}")
+        if float(current_stock) < actual_deduction:
+            frappe.throw(f"Insufficient stock for Item {item_code}. Available: {current_stock}, Required: {actual_deduction}")
 
-        new_qty = float(current_stock) - float(qty)
+        new_qty = float(current_stock) - actual_deduction
 
         frappe.db.set_value(
             "Bin",
@@ -160,8 +194,11 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
             new_qty
         )
 
+    # Deduct stock for ALL items (both main and sub-items)
+    # Stock will only be deducted for items that have Bin records
     for it in quotation.custom_rental_items:
-        deduct_stock(it.rental_item_id, it.quantity)
+        stock_qty = it.get('stock_quantity', 1)
+        deduct_stock(it.rental_item_id, it.quantity, stock_qty)
 
     try:
         quotation.save(ignore_permissions=True)
