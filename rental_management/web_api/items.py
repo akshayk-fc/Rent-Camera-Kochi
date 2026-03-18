@@ -402,14 +402,23 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
             elif entry.status == "Reserved":
                 status_map.setdefault(item_id, "Reserved")
 
-        all_item_names = {x.name for x in frappe.get_all("Item", filters={"custom_show_in_rental_screen": 1}, fields=["name"])}
+        all_item_names = {x.name for x in frappe.get_all(
+            "Item",
+            filters={"custom_show_in_rental_screen": 1, "disabled": 0},
+            fields=["name"]
+        )}
         reserved_or_rented = set(status_map.keys())
         for available_item in all_item_names - reserved_or_rented:
             status_map[available_item] = "Available"
 
         return status_map
 
-    filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
+    filters = [
+        "i.custom_show_in_rental_screen = 1",
+        "i.disabled = 0",
+        "ip.price_list_rate IS NOT NULL",
+        "NOT EXISTS (SELECT 1 FROM `tabProduct Bundle Item` pbi JOIN `tabItem` child ON child.name = pbi.item_code WHERE pbi.parent = i.name AND child.disabled = 1)"
+    ]
 
     order_by_clause = "ip.price_list_name, i.item_name ASC" 
 
@@ -708,7 +717,12 @@ def get_product_bundle_list():
 
 @frappe.whitelist(allow_guest=True)
 def get_item_list_without_page(category_id=None, brand_id=None, price_list_id=None):
-    filters = ["i.custom_show_in_rental_screen = 1", "ip.price_list_rate IS NOT NULL"]
+    filters = [
+        "i.custom_show_in_rental_screen = 1",
+        "i.disabled = 0",
+        "ip.price_list_rate IS NOT NULL",
+        "NOT EXISTS (SELECT 1 FROM `tabProduct Bundle Item` pbi JOIN `tabItem` child ON child.name = pbi.item_code WHERE pbi.parent = i.name AND child.disabled = 1)"
+    ]
 
     child_groups = []
     if category_id:
