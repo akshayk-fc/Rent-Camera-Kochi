@@ -48,6 +48,7 @@ def search(name, price_list=None):
         OR i.brand LIKE %s 
         OR LOWER(i.custom_custom_barcode) = LOWER(%s))
         AND i.custom_show_in_rental_screen = 1
+        AND i.disabled = 0        
         """,
         (price_list, f"{name}%", f"{name}%", name), 
         as_dict=True

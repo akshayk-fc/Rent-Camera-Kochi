@@ -12,7 +12,7 @@ from datetime import datetime
 def get_item_availability(start_datetime, end_datetime):
     items = frappe.get_all(
         "Item",
-        filters={"custom_show_in_rental_screen": 1},
+        filters={"custom_show_in_rental_screen": 1, "disabled": 0},
         fields=["item_code", "item_name"],
         order_by="item_name ASC"
     )
