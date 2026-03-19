@@ -194,7 +194,7 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
 def get_filtered_warehouses():
     warehouses = frappe.get_all(
         "Warehouse",
-        filters={"custom_ecommerce_warehouse": 1},
+        filters={"custom_ecommerce_warehouse": 1, "disabled": 0},
         fields=["name"]
     )
 
