@@ -355,7 +355,9 @@ fixtures = [{
             'Customer-custom_email',
             'Sales Invoice-custom_rental_details',
             'Sales Invoice-custom_column_break_tx32a',
-            'Item-custom_is_bulk_item'
+            'Item-custom_is_bulk_item',
+            'Sales Invoice-custom_rental_security',
+            'Sales Invoice-custom_rental_security_documents'
 
             
             
