@@ -56,3 +56,77 @@ frappe.ui.form.on('Sales Invoice', {
         }
     }
 });
+
+//Rental security document verification in sales invoice
+frappe.ui.form.on("Rental Security Document Type", {
+  status: function (frm, cdt, cdn) {
+    let row = locals[cdt][cdn];
+
+    if (row.status === "Closed") {
+      frappe.call({
+        method:
+          "rental_management.web_api.si_rent_security.send_otp",
+        args: { booking_entry_id: frm.doc.custom_booking_entry },
+        callback: function (response) {
+          if (response.message.status === "success") {
+            frappe.show_alert(response.message.message);
+            show_otp_dialog(frm, response.message.phone);
+          } else {
+            frappe.show_alert(__("Failed to send OTP."));
+          }
+        },
+        error: function (err) {
+          frappe.msgprint({
+            title: __("Error"),
+            indicator: "red",
+            message: err.message,
+          });
+          frappe.model.set_value(row.doctype, row.name, "status", "Open");
+        },
+      });
+    }
+  },
+});
+
+function show_otp_dialog(frm, phone) {
+  let dialog = new frappe.ui.Dialog({
+    title: __("OTP Verification"),
+    fields: [
+      {
+        label: __("Phone"),
+        fieldname: "phone",
+        fieldtype: "Data",
+        read_only: 1,
+        default: phone,
+      },
+      { label: __("OTP"), fieldname: "otp", fieldtype: "Data", reqd: 1 },
+    ],
+    primary_action: function () {
+      let otp_value = dialog.get_value("otp");
+      if (!otp_value) {
+        frappe.show_alert(__("Please enter the OTP."));
+        return;
+      }
+      verify_otp(phone, otp_value, frm, dialog);
+    },
+    primary_action_label: __("Verify"),
+  });
+  dialog.show();
+}
+
+function verify_otp(phone, otp, frm, dialog) {
+  frappe.call({
+    method:
+      "rental_management.web_api.si_rent_security.verify_otp",
+    args: { phone: phone, otp: otp, booking_entry_id: frm.doc.custom_booking_entry },
+    callback: function (response) {
+      if (response.message.verified) {
+        frappe.show_alert(__("OTP Verified!"));
+        dialog.hide();
+        frappe.db.set_value("Booking Entry", frm.doc.custom_booking_entry, "security_document_status", "Document Returned");
+      } else {
+        frappe.show_alert(__("Invalid OTP. Try again."));
+      }
+    },
+  });
+}
