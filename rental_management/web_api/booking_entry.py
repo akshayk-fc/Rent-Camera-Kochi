@@ -268,6 +268,7 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
 def warehouse_filtering():
     warehouses = frappe.get_all(
         "Warehouse",
+        filters={"disabled": 0},
         fields=["name"]
     )
 
