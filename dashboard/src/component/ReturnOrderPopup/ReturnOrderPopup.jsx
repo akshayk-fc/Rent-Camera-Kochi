@@ -30,9 +30,10 @@ function ReturnOrderPopup({
   closeReturnModal,
   isBookingReturned,
   formatDate,
-  fetchData
+  fetchData,
+  initialTab = "return",
 }) {
-  const [activeTab, setActiveTab] = useState("return");
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [isExtendModalOpen, setExtendModalOpen] = useState(false);
   const [serviceItem, setServiceItem] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
@@ -167,6 +168,12 @@ function ReturnOrderPopup({
     const names = rentalItems.map(item => item.item_name);
     setItemNames(names);
   }, [rentalItems]);
+
+  useEffect(() => {
+    if (show) {
+      setActiveTab(initialTab);
+    }
+  }, [show, initialTab]);
 
 
   const handleReturnBooking = async () => {

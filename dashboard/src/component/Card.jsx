@@ -21,6 +21,7 @@ const Card = ({
   fetchData
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [initialTab, setInitialTab] = useState("return");
 
   const closeReturnModal = () => {
     setModalOpen(false);
@@ -83,20 +84,34 @@ const Card = ({
         </div>
       </div>
       <div>
-        <button
-          onClick={() => {
-            {
-              setModalOpen(true);
-            }
-          }}
-          className="w-full text-black rounded-b-lg mt-auto bg-[#F5C725]"
-        >
-          {bookingEntryStatus === "Returned"
-            ? "RETURNED"
-            : bookingEntryStatus === "Partially Returned"
-            ? "PARTIALLY RETURNED"
-            : "RETURN PROCESS"}
-        </button>
+        {isBookingReturned ? (
+          <button className="w-full text-black rounded-b-lg mt-auto bg-[#F5C725]">
+            RETURNED
+          </button>
+        ) : (
+          <div className="flex">
+            <button
+              onClick={() => {
+                setInitialTab("return");
+                setModalOpen(true);
+              }}
+              className="w-1/2 text-black rounded-bl-lg mt-auto bg-[#F5C725] border-r border-yellow-600"
+            >
+              {bookingEntryStatus === "Partially Returned"
+                ? "PARTIALLY RETURNED"
+                : "RETURN PROCESS"}
+            </button>
+            <button
+              onClick={() => {
+                setInitialTab("extend");
+                setModalOpen(true);
+              }}
+              className="w-1/2 text-black rounded-br-lg mt-auto bg-gray-200 hover:bg-[#F5C725]"
+            >
+              EXTEND BOOKING
+            </button>
+          </div>
+        )}
 
         <ReturnOrderPopup
           show={modalOpen}
@@ -112,6 +127,7 @@ const Card = ({
           isBookingReturned={isBookingReturned}
           formatDate={formatDate}
           fetchData={fetchData}
+          initialTab={initialTab}
         />
       </div>
     </div>

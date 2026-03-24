@@ -1,6 +1,4 @@
-const CURRENT_PORT = window.location.port || 80;
-// const VITE_BACKEND_URL = `http://${window.location.hostname}:${CURRENT_PORT}`
-const VITE_BACKEND_URL = `https://erp.rentcamerakochi.com`
+const VITE_BACKEND_URL = window.location.origin;
 
 export const VITE_AUTHENTICATION = `${VITE_BACKEND_URL}`;
 export const VITE_PUBLIC_ITEM_URL = `${VITE_BACKEND_URL}/api/method/rental_management.web_api.items`;
