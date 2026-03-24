@@ -27,11 +27,8 @@ def extend_bookings(booking_id,new_to_date):
             AND be.name != %(current_booking_id)s
             AND be.status IN ('Reserved', 'Rented')
             AND (
-            (be.rental_from_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
-            (be.actual_to_date BETWEEN %(new_from_date)s AND %(new_to_date)s) OR
-            (be.rental_from_date <= %(new_from_date)s AND be.actual_to_date >= %(new_to_date)s)
-        
-
+                be.rental_from_date < %(new_to_date)s
+                AND be.actual_to_date > %(new_from_date)s
             )
     """, {
         "current_booking_id": booking_id,

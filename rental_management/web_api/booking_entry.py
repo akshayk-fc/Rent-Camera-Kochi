@@ -219,8 +219,8 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
                 "Booking Entry",  
                 filters={
                     "status": "Reserved",
-                    "rental_from_date": ["<=", actual_to_date],  
-                    "actual_to_date": [">=", rental_from_date]  
+                    "rental_from_date": ["<", actual_to_date],  
+                    "actual_to_date": [">", rental_from_date]  
                 },
                 fields=["name", "customer", "rental_from_date", "actual_to_date", "custom_mobile_number"],  
                 as_list=False

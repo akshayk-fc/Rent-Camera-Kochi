@@ -33,9 +33,8 @@ def get_item_availability(start_datetime, end_datetime):
         WHERE
             rbe.status IN ('Reserved', 'Rented')
             AND (
-                (rbe.rental_from_date BETWEEN %(start_datetime)s AND %(end_datetime)s) OR
-                (rbe.actual_to_date BETWEEN %(start_datetime)s AND %(end_datetime)s) OR
-                (rbe.rental_from_date <= %(start_datetime)s AND rbe.actual_to_date >= %(end_datetime)s)
+                rbe.rental_from_date < %(end_datetime)s
+                AND rbe.actual_to_date > %(start_datetime)s
             )
         """,
         {
