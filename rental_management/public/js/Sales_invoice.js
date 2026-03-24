@@ -85,6 +85,17 @@ frappe.ui.form.on("Rental Security Document Type", {
         },
       });
     }
+    if (row.status === "Open") {
+      frappe.call({
+        method: "rental_management.web_api.si_rent_security.update_booking_security_status",
+        args: {
+          sales_invoice: frm.doc.name,
+        },
+        callback: function (r) {
+          console.log("API Response:", r);
+        },
+      });
+    }
   },
 });
 

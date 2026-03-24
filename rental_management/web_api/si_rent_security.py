@@ -57,3 +57,61 @@ def verify_otp(phone, otp, booking_entry_id):
         return {"verified": True}
     
     return {"verified": False}
+
+
+@frappe.whitelist()
+def update_booking_security_status(sales_invoice):
+
+    frappe.log_error(f"SI: {sales_invoice}", "DEBUG API")
+
+    doc = frappe.get_doc("Sales Invoice", sales_invoice)
+
+    if not doc.custom_booking_entry:
+        frappe.log_error("No Booking Linked", "DEBUG")
+        return {"status": "failed"}
+
+    for row in doc.custom_rental_security_documents:
+
+        frappe.log_error(f"Row Status: {row.status}", "DEBUG ROW")
+
+        if row.status and "open" in row.status.lower():
+
+            frappe.db.set_value(
+                "Booking Entry",
+                doc.custom_booking_entry,
+                "security_document_status",
+                "Document Pending To Return"
+            )
+
+            frappe.db.commit()
+
+            frappe.log_error("UPDATED", "DEBUG SUCCESS")
+
+            return {"status": "success"}
+
+    return {"status": "no_change"}
+
+# #############Get Security Document Status###################
+
+@frappe.whitelist()
+def get_security_document_status(customer=None, booking_entry=None):
+
+    if not customer or not booking_entry:
+        return {
+            "status": "failed",
+            "message": "Customer and Booking Entry are required"
+        }
+
+    booking = frappe.get_doc("Booking Entry", booking_entry)
+
+    # Optional: validate customer matches
+    if booking.customer != customer:
+        return {
+            "status": "failed",
+            "message": "Customer mismatch"
+        }
+
+    return {
+        "status": "success",
+        "security_document_status": booking.security_document_status
+    }
