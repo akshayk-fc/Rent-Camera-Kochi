@@ -16,7 +16,7 @@ def get_item_availability(start_datetime, end_datetime):
         fields=["item_code", "item_name"],
         order_by="item_name ASC"
     )
-    item_availability = {item["item_name"] for item in items}
+    item_availability = {item["item_code"] for item in items}
 
     rental_entries = frappe.db.sql(
         """

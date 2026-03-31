@@ -212,42 +212,62 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
                 "message": "Invalid input format for item_names. It should be a list."
             }
 
-        result = []
+        if len(item_names) == 0:
+            return {
+                "status": "success",
+                "data": []
+            }
 
-        for item_name in item_names:
-            booking_entries = frappe.get_all(
-                "Booking Entry",  
-                filters={
-                    "status": "Reserved",
-                    "rental_from_date": ["<", actual_to_date],  
-                    "actual_to_date": [">", rental_from_date]  
-                },
-                fields=["name", "customer", "rental_from_date", "actual_to_date", "custom_mobile_number"],  
-                as_list=False
+        item_names_tuple = tuple(item_names)
+
+        booking_entries = frappe.db.sql(
+            """
+            SELECT DISTINCT
+                be.name AS name,
+                be.customer AS customer,
+                be.rental_from_date AS rental_from_date,
+                be.actual_to_date AS actual_to_date,
+                be.custom_mobile_number AS custom_mobile_number
+            FROM `tabBooking Entry` AS be
+            JOIN `tabBooking details Table` AS bdt
+                ON bdt.parent = be.name
+            WHERE be.status = %(status)s
+                AND bdt.item_name IN %(item_names)s
+                AND be.rental_from_date < %(actual_to_date)s
+                AND be.actual_to_date > %(rental_from_date)s
+            """,
+            {
+                "status": "Reserved",
+                "item_names": item_names_tuple,
+                "actual_to_date": actual_to_date,
+                "rental_from_date": rental_from_date,
+            },
+            as_dict=True,
+        )
+
+        result = []
+        for entry in booking_entries:
+            booking_entry_name = entry.get("name")
+            customer = entry.get("customer")
+            booking_rental_from_date = entry.get("rental_from_date")
+            booking_actual_to_date = entry.get("actual_to_date")
+            custom_mobile_number = entry.get("custom_mobile_number")
+
+            rental_items = frappe.get_all(
+                "Booking details Table",  # Child table name
+                filters={"parent": booking_entry_name, "item_name": ["in", item_names_tuple]},
+                fields=["item_name"]
             )
 
-            for entry in booking_entries:
-                booking_entry_name = entry.get("name")
-                customer = entry.get("customer")
-                rental_from_date = entry.get("rental_from_date")
-                rental_to_date = entry.get("actual_to_date")
-                custom_mobile_number = entry.get("custom_mobile_number")
-                
-                rental_items = frappe.get_all(
-                    "Booking details Table",  # Child table name
-                    filters={"parent": booking_entry_name},
-                    fields=["item_name"]
-                )
-
-                if any(item.get("item_name") == item_name for item in rental_items):
-                    result.append({
-                        "booking_entry": booking_entry_name,
-                        "customer": customer,
-                        "rental_from_date": rental_from_date,
-                        "actual_to_date": rental_to_date,
-                        "custom_mobile_number": custom_mobile_number,
-                        "rental_items": [{"item_name": item_name}]
-                    })
+            if rental_items:
+                result.append({
+                    "booking_entry": booking_entry_name,
+                    "customer": customer,
+                    "rental_from_date": booking_rental_from_date,
+                    "actual_to_date": booking_actual_to_date,
+                    "custom_mobile_number": custom_mobile_number,
+                    "rental_items": rental_items,
+                })
 
         return {
             "status": "success",

@@ -399,7 +399,7 @@ function App() {
         name: item.item_name || item.name,
         status:
           pickupDate && actual_returnDate
-            ? availabilityMap[item.item_name] || "Available"
+            ? availabilityMap[item.item_id || item.name] || "Available"
             : "Available",
         price: item.price || 0,
         price_list: item.price_list_name || "N/A",

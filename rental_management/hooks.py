@@ -176,7 +176,8 @@ doc_events = {
         "on_submit":"rental_management.web_api.Updatestatus.update_booking_entry_status",
         "before_submit":"rental_management.web_api.Updatestatus.create_stock_entry_on_sales_invoice_submit",
         "validate":"rental_management.web_api.validate.sales_invoice_validate",
-        "before_save": "rental_management.rental_management.custom_sales_invoice.fetch_booking_details"
+        "before_save": "rental_management.rental_management.custom_sales_invoice.fetch_booking_details",
+        "autoname": "rental_management.web_api.naming.sales_invoice_naming",
         },
     "Warehouse": {
         "validate": "rental_management.web_api.validate.warehouse_validate"
