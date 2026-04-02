@@ -30,7 +30,7 @@ const Card = ({
   const isBookingReturned = bookingEntryStatus === "Returned" || bookingEntryStatus === "Document pending to return";
 
   return (
-    <div className="border border-gray-500 w-full h-64 max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-[#F5C725]">
+    <div className="border border-gray-500 w-full h-64 bg-white rounded-lg shadow-lg flex flex-col hover:border-[#F5C725]">
       {/* Header Section */}
       <div className="flex justify-between items-center p-2">
         <p className="text-gray-600 font-semibold text-base">{id}</p>

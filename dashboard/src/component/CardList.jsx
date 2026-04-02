@@ -28,7 +28,6 @@ const CardList = ({
   const [sortOrder, setSortOrder] = useState("newest");
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
-  // Memoize sort function
   const sortBookingData = useCallback((data, order) => {
     return [...data].sort((a, b) => {
       const dateA = a.date.getTime();
@@ -42,13 +41,11 @@ const CardList = ({
       try {
         setIsLoading(true);
         
-        // Parallel API calls
         const [BookingData, bookingStatusData] = await Promise.all([
           getBeWithFinancialDetails(),
           getBookingEntryStatus()
         ]);
 
-        // Create status map
         const bookingStatusMap = new Map(
           bookingStatusData.booking_entries.map((entry) => [
             entry.name,
@@ -56,8 +53,6 @@ const CardList = ({
           ])
         );
 
-        // Format booking data - NO MORE N+1 API CALLS!
-        // The returned_item field is now included in rental_items from backend
         const formattedBookingData = (BookingData || [])
           .map((booking_detail) => {
             const rentalItems = booking_detail.rental_items.map((item) => ({
@@ -90,9 +85,7 @@ const CardList = ({
               booking.bookingEntryStatus !== "Cancelled"
           );
 
-        // Apply initial sorting
         const sortedData = sortBookingData(formattedBookingData, sortOrder);
-
         setFinancialData(sortedData);
         setAllBookingData(sortedData);
       } catch (error) {
@@ -106,9 +99,8 @@ const CardList = ({
     };
 
     fetchBookingData();
-  }, []); // Remove sortOrder from dependencies
+  }, []);
 
-  // Separate effect for sorting
   useEffect(() => {
     if (allBookingData.length > 0) {
       const sortedData = sortBookingData(allBookingData, sortOrder);
@@ -116,7 +108,6 @@ const CardList = ({
     }
   }, [sortOrder, allBookingData, sortBookingData]);
 
-  // Memoize filtered and paginated data
   const { filteredData, paginatedData, totalPages } = useMemo(() => {
     const filtered = financialData.filter(
       (data) =>
@@ -199,8 +190,9 @@ const CardList = ({
           </div>
         )}
       </div>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
+
+      {/* ✅ Change 1: lg:grid-cols-4 → lg:grid-cols-3 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 scroll-smooth">
         {isLoading ? (
           <div className="col-span-full flex flex-col justify-center items-center py-10">
             <div className="w-12 h-12 border-4 border-gray-300 border-t-[#F5C725] rounded-full animate-spin"></div>
@@ -209,35 +201,35 @@ const CardList = ({
             </p>
           </div>
         ) : paginatedData.length > 0 ? (
+          // ✅ Change 2: wrapper div നീക്കി, key നേരിട്ട് Card-ൽ
           paginatedData.map((data) => (
-            <div key={data.id} className="flex-none">
-              <Card
-                id={data.id}
-                status={data.status}
-                customer={data.customer_data}
-                date={dayjs(data.date).format("DD/MM/YYYY hh:mm A")}
-                totalPrice={data.totalPrice}
-                advanceAmount={data.advanceAmount}
-                balanceAmount={data.balanceAmount}
-                itemName={data.itemName}
-                rentalItems={data.rentalItems}
-                bookingEntryStatus={data.bookingEntryStatus}
-                addToast={addToast}
-                toDate={toDate}
-                formatDate={formatDate}
-                fetchData={fetchData}
-                setToDate={setToDate}
-                onRedirectToCameraList={() =>
-                  onRedirectToCameraList(
-                    data.id,
-                    data.rentalItems,
-                    data.customer_data,
-                    dayjs(data.date).format("DD/MM/YYYY hh:mm A"),
-                    toDate
-                  )
-                }
-              />
-            </div>
+            <Card
+              key={data.id}
+              id={data.id}
+              status={data.status}
+              customer={data.customer_data}
+              date={dayjs(data.date).format("DD/MM/YYYY hh:mm A")}
+              totalPrice={data.totalPrice}
+              advanceAmount={data.advanceAmount}
+              balanceAmount={data.balanceAmount}
+              itemName={data.itemName}
+              rentalItems={data.rentalItems}
+              bookingEntryStatus={data.bookingEntryStatus}
+              addToast={addToast}
+              toDate={toDate}
+              formatDate={formatDate}
+              fetchData={fetchData}
+              setToDate={setToDate}
+              onRedirectToCameraList={() =>
+                onRedirectToCameraList(
+                  data.id,
+                  data.rentalItems,
+                  data.customer_data,
+                  dayjs(data.date).format("DD/MM/YYYY hh:mm A"),
+                  toDate
+                )
+              }
+            />
           ))
         ) : (
           <div className="col-span-full text-center text-gray-500">
