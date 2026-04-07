@@ -233,8 +233,8 @@ def get_reserved_booking_entries_by_items(item_names, rental_from_date, actual_t
                 ON bdt.parent = be.name
             WHERE be.status = %(status)s
                 AND bdt.item_name IN %(item_names)s
-                AND be.rental_from_date < %(actual_to_date)s
-                AND be.actual_to_date > %(rental_from_date)s
+                AND be.rental_from_date <= %(actual_to_date)s
+                AND be.actual_to_date >= %(rental_from_date)s
             """,
             {
                 "status": "Reserved",

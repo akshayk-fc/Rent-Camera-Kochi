@@ -88,6 +88,10 @@ const Card = ({
           <button className="w-full text-black rounded-b-lg mt-auto bg-[#F5C725]">
             RETURNED
           </button>
+        ) : status === "Upcoming" ? (
+          <button className="w-full text-black rounded-b-lg mt-auto bg-gray-200 cursor-not-allowed">
+            UPCOMING
+          </button>
         ) : (
           <div className="flex">
             <button

@@ -385,9 +385,8 @@ def get_item_list(item_name=None ,category_id=None, brand_id=None, price_list_id
             JOIN `tabBooking details Table` rbed ON rbe.name = rbed.parent
             WHERE rbe.status IN ('Reserved', 'Rented')
             AND (
-                (rbe.rental_from_date BETWEEN %(start)s AND %(end)s)
-                OR (rbe.actual_to_date BETWEEN %(start)s AND %(end)s)
-                OR (rbe.rental_from_date <= %(start)s AND rbe.actual_to_date >= %(end)s)
+                rbe.rental_from_date <= %(end)s
+                AND rbe.actual_to_date >= %(start)s
             )
         """, {
             "start": start_datetime,
