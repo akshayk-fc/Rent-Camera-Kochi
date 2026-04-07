@@ -41,7 +41,8 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
             si.posting_date AS invoice_date,
             si.grand_total AS invoice_amount,
             si.outstanding_amount AS invoice_outstanding,
-            si.status AS invoice_status
+            si.status AS invoice_status,
+            be.security_document_status AS security_document_status
         FROM
             `tabBooking Entry` be
         LEFT JOIN
@@ -169,7 +170,8 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
                 'total_agreement_amount': 0.0,
                 'amount_received': 0.0,
                 'pending_amount': 0.0,
-                'payment_status': 'Pending'
+                'payment_status': 'Pending',
+                'security_document_status': row.get('security_document_status')
             }
 
         if row['sales_invoice']:

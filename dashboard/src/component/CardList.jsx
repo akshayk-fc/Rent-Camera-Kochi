@@ -79,6 +79,7 @@ const CardList = ({
               balanceAmount: booking_detail.pending_amount,
               itemName: booking_detail.rental_items[0]?.item_name,
               rentalItems,
+              sales_invoices: booking_detail.sales_invoices || [],
               bookingEntryStatus:
                 bookingStatusMap.get(booking_detail.booking_entry) || "Unknown",
             };
@@ -119,7 +120,6 @@ const CardList = ({
   const { filteredData, paginatedData, totalPages } = useMemo(() => {
     const filtered = financialData.filter(
       (data) =>
-        data.status !== "Upcoming" &&
         data.status !== "No Rental From Date" &&
         data.status !== "No Actual To Date"
     );

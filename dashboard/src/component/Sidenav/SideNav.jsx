@@ -326,7 +326,8 @@ const SideNav = ({
       filterDateStatus,
       extendpickupDate,
       extendreturnDate,
-      filterWarehouse
+      filterWarehouse,
+      selectedSalesInvoiceStatus
     );
   };
 
@@ -338,7 +339,8 @@ const SideNav = ({
       filterDateStatus,
       extendpickupDate,
       extendreturnDate,
-      filterWarehouse
+      filterWarehouse,
+      selectedSalesInvoiceStatus
     );
   };
 
@@ -358,21 +360,9 @@ const SideNav = ({
       filterDateStatus,
       extendpickupDate,
       extendreturnDate,
-      warehouseName
+      warehouseName,
+      selectedSalesInvoiceStatus
     );
-
-    if (warehouseName) {
-      setCurrentPageBooking(1);
-      const filteredData = allBookingData.filter((entry) =>
-        entry.rentalItems.some(
-          (item) => item.warehouse && item.warehouse === warehouseName
-        )
-      );
-
-      setFinancialData(filteredData);
-    } else {
-      setFinancialData(allBookingData);
-    }
   };
 
   const filteredAllWarehouses = allWarehouse.filter((warehouse) =>
@@ -390,6 +380,55 @@ const SideNav = ({
       filterDateStatus,
       extendpickupDate,
       extendreturnDate,
+      "",
+      selectedSalesInvoiceStatus
+    );
+  };
+
+  // Sales Invoice Status Filter
+  const [isSalesInvoiceStatusDropdownOpen, setSalesInvoiceStatusDropdownOpen] =
+    useState(false);
+  const [salesInvoiceStatusSearchTerm, setSalesInvoiceStatusSearchTerm] =
+    useState("");
+  const [selectedSalesInvoiceStatus, setSelectedSalesInvoiceStatus] =
+    useState("");
+
+  const salesInvoiceStatusOptions = [
+    "Paid",
+    "Partly Paid",
+    "Unpaid",
+    "Overdue",
+  ];
+
+  const filteredSalesInvoiceStatuses = useMemo(() => {
+    return salesInvoiceStatusOptions.filter((status) =>
+      status.toLowerCase().includes(salesInvoiceStatusSearchTerm.toLowerCase())
+    );
+  }, [salesInvoiceStatusSearchTerm]);
+
+  const handleFilterSalesInvoiceStatus = (status) => {
+    setSelectedSalesInvoiceStatus(status);
+    setSalesInvoiceStatusDropdownOpen(false);
+    applyFilters(
+      filterCustomer,
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate,
+      filterWarehouse,
+      status
+    );
+  };
+
+  const clearSalesInvoiceStatus = (e) => {
+    e.stopPropagation();
+    setSelectedSalesInvoiceStatus("");
+    setSalesInvoiceStatusSearchTerm("");
+    applyFilters(
+      filterCustomer,
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate,
+      filterWarehouse,
       ""
     );
   };
@@ -416,7 +455,8 @@ const SideNav = ({
       dateStatus,
       extendpickupDate,
       extendreturnDate,
-      filterWarehouse
+      filterWarehouse,
+      selectedSalesInvoiceStatus
     );
   };
 
@@ -429,7 +469,8 @@ const SideNav = ({
       "",
       extendpickupDate,
       extendreturnDate,
-      filterWarehouse
+      filterWarehouse,
+      selectedSalesInvoiceStatus
     );
   };
 
@@ -451,7 +492,8 @@ const SideNav = ({
         filterDateStatus,
         date,
         extendreturnDate,
-        filterWarehouse
+        filterWarehouse,
+        selectedSalesInvoiceStatus
       );
     }
   };
@@ -468,7 +510,8 @@ const SideNav = ({
       filterDateStatus,
       extendpickupDate,
       date,
-      filterWarehouse
+      filterWarehouse,
+      selectedSalesInvoiceStatus
     );
   };
 
@@ -480,7 +523,8 @@ const SideNav = ({
     dateStatus,
     fromDate,
     toDate,
-    warehouseName
+    warehouseName,
+    invoiceStatus
   ) => {
     let filtered = [...allBookingData];
 
@@ -507,6 +551,18 @@ const SideNav = ({
           (item) => item.warehouse && item.warehouse === warehouseName
         )
       );
+    }
+
+    if (invoiceStatus) {
+      filtered = filtered.filter((entry) => {
+        const invoices = entry.sales_invoices || [];
+        if (!invoices.length) {
+          return false;
+        }
+
+        const latestInvoice = invoices[invoices.length - 1];
+        return latestInvoice.invoice_status === invoiceStatus;
+      });
     }
 
     setCurrentPageBooking(1);
@@ -1159,6 +1215,67 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
+
+
+
+                <div className="relative mt-1">
+                  <div
+                    className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
+                      isLoading
+                        ? "opacity-50 cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                    onClick={() =>
+                      !isLoading &&
+                      setSalesInvoiceStatusDropdownOpen(
+                        !isSalesInvoiceStatusDropdownOpen
+                      )
+                    }
+                  >
+                    {selectedSalesInvoiceStatus || "Filter by Invoice Status"}
+                    {selectedSalesInvoiceStatus ? (
+                      <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearSalesInvoiceStatus}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                    ) : (
+                      <PiCaretUpDownLight fill="text-white" />
+                    )}
+                  </div>
+                  {isSalesInvoiceStatusDropdownOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search invoice status..."
+                        value={salesInvoiceStatusSearchTerm}
+                        onChange={(e) =>
+                          setSalesInvoiceStatusSearchTerm(e.target.value)
+                        }
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredSalesInvoiceStatuses.map((status, index) => (
+                          <li
+                            key={index}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() => handleFilterSalesInvoiceStatus(status)}
+                          >
+                            {status}
+                          </li>
+                        ))}
+                        {filteredSalesInvoiceStatuses.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No invoice status found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                
+                
               </div>
               <button
                 onClick={onClearFilter}
