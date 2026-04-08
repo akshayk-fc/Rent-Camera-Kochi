@@ -40,10 +40,10 @@ const CardList = ({
     const fetchBookingData = async () => {
       try {
         setIsLoading(true);
-        
+
         const [BookingData, bookingStatusData] = await Promise.all([
           getBeWithFinancialDetails(),
-          getBookingEntryStatus()
+          getBookingEntryStatus(),
         ]);
 
         const bookingStatusMap = new Map(
@@ -57,7 +57,7 @@ const CardList = ({
           .map((booking_detail) => {
             const rentalItems = booking_detail.rental_items.map((item) => ({
               ...item,
-              isReturned: item.returned_item === 1
+              isReturned: item.returned_item === 1,
             }));
 
             return {
@@ -75,6 +75,8 @@ const CardList = ({
               itemName: booking_detail.rental_items[0]?.item_name,
               rentalItems,
               sales_invoices: booking_detail.sales_invoices || [],
+              // ✅ security_document_status map ചെയ്യുന്നു
+              securityDocumentStatus: booking_detail.security_document_status || "",
               bookingEntryStatus:
                 bookingStatusMap.get(booking_detail.booking_entry) || "Unknown",
             };
@@ -114,7 +116,7 @@ const CardList = ({
         data.status !== "No Rental From Date" &&
         data.status !== "No Actual To Date"
     );
-    
+
     const pages = Math.ceil(filtered.length / itemsPerPage);
     const paginated = filtered.slice(
       (currentPage - 1) * itemsPerPage,
@@ -124,18 +126,21 @@ const CardList = ({
     return {
       filteredData: filtered,
       paginatedData: paginated,
-      totalPages: pages
+      totalPages: pages,
     };
   }, [financialData, currentPage, itemsPerPage]);
 
-  const handlePageChange = useCallback((newPage) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  }, [totalPages, setCurrentPage]);
+  const handlePageChange = useCallback(
+    (newPage) => {
+      if (newPage >= 1 && newPage <= totalPages) {
+        setCurrentPage(newPage);
+      }
+    },
+    [totalPages, setCurrentPage]
+  );
 
   const toggleSortDropdown = useCallback(() => {
-    setIsSortDropdownOpen(prev => !prev);
+    setIsSortDropdownOpen((prev) => !prev);
   }, []);
 
   const handleSortChange = useCallback((order) => {
@@ -191,7 +196,6 @@ const CardList = ({
         )}
       </div>
 
-      {/* ✅ Change 1: lg:grid-cols-4 → lg:grid-cols-3 */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 scroll-smooth">
         {isLoading ? (
           <div className="col-span-full flex flex-col justify-center items-center py-10">
@@ -201,7 +205,6 @@ const CardList = ({
             </p>
           </div>
         ) : paginatedData.length > 0 ? (
-          // ✅ Change 2: wrapper div നീക്കി, key നേരിട്ട് Card-ൽ
           paginatedData.map((data) => (
             <Card
               key={data.id}
@@ -215,6 +218,8 @@ const CardList = ({
               itemName={data.itemName}
               rentalItems={data.rentalItems}
               bookingEntryStatus={data.bookingEntryStatus}
+              // ✅ securityDocumentStatus pass ചെയ്യുന്നു
+              securityDocumentStatus={data.securityDocumentStatus}
               addToast={addToast}
               toDate={toDate}
               formatDate={formatDate}
@@ -237,7 +242,7 @@ const CardList = ({
           </div>
         )}
       </div>
-      
+
       {!isLoading && totalPages > 1 && (
         <Pagination
           currentPage={currentPage}
