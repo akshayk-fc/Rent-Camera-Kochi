@@ -686,6 +686,8 @@ const CameraList = ({
                                 ? "text-[#E56218]"
                                 : camera.status.toLowerCase() === "rented"
                                 ? "text-[#FF0F00]"
+                                : camera.status.toLowerCase() === "unavailable"
+                                ? "text-[#FF0F00]"
                                 : "text-gray-500"
                             }`}
                           >

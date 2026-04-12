@@ -32,6 +32,8 @@ const Rentlistview = ({
             ? "text-red-500"
             : status === "Reserved"
             ? "text-orange-500"
+            : status === "Unavailable"
+            ? "text-red-500"
             : "text-gray-500"
         }`} 
       >
