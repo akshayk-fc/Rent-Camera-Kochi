@@ -393,22 +393,28 @@ function App() {
         }, {});
       }
 
-      const formattedData = filteredItems.map((item) => ({
-        id: item.item_id || item.name,
-        brand: item.brand_name || item.brand,
-        name: item.item_name || item.name,
-        status:
-          pickupDate && actual_returnDate
-            ? availabilityMap[item.item_id || item.name] || "Available"
-            : "Available",
-        price: item.price || 0,
-        price_list: item.price_list_name || "N/A",
-        image: item.item_image || "",
-        description: item.item_description || "No description available",
-        warehouses: item.warehouse_name,
-        stock_quantity: item.stock_qty ?? 0,
-        custom_is_bulk_item: item.custom_is_bulk_item,
-      }));
+      const formattedData = filteredItems.map((item) => {
+        const itemId = item.item_id || item.name;
+        const itemStock = item.stock_qty ?? 0;
+        const defaultStatus = itemStock > 0 ? "Available" : "Unavailable";
+
+        return {
+          id: itemId,
+          brand: item.brand_name || item.brand,
+          name: item.item_name || item.name,
+          status:
+            pickupDate && actual_returnDate
+              ? availabilityMap[itemId] || defaultStatus
+              : defaultStatus,
+          price: item.price || 0,
+          price_list: item.price_list_name || "N/A",
+          image: item.item_image || "",
+          description: item.item_description || "No description available",
+          warehouses: item.warehouse_name,
+          stock_quantity: itemStock,
+          custom_is_bulk_item: item.custom_is_bulk_item,
+        };
+      });
 
       setCameras(formattedData);
 

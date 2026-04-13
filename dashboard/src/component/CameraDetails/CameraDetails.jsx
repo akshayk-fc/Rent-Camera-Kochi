@@ -98,6 +98,8 @@ function CameraDetails({
                       ? "text-[#34C759]"
                       : camera.status.toLowerCase() === "reserved"
                       ? "text-[#E56218]"
+                      : camera.status.toLowerCase() === "unavailable"
+                      ? "text-[#FF0F00]"
                       : "text-[#FF0F00]"
                   }`}
                 >
