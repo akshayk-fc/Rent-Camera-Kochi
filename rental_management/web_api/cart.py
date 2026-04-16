@@ -388,6 +388,7 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person=None):
         booking_entry = frappe.new_doc("Booking Entry")
         booking_entry.customer = quotation.party_name
         booking_entry.custom_mobile_number = custom_mobile_number  # Set mobile number
+        #booking_entry.pickup_from_date = quotation.custom_rental_from_date  # Set pickup_from_date
         booking_entry.rental_from_date = quotation.custom_rental_from_date
         booking_entry.rental_to_date = quotation.custom_rental_to_date
         booking_entry.actual_to_date = quotation.custom_actual_to_date
@@ -549,6 +550,7 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person=None):
         # Create Booking Entry
         booking_entry = frappe.new_doc("Booking Entry")
         booking_entry.customer = quotation.party_name
+        booking_entry.pickup_from_date = quotation.custom_rental_from_date  # Set pickup_from_date
         booking_entry.rental_from_date = quotation.custom_rental_from_date
         booking_entry.rental_to_date = quotation.custom_rental_to_date
         booking_entry.actual_to_date = quotation.custom_actual_to_date

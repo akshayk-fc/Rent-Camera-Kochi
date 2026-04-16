@@ -15,6 +15,7 @@
   "return_status",
   "column_break_2yx1",
   "customer_name",
+  "pickup_from_date",
   "rental_from_date",
   "rental_to_date",
   "actual_to_date",
@@ -116,17 +117,23 @@
    "fieldtype": "Data",
    "label": "Customer Name",
    "options": "Customer"
+  },
+  {
+   "fieldname": "pickup_from_date",
+   "fieldtype": "Datetime",
+   "label": "Pickup from date"
   }
  ],
+ "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_calendar_and_gantt": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-10-29 15:47:55.300498",
+ "modified": "2026-04-13 17:36:10.834054",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking Entry",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
@@ -159,6 +166,7 @@
   }
  ],
  "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
