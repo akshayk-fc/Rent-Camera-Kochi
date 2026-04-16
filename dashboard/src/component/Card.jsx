@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { UserIcon, CalendarIcon } from "@heroicons/react/24/outline";
+import { UserIcon, CalendarIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import ReturnOrderPopup from "./ReturnOrderPopup/ReturnOrderPopup";
 
 const Card = ({
@@ -18,7 +18,8 @@ const Card = ({
   setToDate,
   bookingEntryStatus,
   formatDate,
-  fetchData
+  fetchData,
+  securityDocumentStatus, // ✅ പുതിയ prop
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [initialTab, setInitialTab] = useState("return");
@@ -27,13 +28,26 @@ const Card = ({
     setModalOpen(false);
   };
 
-  const isBookingReturned = bookingEntryStatus === "Returned" || bookingEntryStatus === "Document pending to return";
+  const isBookingReturned =
+    bookingEntryStatus === "Returned" ||
+    bookingEntryStatus === "Document pending to return";
+
+  const isDocumentPending = securityDocumentStatus === "Document Pending To Return";
 
   return (
-    <div className="border border-gray-500 w-full h-64 max-w-xs bg-white rounded-lg shadow-lg flex flex-col hover:border-[#F5C725]">
+    <div className="border border-gray-500 w-full h-64 bg-white rounded-lg shadow-lg flex flex-col hover:border-[#F5C725]">
+      
       {/* Header Section */}
       <div className="flex justify-between items-center p-2">
-        <p className="text-gray-600 font-semibold text-base">{id}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-gray-600 font-semibold text-base">{id}</p>
+          {/* ✅ Document Pending icon */}
+          {isDocumentPending && (
+            <span title="Document Pending To Return">
+              <DocumentTextIcon className="w-4 h-4 text-orange-500" />
+            </span>
+          )}
+        </div>
         <button
           className={`px-3 py-0.25 text-white text-xs rounded-lg ${
             isBookingReturned
@@ -58,9 +72,10 @@ const Card = ({
             : status}
         </button>
       </div>
+
       <div className="flex-grow p-2 font-barlow overflow-hidden">
         <p className="font-semibold mt-1 mb-1 truncate">
-          <span className="text-gray-400"> {itemName}</span>
+          <span className="text-gray-400">{itemName}</span>
         </p>
         <div className="flex items-center">
           <UserIcon className="w-5 h-5 text-[#F5C725] mr-3" />
@@ -70,11 +85,11 @@ const Card = ({
           <CalendarIcon className="w-5 h-5 text-[#F5C725] mr-3" />
           <h3 className="text-lg">{date}</h3>
         </div>
-        <div className="flex justify-between ">
+        <div className="flex justify-between">
           <p className="font-semibold">Total Agreement</p>
           <p className="mr-3 text-gray-600">Rs {totalPrice}</p>
         </div>
-        <div className="flex justify-between ">
+        <div className="flex justify-between">
           <p className="font-semibold text-base">Advance Amount</p>
           <p className="mr-3 text-gray-600">Rs {advanceAmount}</p>
         </div>
@@ -83,14 +98,11 @@ const Card = ({
           <p className="mr-3 text-gray-600">Rs {balanceAmount}</p>
         </div>
       </div>
+
       <div>
         {isBookingReturned ? (
           <button className="w-full text-black rounded-b-lg mt-auto bg-[#F5C725]">
             RETURNED
-          </button>
-        ) : status === "Upcoming" ? (
-          <button className="w-full text-black rounded-b-lg mt-auto bg-gray-200 cursor-not-allowed">
-            UPCOMING
           </button>
         ) : (
           <div className="flex">

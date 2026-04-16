@@ -28,7 +28,6 @@ const CardList = ({
   const [sortOrder, setSortOrder] = useState("newest");
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
-  // Memoize sort function
   const sortBookingData = useCallback((data, order) => {
     return [...data].sort((a, b) => {
       const dateA = a.date.getTime();
@@ -41,14 +40,12 @@ const CardList = ({
     const fetchBookingData = async () => {
       try {
         setIsLoading(true);
-        
-        // Parallel API calls
+
         const [BookingData, bookingStatusData] = await Promise.all([
           getBeWithFinancialDetails(),
-          getBookingEntryStatus()
+          getBookingEntryStatus(),
         ]);
 
-        // Create status map
         const bookingStatusMap = new Map(
           bookingStatusData.booking_entries.map((entry) => [
             entry.name,
@@ -56,13 +53,11 @@ const CardList = ({
           ])
         );
 
-        // Format booking data - NO MORE N+1 API CALLS!
-        // The returned_item field is now included in rental_items from backend
         const formattedBookingData = (BookingData || [])
           .map((booking_detail) => {
             const rentalItems = booking_detail.rental_items.map((item) => ({
               ...item,
-              isReturned: item.returned_item === 1
+              isReturned: item.returned_item === 1,
             }));
 
             return {
@@ -80,6 +75,8 @@ const CardList = ({
               itemName: booking_detail.rental_items[0]?.item_name,
               rentalItems,
               sales_invoices: booking_detail.sales_invoices || [],
+              // ✅ security_document_status map ചെയ്യുന്നു
+              securityDocumentStatus: booking_detail.security_document_status || "",
               bookingEntryStatus:
                 bookingStatusMap.get(booking_detail.booking_entry) || "Unknown",
             };
@@ -90,9 +87,7 @@ const CardList = ({
               booking.bookingEntryStatus !== "Cancelled"
           );
 
-        // Apply initial sorting
         const sortedData = sortBookingData(formattedBookingData, sortOrder);
-
         setFinancialData(sortedData);
         setAllBookingData(sortedData);
       } catch (error) {
@@ -106,9 +101,8 @@ const CardList = ({
     };
 
     fetchBookingData();
-  }, []); // Remove sortOrder from dependencies
+  }, []);
 
-  // Separate effect for sorting
   useEffect(() => {
     if (allBookingData.length > 0) {
       const sortedData = sortBookingData(allBookingData, sortOrder);
@@ -116,14 +110,13 @@ const CardList = ({
     }
   }, [sortOrder, allBookingData, sortBookingData]);
 
-  // Memoize filtered and paginated data
   const { filteredData, paginatedData, totalPages } = useMemo(() => {
     const filtered = financialData.filter(
       (data) =>
         data.status !== "No Rental From Date" &&
         data.status !== "No Actual To Date"
     );
-    
+
     const pages = Math.ceil(filtered.length / itemsPerPage);
     const paginated = filtered.slice(
       (currentPage - 1) * itemsPerPage,
@@ -133,18 +126,21 @@ const CardList = ({
     return {
       filteredData: filtered,
       paginatedData: paginated,
-      totalPages: pages
+      totalPages: pages,
     };
   }, [financialData, currentPage, itemsPerPage]);
 
-  const handlePageChange = useCallback((newPage) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  }, [totalPages, setCurrentPage]);
+  const handlePageChange = useCallback(
+    (newPage) => {
+      if (newPage >= 1 && newPage <= totalPages) {
+        setCurrentPage(newPage);
+      }
+    },
+    [totalPages, setCurrentPage]
+  );
 
   const toggleSortDropdown = useCallback(() => {
-    setIsSortDropdownOpen(prev => !prev);
+    setIsSortDropdownOpen((prev) => !prev);
   }, []);
 
   const handleSortChange = useCallback((order) => {
@@ -199,8 +195,8 @@ const CardList = ({
           </div>
         )}
       </div>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 scroll-smooth">
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 scroll-smooth">
         {isLoading ? (
           <div className="col-span-full flex flex-col justify-center items-center py-10">
             <div className="w-12 h-12 border-4 border-gray-300 border-t-[#F5C725] rounded-full animate-spin"></div>
@@ -210,34 +206,35 @@ const CardList = ({
           </div>
         ) : paginatedData.length > 0 ? (
           paginatedData.map((data) => (
-            <div key={data.id} className="flex-none">
-              <Card
-                id={data.id}
-                status={data.status}
-                customer={data.customer_data}
-                date={dayjs(data.date).format("DD/MM/YYYY hh:mm A")}
-                totalPrice={data.totalPrice}
-                advanceAmount={data.advanceAmount}
-                balanceAmount={data.balanceAmount}
-                itemName={data.itemName}
-                rentalItems={data.rentalItems}
-                bookingEntryStatus={data.bookingEntryStatus}
-                addToast={addToast}
-                toDate={toDate}
-                formatDate={formatDate}
-                fetchData={fetchData}
-                setToDate={setToDate}
-                onRedirectToCameraList={() =>
-                  onRedirectToCameraList(
-                    data.id,
-                    data.rentalItems,
-                    data.customer_data,
-                    dayjs(data.date).format("DD/MM/YYYY hh:mm A"),
-                    toDate
-                  )
-                }
-              />
-            </div>
+            <Card
+              key={data.id}
+              id={data.id}
+              status={data.status}
+              customer={data.customer_data}
+              date={dayjs(data.date).format("DD/MM/YYYY hh:mm A")}
+              totalPrice={data.totalPrice}
+              advanceAmount={data.advanceAmount}
+              balanceAmount={data.balanceAmount}
+              itemName={data.itemName}
+              rentalItems={data.rentalItems}
+              bookingEntryStatus={data.bookingEntryStatus}
+              // ✅ securityDocumentStatus pass ചെയ്യുന്നു
+              securityDocumentStatus={data.securityDocumentStatus}
+              addToast={addToast}
+              toDate={toDate}
+              formatDate={formatDate}
+              fetchData={fetchData}
+              setToDate={setToDate}
+              onRedirectToCameraList={() =>
+                onRedirectToCameraList(
+                  data.id,
+                  data.rentalItems,
+                  data.customer_data,
+                  dayjs(data.date).format("DD/MM/YYYY hh:mm A"),
+                  toDate
+                )
+              }
+            />
           ))
         ) : (
           <div className="col-span-full text-center text-gray-500">
@@ -245,7 +242,7 @@ const CardList = ({
           </div>
         )}
       </div>
-      
+
       {!isLoading && totalPages > 1 && (
         <Pagination
           currentPage={currentPage}
