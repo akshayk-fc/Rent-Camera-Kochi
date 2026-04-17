@@ -7,7 +7,7 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
     today = datetime.now().date()
     tomorrow = today + timedelta(days=1)
 
-    conditions = ["be.status NOT IN ('Cancelled', 'Reserved')"]
+    conditions = ["be.status NOT IN ('Cancelled')"]
     params = []
 
     if customer:

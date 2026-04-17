@@ -83,7 +83,7 @@ const CardList = ({
           })
           .filter(
             (booking) =>
-              booking.bookingEntryStatus !== "Reserved" &&
+              // booking.bookingEntryStatus !== "Reserved" &&
               booking.bookingEntryStatus !== "Cancelled"
           );
 
