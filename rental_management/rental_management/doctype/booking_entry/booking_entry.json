@@ -121,7 +121,8 @@
   {
    "fieldname": "pickup_from_date",
    "fieldtype": "Datetime",
-   "label": "Pickup from date"
+   "label": "Pickup from date",
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,
@@ -129,7 +130,7 @@
  "is_calendar_and_gantt": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-04-13 17:36:10.834054",
+ "modified": "2026-04-17 08:36:38.721003",
  "modified_by": "Administrator",
  "module": "Rental Management",
  "name": "Booking Entry",
