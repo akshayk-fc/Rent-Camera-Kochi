@@ -59,6 +59,7 @@ function RentalCart({
   const [isCheckoutStarted, setIsCheckoutStarted] = useState(false);
   const [timer, setTimer] = useState(0);
   const timerRef = useRef(null);
+  const [isInclusiveTax, setIsInclusiveTax] = useState(false);
 
   // API Functionalities.
 
@@ -242,7 +243,8 @@ function RentalCart({
           const submitResponse = await CreateSaleOrder(
             quotationName,
             selectedSalesPerson,
-            csrfToken
+            csrfToken,
+            isInclusiveTax
           );
 
           if (submitResponse.message?.message) {
@@ -968,6 +970,24 @@ function RentalCart({
             //   // : 0
             // }`}
           />
+          {!salesAvailable && (
+            <div className="flex items-center gap-2 mt-2">
+              <input
+                type="checkbox"
+                id="inclusiveTax"
+                checked={isInclusiveTax}
+                onChange={(e) => setIsInclusiveTax(e.target.checked)}
+                className="accent-[#F5C725] w-4 h-4"
+              />
+
+              <label
+                htmlFor="inclusiveTax"
+                className="text-sm text-gray-700 font-medium"
+              >
+                Inclusive Tax
+              </label>
+            </div>
+          )}
         </div>
 
         <div className="mt-4 flex flex-col gap-3">

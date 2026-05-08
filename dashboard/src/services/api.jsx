@@ -438,6 +438,7 @@ export const cancelBookingEntries = async (selectedRows, csrfToken) => {
 export const extendBookingAvailability = async (
   bookingId,
   newToDate,
+  //isGST,
   csrfToken
 ) => {
   try {
@@ -549,12 +550,14 @@ export const submitQuotationWithoutBooking = async (
 export const CreateSaleOrder = async (
   quotationName,
   salesPerson,
-  csrfToken
+  csrfToken,
+  isInclusiveTax
 ) => {
   try {
     const payload = {
       quotation_name: quotationName,
       sales_person: salesPerson,
+      is_inclusive_tax: isInclusiveTax,
     };
     const response = await axios.post(
       `${VITE_PUBLIC_CART_URL}.submit_and_create_sales_order_booking`,

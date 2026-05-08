@@ -79,7 +79,7 @@ def create_quotation(customer=None, booking_details=None, quantity=0,
             "status": "Draft",
             "custom_rental_from_date": custom_rental_from_date,
             "custom_rental_to_date": custom_rental_to_date,
-            "custom_actual_to_date": custom_actual_to_date,
+            "custom_actual_to_date": custom_actual_to_date
         })
 
         all_items = []
@@ -418,6 +418,18 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person=None):
         sales_order.custom_rental_to_date_ = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
         sales_order.custom_booking_entry = booking_entry.name  # Set custom_booking_entry field
+        tax_template = frappe.db.get_value(
+            "Sales Taxes and Charges Template",
+            {"company": sales_order.company},
+            "name"
+        )
+
+        if tax_template:
+            sales_order.taxes_and_charges = tax_template
+            sales_order.run_method("set_missing_values")
+            sales_order.run_method("calculate_taxes_and_totals")
+        else:
+            frappe.throw("GST Template 'Output GST In-state' not found. Please create it.")
         
         # Add items to Sales Order
         for item in quotation.custom_rental_items:
@@ -499,7 +511,7 @@ def delete_quotation(customer):
 
 
 @frappe.whitelist(allow_guest=True)
-def submit_and_create_sales_order_booking(quotation_name, sales_person=None):
+def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_inclusive_tax=False):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
@@ -513,9 +525,32 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person=None):
         sales_order = frappe.new_doc("Sales Order")
         sales_order.customer = quotation.party_name
         sales_order.delivery_date = quotation.custom_rental_to_date or frappe.utils.nowdate()
+        sales_order.custom_pickup_from_date = quotation.custom_rental_from_date
         sales_order.custom_rental_from_date = quotation.custom_rental_from_date
         sales_order.custom_rental_to_date = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date = quotation.custom_actual_to_date
+        #sales_order.taxes_and_charges = "Output GST In-state"
+        tax_template = frappe.db.get_value(
+            "Sales Taxes and Charges Template",
+            {"company": sales_order.company},
+            "name"
+        )
+
+        if tax_template:
+            sales_order.taxes_and_charges = tax_template
+            sales_order.run_method("set_missing_values")
+            sales_order.run_method("calculate_taxes_and_totals")
+        else:
+            frappe.throw("GST Template 'Output GST In-state' not found. Please create it.")
+        
+        if is_inclusive_tax:
+            if sales_order.taxes:
+                for tax in sales_order.taxes:
+                    tax.included_in_print_rate = 1
+        else:
+            if sales_order.taxes:
+                for tax in sales_order.taxes:
+                    tax.included_in_print_rate = 0
 
         # Add items from Quotation to Sales Order
         for item in quotation.custom_rental_items:
@@ -557,6 +592,7 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person=None):
         booking_entry.status = "Reserved"
         booking_entry.quotation = quotation_name
         booking_entry.sales_order = sales_order.name
+        booking_entry.custom_is_gst = 1 if tax_template else 0  # Set GST flag based on tax template existence
 
         # Add items to Booking Entry
         for item in quotation.custom_rental_items:

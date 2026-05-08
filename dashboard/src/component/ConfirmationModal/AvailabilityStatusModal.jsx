@@ -26,6 +26,7 @@ const AvailabilityStatusModal = ({
   const [bookingItemsModal, setBookingItemsModal] = useState(false);
   const [bookingModal, setBookingModal] = useState(false);
   const [bookingEntryData, setBookingEntryData] = useState([]);
+  const [isGST, setIsGST] = useState(true); // ✅ default checked
 
   const getCSRFToken = () => {
     return window.csrf_token;
@@ -68,6 +69,9 @@ const AvailabilityStatusModal = ({
     const from = dayjs(actualToDate, "DD/MM/YYYY hh:mm A");
     const to = dayjs(toDate, "DD/MM/YYYY hh:mm A");
 
+    console.log("to..",to )
+    console.log("toDate..",toDate )
+
     if (to.isBefore(from)) {
       addToast("'To Date' cannot be earlier than 'From Date'", "error");
       return;
@@ -75,11 +79,15 @@ const AvailabilityStatusModal = ({
 
     try {
       const csrfToken = getCSRFToken();
+      const formattedToDate = dayjs(toDate).format("YYYY-MM-DD HH:mm:ss");
       const response = await extendBookingAvailability(
         bookingId,
-        toDate,
+        formattedToDate,
+        //isGST,
         csrfToken
       );
+
+      
 
       if (response.unavailable_items.length > 0) {
         addToast(
@@ -141,6 +149,20 @@ const AvailabilityStatusModal = ({
                 },
               }}
             />
+
+            {/* <div className="flex items-center gap-2 mb-3">
+              <input
+                type="checkbox"
+                id="gstCheckbox"
+                checked={isGST}
+                onChange={(e) => setIsGST(e.target.checked)}
+                className="w-4 h-4 accent-[#F5C725] cursor-pointer"
+              />
+              <label htmlFor="gstCheckbox" className="text-sm font-medium text-gray-700">
+                Apply GST
+              </label>
+            </div> */}
+
           </div>
           <div className="flex justify-end space-x-4">
             <button

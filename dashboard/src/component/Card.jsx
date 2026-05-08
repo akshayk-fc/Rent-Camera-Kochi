@@ -91,7 +91,7 @@ const Card = ({
         </div>
         <div className="flex justify-between">
           <p className="font-semibold text-base">Advance Amount</p>
-          <p className="mr-3 text-gray-600">Rs {advanceAmount}</p>
+          <p className="mr-3 text-gray-600">  Rs { advanceAmount > 0 ? Number(advanceAmount || 0).toFixed(3) : 0 }</p>
         </div>
         <div className="flex justify-between mb-2">
           <p className="font-semibold">Balance Amount</p>

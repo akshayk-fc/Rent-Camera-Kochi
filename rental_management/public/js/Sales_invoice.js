@@ -17,6 +17,7 @@ frappe.ui.form.on('Rental Security Document Type', {
 
 frappe.ui.form.on('Sales Invoice', {
     before_insert: function (frm) {
+      console.log("Before Insert Triggered");
         if (frm.doc.items && frm.doc.items.length > 0) {
             const sales_order = frm.doc.items[0].sales_order;
             if (sales_order) {
@@ -29,7 +30,8 @@ frappe.ui.form.on('Sales Invoice', {
                         'custom_rental_items',
                         'custom_actual_to_date',
                         'custom_rental_to_date',
-                        'custom_rental_from_date'
+                        'custom_rental_from_date',
+                        'custom_pickup_from_date'
                     ], 
                     function (value) {
                         if (value) {
@@ -48,6 +50,9 @@ frappe.ui.form.on('Sales Invoice', {
                             }
                             if (value.custom_rental_from_date) {
                                 frm.set_value('custom_rental_from_date', value.custom_rental_from_date);
+                            }
+                            if (value.custom_pickup_from_date) {
+                                frm.set_value('custom_pickup_from_date', value.custom_pickup_from_date);
                             }
                         }
                     }

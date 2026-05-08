@@ -178,6 +178,7 @@ doc_events = {
         "validate":"rental_management.web_api.validate.sales_invoice_validate",
         "before_save": "rental_management.rental_management.custom_sales_invoice.fetch_booking_details",
         "autoname": "rental_management.web_api.naming.sales_invoice_naming",
+        "before_insert": "rental_management.web_api.booking_gst_tax_handler.before_insert"
         },
     "Warehouse": {
         "validate": "rental_management.web_api.validate.warehouse_validate"
