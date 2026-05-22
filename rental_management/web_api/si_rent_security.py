@@ -1,6 +1,8 @@
 import frappe
 import random
+import requests
 from frappe.utils import now_datetime
+# from frappe.core.doctype.sms_settings.sms_settings import send_sms as core_send_sms
 
 @frappe.whitelist()
 def all_items_returned(self):
@@ -39,6 +41,24 @@ def send_otp(booking_entry_id):
     })
     otp_doc.insert(ignore_permissions=True)
     frappe.db.commit()
+
+    # Attempt to send SMS using Frappe's SMS Settings helper
+    try:
+        otp_message = (
+        f"Dear {customer.customer_name}, we are ready to return your "
+        f"security document. Please share the OTP {otp} with the person "
+        f"returning the rented items if you approve the handover.\n\n"
+        f"- RENT CAMERA KOCHI"
+        )
+
+        # core_send_sms([phone], f"Your OTP is {otp}")
+        send_custom_sms(
+        phone=phone,
+        message=otp_message,
+        template_id="1007742517268541986"
+    )
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"Failed to send OTP SMS to {phone}")
 
     return {"status": "success", "message": f"OTP sent to {phone}", "phone": phone}
 
@@ -115,3 +135,34 @@ def get_security_document_status(customer=None, booking_entry=None):
         "status": "success",
         "security_document_status": booking.security_document_status
     }
+
+
+
+def send_custom_sms(phone, message, template_id):
+
+    sms_settings = frappe.get_doc("SMS Settings")
+
+    payload = {
+        sms_settings.receiver_parameter: phone,
+        sms_settings.message_parameter: message,
+        "template_id": template_id
+    }
+
+    # Add configured parameters
+    for row in sms_settings.parameters:
+        payload[row.parameter] = row.value
+
+    headers = {
+        "Content-Type": "application/json"
+    }
+
+    response = requests.post(
+        sms_settings.sms_gateway_url,
+        json=payload,
+        headers=headers,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.json()
