@@ -26,6 +26,7 @@ function App() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [selectedItemAvailStatus, setSelectedItemAvailStatus] = useState("");
+  const [selectedSecurityDocStatus, setSelectedSecurityDocStatus] = useState("");
   const [activeComponent, setActiveComponent] = useState("cameraList");
   const [isComponentSidenavVisible, setIsComponentSidenavVisible] =
     useState(true);
@@ -50,6 +51,7 @@ function App() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
   const [isItemStatusDropOpen, setIsItemStatusDropOpen] = useState(false);
+  const [isSecurityDocStatusDropOpen, setIsSecurityDocStatusDropOpen] = useState(false);
   const [selectedPriceList, setSelectedPriceList] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cameras, setCameras] = useState([]);
@@ -315,6 +317,9 @@ function App() {
     setDateFieldDisabled(true);
     setForceAvailable(true);
     setSalesAvailable(true);
+    console.log("Redirecting to Camera List with booking entry:", bookingEntryId);
+    console.log("pickup", pickup);
+    console.log("bookingEntryId..", bookingEntryId);
   };
 
   const fetchData = async (query = searchQuery) => {
@@ -577,6 +582,7 @@ function App() {
     setExtendReturnDate(null);
     setFilterDateStatus(null);
     setSelectedItemAvailStatus("");
+    setSelectedSecurityDocStatus("");
     setSortOption(null);
     if (!isUserWarehouse) {
       setSelectedWarehouse("");
@@ -649,6 +655,10 @@ function App() {
                   setSelectedItemAvailStatus={setSelectedItemAvailStatus}
                   setIsItemStatusDropOpen={setIsItemStatusDropOpen}
                   isItemStatusDropOpen={isItemStatusDropOpen}
+                  selectedSecurityDocStatus={selectedSecurityDocStatus}
+                  setSelectedSecurityDocStatus={setSelectedSecurityDocStatus}
+                  isSecurityDocStatusDropOpen={isSecurityDocStatusDropOpen}
+                  setIsSecurityDocStatusDropOpen={setIsSecurityDocStatusDropOpen}
                 />
               )}
             </div>

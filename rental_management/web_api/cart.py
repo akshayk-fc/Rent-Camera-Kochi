@@ -43,198 +43,557 @@ from datetime import datetime
 #     frappe.logger().info(f"Reverted stock for {item_code}: {current_stock} + {actual_reversion} = {new_qty}")
 
 
-@frappe.whitelist(allow_guest=True)
-def create_quotation(customer=None, booking_details=None, quantity=0,
-                     custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None):
-    try:
-        if not frappe.db.exists("Customer", customer):
-            return {"error": f"Customer {customer} not found."}
 
+
+@frappe.whitelist(allow_guest=True)
+def create_quotation(
+    customer=None,
+    booking_details=None,
+    quantity=0,
+    custom_rental_from_date=None,
+    custom_rental_to_date=None,
+    custom_actual_to_date=None
+):
+    try:
+
+        # ---------------------------------------------------
+        # VALIDATE CUSTOMER
+        # ---------------------------------------------------
+        if not frappe.db.exists("Customer", customer):
+            return {
+                "error": f"Customer {customer} not found."
+            }
+
+        # ---------------------------------------------------
+        # PARSE BOOKING DETAILS
+        # ---------------------------------------------------
         if isinstance(booking_details, str):
             try:
                 booking_details = json.loads(booking_details)
-            except json.JSONDecodeError:
-                frappe.log_error(frappe.get_traceback(), "Invalid booking_details format")
-                return {"error": "Invalid booking_details format."}
-
-        if not isinstance(booking_details, list) or not all(isinstance(item, dict) for item in booking_details):
-            return {"error": "Invalid booking_details format. Expected a list of dictionaries."}
-
-        for item in booking_details:
-            if item.get('quantity', 0) <= 0:
-                return {"error": f"Item {item.get('item_name', 'unknown')} must have a quantity greater than zero."}
-
-        existing_quotation = frappe.get_all(
-            "Quotation",
-            filters={"party_name": customer, "status": "Draft"},
-            fields=["name"]
-        )
-
-        quotation = (
-            frappe.get_doc("Quotation", existing_quotation[0]["name"])
-            if existing_quotation else frappe.new_doc("Quotation")
-        )
-        quotation.update({
-            "party_name": customer,
-            "status": "Draft",
-            "custom_rental_from_date": custom_rental_from_date,
-            "custom_rental_to_date": custom_rental_to_date,
-            "custom_actual_to_date": custom_actual_to_date
-        })
-
-        all_items = []
-
-        for item in booking_details:
-            item_found = False
-            stock_quantity = item.get('stock_quantity', 1)
-            for q_item in quotation.custom_rental_items:
-                if q_item.rental_item_id == item.get('rental_item_id'):
-                    new_quantity = q_item.quantity + item.get('quantity')
-                    if new_quantity < 0:
-                        return {"error": f"Quantity for item {item.get('item_name')} cannot be negative."}
-                    elif new_quantity == 0:
-                        quotation.remove(q_item)
-                    else:
-                        q_item.quantity = new_quantity
-                        q_item.amount = q_item.quantity * q_item.price
-                        for sub_item in quotation.custom_rental_items:
-                            if sub_item.get('parent_rental_item_id') == q_item.rental_item_id:
-                                sub_item.quantity = sub_item.get('base_quantity', 1) * new_quantity
-                                sub_item.amount = sub_item.quantity * sub_item.price
-                    item_found = True
-                    break
-
-            if not item_found:
-                sub_items = item.get("selected_subitems", [])
-                main_item_entry = {
-                    "rental_item_id": item.get('rental_item_id'),
-                    "item_name": item.get('item_name'),
-                    "pricelist_name": item.get('pricelist_name'),
-                    "price": item.get('price'),
-                    "quantity": item.get('quantity'),
-                    "stock_quantity" : stock_quantity,
-                    "amount": item.get('quantity') * item.get('price'),
-                    "subitems": []
+            except Exception:
+                return {
+                    "error": "Invalid booking_details format"
                 }
-                quotation.append("custom_rental_items", main_item_entry)
 
-                for sub_item in sub_items:
-                    sub_item_entry = next(
-                        (sub for sub in quotation.custom_rental_items
-                        if sub.get('rental_item_id') == sub_item["item_code"] 
-                        and sub.get('parent_rental_item_id') == item.get('rental_item_id')),
-                        None
+        if not isinstance(booking_details, list):
+            return {
+                "error": "booking_details must be list"
+            }
+
+        # ---------------------------------------------------
+        # CONVERT DATES
+        # ---------------------------------------------------
+        rental_from = get_datetime(custom_rental_from_date)
+        rental_to = get_datetime(custom_rental_to_date)
+        actual_to = get_datetime(custom_actual_to_date)
+
+        # ---------------------------------------------------
+        # FIND MATCHING QUOTATION
+        #
+        # CONDITIONS:
+        # 1. Same customer
+        # 2. Draft OR Submitted
+        # 3. Rental dates overlap
+        #
+        # This handles extension cases
+        # ---------------------------------------------------
+        quotations = frappe.get_all(
+            "Quotation",
+            filters={
+                "party_name": customer,
+                "docstatus": ["in", [0, 1]]
+            },
+            fields=[
+                "name",
+                "docstatus",
+                "custom_rental_from_date",
+                "custom_rental_to_date",
+                "custom_actual_to_date",
+                "creation"
+            ],
+            order_by="creation desc"
+        )
+
+        matched_quotation = None
+
+        for q in quotations:
+
+            q_from = q.custom_rental_from_date
+            q_to = q.custom_actual_to_date or q.custom_rental_to_date
+
+            if not q_from or not q_to:
+                continue
+
+            q_from = get_datetime(q_from)
+            q_to = get_datetime(q_to)
+
+            overlap = (
+                rental_from <= q_to
+                and actual_to >= q_from
+            )
+
+            if overlap:
+                matched_quotation = q
+                break
+
+        # ---------------------------------------------------
+        # USE EXISTING OR CREATE NEW
+        # ---------------------------------------------------
+        if matched_quotation:
+
+            quotation = frappe.get_doc(
+                "Quotation",
+                matched_quotation.name
+            )
+
+            # ---------------------------------------------------
+            # IF SUBMITTED -> CREATE AMENDMENT COPY
+            # ---------------------------------------------------
+            if quotation.docstatus == 1:
+
+                amended = frappe.copy_doc(quotation)
+
+                amended.amended_from = quotation.name
+                amended.docstatus = 0
+                amended.name = None
+
+                for row in amended.items:
+                    row.name = None
+
+                for row in amended.custom_rental_items:
+                    row.name = None
+
+                quotation = amended
+
+        else:
+
+            quotation = frappe.new_doc("Quotation")
+
+        # ---------------------------------------------------
+        # UPDATE HEADER
+        # ---------------------------------------------------
+        quotation.party_name = customer
+        quotation.custom_rental_from_date = custom_rental_from_date
+        quotation.custom_rental_to_date = custom_rental_to_date
+        quotation.custom_actual_to_date = custom_actual_to_date
+
+        # ---------------------------------------------------
+        # PROCESS ITEMS
+        # ---------------------------------------------------
+        for item in booking_details:
+
+            item_code = item.get("rental_item_id")
+            item_name = item.get("item_name")
+
+            qty = float(item.get("quantity", 0))
+            price = float(item.get("price", 0))
+            stock_quantity = float(
+                item.get("stock_quantity", 1)
+            )
+
+            if qty <= 0:
+                return {
+                    "error": f"Invalid quantity for {item_code}"
+                }
+
+            # ---------------------------------------------------
+            # FIND EXISTING MAIN ITEM
+            # ---------------------------------------------------
+            existing_row = next(
+                (
+                    d for d in quotation.custom_rental_items
+                    if d.rental_item_id == item_code
+                    and not d.get("parent_rental_item_id")
+                ),
+                None
+            )
+
+            # ---------------------------------------------------
+            # MERGE EXISTING ITEM
+            # ---------------------------------------------------
+            if existing_row:
+
+                existing_row.quantity = (
+                    float(existing_row.quantity or 0)
+                    + qty
+                )
+
+                existing_row.price = price
+                existing_row.stock_quantity = stock_quantity
+
+                existing_row.amount = (
+                    existing_row.quantity * price
+                )
+
+            # ---------------------------------------------------
+            # ADD NEW ITEM
+            # ---------------------------------------------------
+            else:
+
+                quotation.append("custom_rental_items", {
+                    "rental_item_id": item_code,
+                    "item_name": item_name,
+                    "pricelist_name": item.get(
+                        "pricelist_name"
+                    ),
+                    "price": price,
+                    "quantity": qty,
+                    "stock_quantity": stock_quantity,
+                    "amount": qty * price
+                })
+
+            # ---------------------------------------------------
+            # HANDLE SUB ITEMS
+            # ---------------------------------------------------
+            for sub in item.get("selected_subitems", []):
+
+                sub_code = sub.get("item_code")
+
+                sub_qty = float(
+                    sub.get("quantity", 0)
+                )
+
+                sub_existing = next(
+                    (
+                        d for d in quotation.custom_rental_items
+                        if d.rental_item_id == sub_code
+                        and d.get(
+                            "parent_rental_item_id"
+                        ) == item_code
+                    ),
+                    None
+                )
+
+                # ---------------------------------------------------
+                # MERGE SUB ITEM
+                # ---------------------------------------------------
+                if sub_existing:
+
+                    sub_existing.quantity = (
+                        float(sub_existing.quantity or 0)
+                        + sub_qty
                     )
 
-                    if sub_item_entry:
-                        sub_item_entry.quantity += sub_item["quantity"]
-                        sub_item_entry.amount = sub_item_entry.quantity * sub_item_entry.price
-                    else:
-                        sub_item_entry = {
-                            "rental_item_id": sub_item["item_code"],
-                            "item_name": frappe.get_value("Item", sub_item["item_code"], "item_name"),
-                            "pricelist_name": item.get('pricelist_name'),
-                            "price": 0,
-                            "quantity": sub_item["quantity"],
-                            "stock_quantity" : sub_item.get('stock_quantity') if sub_item.get('stock_quantity') else 1,
-                            "amount": 0,
-                            "parent_rental_item_id": item.get('rental_item_id')
-                        }
-                        main_item_entry["subitems"].append(sub_item_entry)
-                        quotation.append("custom_rental_items", sub_item_entry)
+                    sub_existing.amount = (
+                        sub_existing.quantity
+                        * float(sub_existing.price or 0)
+                    )
 
-                all_items.append(main_item_entry)
+                # ---------------------------------------------------
+                # ADD SUB ITEM
+                # ---------------------------------------------------
+                else:
 
-        total_amount = sum(item.get('amount', 0) for item in quotation.custom_rental_items)
+                    sub_row = {
+                        "rental_item_id": sub_code,
+                        "item_name": frappe.db.get_value(
+                            "Item",
+                            sub_code,
+                            "item_name"
+                        ),
+                        "pricelist_name": item.get(
+                            "pricelist_name"
+                        ),
+                        "price": 0,
+                        "quantity": sub_qty,
+                        "stock_quantity": sub.get(
+                            "stock_quantity", 1
+                        ),
+                        "amount": 0
+                    }
 
-        rental_service_item = next((i for i in quotation.items if i.item_code == "Rental Services"), None)
+                    # add parent only if field exists
+                    meta = frappe.get_meta(
+                        quotation.meta.get_field(
+                            "custom_rental_items"
+                        ).options
+                    )
+
+                    if meta.has_field(
+                        "parent_rental_item_id"
+                    ):
+                        sub_row[
+                            "parent_rental_item_id"
+                        ] = item_code
+
+                    quotation.append(
+                        "custom_rental_items",
+                        sub_row
+                    )
+
+        # ---------------------------------------------------
+        # TOTAL
+        # ---------------------------------------------------
+        total_amount = sum(
+            float(d.amount or 0)
+            for d in quotation.custom_rental_items
+        )
+
+        # ---------------------------------------------------
+        # UPDATE RENTAL SERVICE ITEM
+        # ---------------------------------------------------
+        rental_service_item = next(
+            (
+                i for i in quotation.items
+                if i.item_code == "Rental Services"
+            ),
+            None
+        )
+
         if rental_service_item:
+
+            rental_service_item.qty = 1
             rental_service_item.rate = total_amount
+            rental_service_item.amount = total_amount
+
         else:
+
             quotation.append("items", {
                 "item_code": "Rental Services",
                 "item_name": "Rental Services",
                 "qty": 1,
-                "rate": total_amount
+                "rate": total_amount,
+                "amount": total_amount
             })
-        
-        total_tax_amount = sum(tax.get('tax_amount', 0) for tax in quotation.taxes)
-        # -----------------------
-        # STOCK DEDUCTION LOGIC
-        # -----------------------
-        # def deduct_stock(item_code, qty, stock_qty=1):
-        #     """
-        #     Deduct stock based on stock_quantity multiplier
-        #     """
-        #     actual_deduction = float(qty) * float(stock_qty)
-            
-        #     # Check if item has stock tracking (Bin record exists)
-        #     bin_exists = frappe.db.exists("Bin", {
-        #         "item_code": item_code, 
-        #         "warehouse": "Stores - RAC"
-        #     })
-            
-        #     if not bin_exists:
-        #         # Item doesn't track stock (likely a bundle/service item)
-        #         return
-            
-        #     current_stock = frappe.db.get_value(
-        #         "Bin",
-        #         {"item_code": item_code, "warehouse": "Stores - RAC"},
-        #         "actual_qty"
-        #     ) or 0
 
-        #     if float(current_stock) < actual_deduction:
-        #         frappe.throw(f"Insufficient stock for Item {item_code}. Available: {current_stock}, Required: {actual_deduction}")
+        # ---------------------------------------------------
+        # TAX TOTAL
+        # ---------------------------------------------------
+        total_tax_amount = sum(
+            float(t.tax_amount or 0)
+            for t in quotation.taxes
+        )
 
-        #     new_qty = float(current_stock) - actual_deduction
+        # ---------------------------------------------------
+        # SAVE
+        # ---------------------------------------------------
+        quotation.flags.ignore_permissions = True
+        quotation.save()
 
-        #     frappe.db.set_value(
-        #         "Bin",
-        #         {"item_code": item_code, "warehouse": "Stores - RAC"},
-        #         "actual_qty",
-        #         new_qty
-        #     )
+        frappe.db.commit()
 
-        # # Deduct stock for ALL items (both main and sub-items)
-        # # Stock will only be deducted for items that have Bin records
-        # for it in quotation.custom_rental_items:
-        #     stock_qty = it.get('stock_quantity', 1)
-        #     deduct_stock(it.rental_item_id, it.quantity, stock_qty)
+        # ---------------------------------------------------
+        # RESPONSE
+        # ---------------------------------------------------
+        return {
+            "quotation_name": quotation.name,
+            "docstatus": quotation.docstatus,
+            "total": total_amount,
+            "tax": total_tax_amount,
+            "custom_rental_items": [
+                {
+                    "rental_item_id": d.rental_item_id,
+                    "item_name": d.item_name,
+                    "quantity": d.quantity,
+                    "price": d.price,
+                    "amount": d.amount
+                }
+                for d in quotation.custom_rental_items
+            ]
+        }
 
-        try:
-            quotation.save(ignore_permissions=True)
-            frappe.db.commit()
-            # return {
-            #     "quotation_name": quotation.name,
-            #     "custom_rental_items": all_items,
-            #     "total": total_amount,
-            #     "tax": total_tax_amount
-            # }
-            return {
-                "quotation_name": quotation.name,
-                "custom_rental_items": [
-                    {
-                        "rental_item_id": i.rental_item_id,
-                        "item_name": i.item_name,
-                        "pricelist_name": i.pricelist_name,
-                        "price": i.price,
-                        "quantity": i.quantity,
-                        "stock_quantity": i.stock_quantity,
-                        "amount": i.amount,
-                        "rental_item_id": i.rental_item_id
-                    }
-                    for i in quotation.custom_rental_items
-                ],
-                "total": total_amount,
-                "tax": total_tax_amount
-            }
-        except Exception as e:
-            frappe.log_error(frappe.get_traceback(), "Save Quotation Error")
-            return {"error": f"Failed to save Quotation: {str(e)}"}
     except Exception as e:
-        frappe.log_error(frappe.get_traceback(), "Create Quotation Error")
-        return {"error": f"An error occurred: {str(e)}"}
+
+        frappe.log_error(
+            frappe.get_traceback(),
+            "Create Quotation Error"
+        )
+
+        return {
+            "error": str(e)
+        }
+# @frappe.whitelist(allow_guest=True)
+# def create_quotation(customer=None, booking_details=None, quantity=0,
+#                      custom_rental_from_date=None, custom_rental_to_date=None, custom_actual_to_date=None):
+#     try:
+#         if not frappe.db.exists("Customer", customer):
+#             return {"error": f"Customer {customer} not found."}
+
+#         if isinstance(booking_details, str):
+#             try:
+#                 booking_details = json.loads(booking_details)
+#             except json.JSONDecodeError:
+#                 frappe.log_error(frappe.get_traceback(), "Invalid booking_details format")
+#                 return {"error": "Invalid booking_details format."}
+
+#         if not isinstance(booking_details, list) or not all(isinstance(item, dict) for item in booking_details):
+#             return {"error": "Invalid booking_details format. Expected a list of dictionaries."}
+
+#         for item in booking_details:
+#             if item.get('quantity', 0) <= 0:
+#                 return {"error": f"Item {item.get('item_name', 'unknown')} must have a quantity greater than zero."}
+
+#         existing_quotation = frappe.get_all(
+#             "Quotation",
+#             filters={"party_name": customer, "status": "Draft"},
+#             fields=["name"]
+#         )
+
+#         quotation = (
+#             frappe.get_doc("Quotation", existing_quotation[0]["name"])
+#             if existing_quotation else frappe.new_doc("Quotation")
+#         )
+#         quotation.update({
+#             "party_name": customer,
+#             "status": "Draft",
+#             "custom_rental_from_date": custom_rental_from_date,
+#             "custom_rental_to_date": custom_rental_to_date,
+#             "custom_actual_to_date": custom_actual_to_date
+#         })
+
+#         all_items = []
+
+#         for item in booking_details:
+#             item_found = False
+#             stock_quantity = item.get('stock_quantity', 1)
+#             for q_item in quotation.custom_rental_items:
+#                 if q_item.rental_item_id == item.get('rental_item_id'):
+#                     new_quantity = q_item.quantity + item.get('quantity')
+#                     if new_quantity < 0:
+#                         return {"error": f"Quantity for item {item.get('item_name')} cannot be negative."}
+#                     elif new_quantity == 0:
+#                         quotation.remove(q_item)
+#                     else:
+#                         q_item.quantity = new_quantity
+#                         q_item.amount = q_item.quantity * q_item.price
+#                         for sub_item in quotation.custom_rental_items:
+#                             if sub_item.get('parent_rental_item_id') == q_item.rental_item_id:
+#                                 sub_item.quantity = sub_item.get('base_quantity', 1) * new_quantity
+#                                 sub_item.amount = sub_item.quantity * sub_item.price
+#                     item_found = True
+#                     break
+
+#             if not item_found:
+#                 sub_items = item.get("selected_subitems", [])
+#                 main_item_entry = {
+#                     "rental_item_id": item.get('rental_item_id'),
+#                     "item_name": item.get('item_name'),
+#                     "pricelist_name": item.get('pricelist_name'),
+#                     "price": item.get('price'),
+#                     "quantity": item.get('quantity'),
+#                     "stock_quantity" : stock_quantity,
+#                     "amount": item.get('quantity') * item.get('price'),
+#                     "subitems": []
+#                 }
+#                 quotation.append("custom_rental_items", main_item_entry)
+
+#                 for sub_item in sub_items:
+#                     sub_item_entry = next(
+#                         (sub for sub in quotation.custom_rental_items
+#                         if sub.get('rental_item_id') == sub_item["item_code"] 
+#                         and sub.get('parent_rental_item_id') == item.get('rental_item_id')),
+#                         None
+#                     )
+
+#                     if sub_item_entry:
+#                         sub_item_entry.quantity += sub_item["quantity"]
+#                         sub_item_entry.amount = sub_item_entry.quantity * sub_item_entry.price
+#                     else:
+#                         sub_item_entry = {
+#                             "rental_item_id": sub_item["item_code"],
+#                             "item_name": frappe.get_value("Item", sub_item["item_code"], "item_name"),
+#                             "pricelist_name": item.get('pricelist_name'),
+#                             "price": 0,
+#                             "quantity": sub_item["quantity"],
+#                             "stock_quantity" : sub_item.get('stock_quantity') if sub_item.get('stock_quantity') else 1,
+#                             "amount": 0,
+#                             "parent_rental_item_id": item.get('rental_item_id')
+#                         }
+#                         main_item_entry["subitems"].append(sub_item_entry)
+#                         quotation.append("custom_rental_items", sub_item_entry)
+
+#                 all_items.append(main_item_entry)
+
+#         total_amount = sum(item.get('amount', 0) for item in quotation.custom_rental_items)
+
+#         rental_service_item = next((i for i in quotation.items if i.item_code == "Rental Services"), None)
+#         if rental_service_item:
+#             rental_service_item.rate = total_amount
+#         else:
+#             quotation.append("items", {
+#                 "item_code": "Rental Services",
+#                 "item_name": "Rental Services",
+#                 "qty": 1,
+#                 "rate": total_amount
+#             })
+        
+#         total_tax_amount = sum(tax.get('tax_amount', 0) for tax in quotation.taxes)
+#         # -----------------------
+#         # STOCK DEDUCTION LOGIC
+#         # -----------------------
+#         # def deduct_stock(item_code, qty, stock_qty=1):
+#         #     """
+#         #     Deduct stock based on stock_quantity multiplier
+#         #     """
+#         #     actual_deduction = float(qty) * float(stock_qty)
+            
+#         #     # Check if item has stock tracking (Bin record exists)
+#         #     bin_exists = frappe.db.exists("Bin", {
+#         #         "item_code": item_code, 
+#         #         "warehouse": "Stores - RAC"
+#         #     })
+            
+#         #     if not bin_exists:
+#         #         # Item doesn't track stock (likely a bundle/service item)
+#         #         return
+            
+#         #     current_stock = frappe.db.get_value(
+#         #         "Bin",
+#         #         {"item_code": item_code, "warehouse": "Stores - RAC"},
+#         #         "actual_qty"
+#         #     ) or 0
+
+#         #     if float(current_stock) < actual_deduction:
+#         #         frappe.throw(f"Insufficient stock for Item {item_code}. Available: {current_stock}, Required: {actual_deduction}")
+
+#         #     new_qty = float(current_stock) - actual_deduction
+
+#         #     frappe.db.set_value(
+#         #         "Bin",
+#         #         {"item_code": item_code, "warehouse": "Stores - RAC"},
+#         #         "actual_qty",
+#         #         new_qty
+#         #     )
+
+#         # # Deduct stock for ALL items (both main and sub-items)
+#         # # Stock will only be deducted for items that have Bin records
+#         # for it in quotation.custom_rental_items:
+#         #     stock_qty = it.get('stock_quantity', 1)
+#         #     deduct_stock(it.rental_item_id, it.quantity, stock_qty)
+
+#         try:
+#             quotation.save(ignore_permissions=True)
+#             frappe.db.commit()
+#             # return {
+#             #     "quotation_name": quotation.name,
+#             #     "custom_rental_items": all_items,
+#             #     "total": total_amount,
+#             #     "tax": total_tax_amount
+#             # }
+#             return {
+#                 "quotation_name": quotation.name,
+#                 "custom_rental_items": [
+#                     {
+#                         "rental_item_id": i.rental_item_id,
+#                         "item_name": i.item_name,
+#                         "pricelist_name": i.pricelist_name,
+#                         "price": i.price,
+#                         "quantity": i.quantity,
+#                         "stock_quantity": i.stock_quantity,
+#                         "amount": i.amount,
+#                         "rental_item_id": i.rental_item_id
+#                     }
+#                     for i in quotation.custom_rental_items
+#                 ],
+#                 "total": total_amount,
+#                 "tax": total_tax_amount
+#             }
+#         except Exception as e:
+#             frappe.log_error(frappe.get_traceback(), "Save Quotation Error")
+#             return {"error": f"Failed to save Quotation: {str(e)}"}
+#     except Exception as e:
+#         frappe.log_error(frappe.get_traceback(), "Create Quotation Error")
+#         return {"error": f"An error occurred: {str(e)}"}
 
 
 @frappe.whitelist(allow_guest=True)

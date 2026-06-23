@@ -7,7 +7,8 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
     today = datetime.now().date()
     tomorrow = today + timedelta(days=1)
 
-    conditions = ["be.status NOT IN ('Cancelled')"]
+    #conditions = ["be.status NOT IN ('Cancelled')"]
+    conditions = ["be.status NOT IN ('Cancelled')"]  # Exclude cancelled and deleted records
     params = []
 
     if customer:
@@ -42,7 +43,8 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
             si.grand_total AS invoice_amount,
             si.outstanding_amount AS invoice_outstanding,
             si.status AS invoice_status,
-            be.security_document_status AS security_document_status
+            be.security_document_status AS security_document_status,
+            si.docstatus AS invoice_docstatus
         FROM
             `tabBooking Entry` be
         LEFT JOIN
@@ -174,7 +176,7 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
                 'security_document_status': row.get('security_document_status')
             }
 
-        if row['sales_invoice']:
+        if row['sales_invoice'] and row.get("invoice_docstatus") != 2:
             booking_data[booking_entry]['sales_invoices'].append({
                 'sales_invoice': row['sales_invoice'],
                 'invoice_date': row['invoice_date'],

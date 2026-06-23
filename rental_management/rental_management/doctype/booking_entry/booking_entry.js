@@ -79,7 +79,7 @@ frappe.ui.form.on("Booking Entry", {
 });
 
 
-function show_early_return_dialog(frm) {
+/* function show_early_return_dialog(frm) {
     const d = new frappe.ui.Dialog({
         title: __("Mark Early Return"),
         fields: [
@@ -113,6 +113,86 @@ function show_early_return_dialog(frm) {
         primary_action(values) {
             if (!values.custom_returned_early) {
                 frappe.msgprint(__("Please tick the confirmation checkbox."));
+                return;
+            }
+            frappe.confirm(
+                __("This will cancel and amend BE {0} along with its linked documents. Continue?", [frm.doc.name]),
+                () => {
+                    frappe.dom.freeze(__("Processing early return..."));
+                    frappe.call({
+                        method: "rental_management.rental_management.doctype.booking_entry.booking_entry.mark_early_return2",
+                        args: {
+                            booking_entry: frm.doc.name,
+                            early_return_date: values.early_return_date,
+                        },
+                        callback: (r) => {
+                            frappe.dom.unfreeze();
+                            if (r.message) {
+                                d.hide();
+                                frappe.show_alert({
+                                    message: __("Redirecting to amended Booking Entry {0}", [r.message]),
+                                    indicator: "green",
+                                });
+                                frappe.set_route("Form", "Booking Entry", r.message);
+                            }
+                        },
+                        error: () => frappe.dom.unfreeze(),
+                    });
+                }
+            );
+        },
+    });
+    d.show();
+} */
+
+function show_early_return_dialog(frm) {
+    const d = new frappe.ui.Dialog({
+        title: __("Mark Early Return"),
+        fields: [
+            {
+                fieldname: "info_html",
+                fieldtype: "HTML",
+                options: `<div class="text-muted small" style="margin-bottom:10px;">
+                    Current Rental To: <b>${frappe.datetime.str_to_user(frm.doc.rental_to_date)}</b><br>
+                    This will cancel the linked Quotation, Sales Order, and Sales Invoice,
+                    then re-amend them with the new return date.
+                </div>`,
+            },
+            {
+                fieldname: "custom_returned_early",
+                label: __("Confirm: Product Returned Earlier"),
+                fieldtype: "Check",
+                default: 0,
+                onchange() {
+                    const checked = d.get_value("custom_returned_early");
+                    // Manually toggle visibility and required state
+                    if (checked) {
+                        d.set_df_property("early_return_date", "hidden", 0);
+                        d.set_df_property("early_return_date", "reqd", 1);
+                    } else {
+                        d.set_df_property("early_return_date", "hidden", 1);
+                        d.set_df_property("early_return_date", "reqd", 0);
+                        d.set_value("early_return_date", ""); // Clear value when hidden
+                    }
+                },
+            },
+            {
+                fieldname: "early_return_date",
+                label: __("Actual Return Date & Time"),
+                fieldtype: "Datetime",
+                hidden: 1,   // Hidden by default, shown via onchange above
+                reqd: 0,     // Not required by default
+            },
+        ],
+        primary_action_label: __("Confirm Early Return"),
+        primary_action(values) {
+            if (!values.custom_returned_early) {
+                frappe.msgprint(__("Please tick the confirmation checkbox."));
+                return;
+            }
+            // Extra safety check since we manage reqd manually
+            if (!values.early_return_date) {
+                frappe.msgprint(__("Please enter the Actual Return Date & Time."));
                 return;
             }
             frappe.confirm(

@@ -63,6 +63,10 @@ const SideNav = ({
   setSelectedItemAvailStatus,
   setIsItemStatusDropOpen,
   isItemStatusDropOpen,
+  selectedSecurityDocStatus,
+  setSelectedSecurityDocStatus,
+  isSecurityDocStatusDropOpen,
+  setIsSecurityDocStatusDropOpen,
 }) => {
   // state for storing the fetched items from the api.
 
@@ -327,7 +331,8 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       filterWarehouse,
-      selectedSalesInvoiceStatus
+      selectedSalesInvoiceStatus,
+      selectedSecurityDocStatus
     );
   };
 
@@ -340,7 +345,8 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       filterWarehouse,
-      selectedSalesInvoiceStatus
+      selectedSalesInvoiceStatus,
+      selectedSecurityDocStatus
     );
   };
 
@@ -361,7 +367,8 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       warehouseName,
-      selectedSalesInvoiceStatus
+      selectedSalesInvoiceStatus,
+      selectedSecurityDocStatus
     );
   };
 
@@ -381,7 +388,8 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       "",
-      selectedSalesInvoiceStatus
+      selectedSalesInvoiceStatus,
+      selectedSecurityDocStatus
     );
   };
 
@@ -415,7 +423,8 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       filterWarehouse,
-      status
+      status,
+      selectedSecurityDocStatus
     );
   };
 
@@ -429,6 +438,51 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       filterWarehouse,
+      "",
+      selectedSecurityDocStatus
+    );
+  };
+
+  // Security Document Status Filter
+  const [securityDocStatusSearchTerm, setSecurityDocStatusSearchTerm] =
+    useState("");
+
+  const securityDocStatusOptions = [
+    "Document Returned",
+    "Document Pending To Return",
+  ];
+
+  const filteredSecurityDocStatuses = useMemo(() => {
+    return securityDocStatusOptions.filter((status) =>
+      status.toLowerCase().includes(securityDocStatusSearchTerm.toLowerCase())
+    );
+  }, [securityDocStatusSearchTerm]);
+
+  const handleFilterSecurityDocStatus = (status) => {
+    setSelectedSecurityDocStatus(status);
+    setIsSecurityDocStatusDropOpen(false);
+    applyFilters(
+      filterCustomer,
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate,
+      filterWarehouse,
+      selectedSalesInvoiceStatus,
+      status
+    );
+  };
+
+  const clearSecurityDocStatus = (e) => {
+    e.stopPropagation();
+    setSelectedSecurityDocStatus("");
+    setSecurityDocStatusSearchTerm("");
+    applyFilters(
+      filterCustomer,
+      filterDateStatus,
+      extendpickupDate,
+      extendreturnDate,
+      filterWarehouse,
+      selectedSalesInvoiceStatus,
       ""
     );
   };
@@ -456,7 +510,8 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       filterWarehouse,
-      selectedSalesInvoiceStatus
+      selectedSalesInvoiceStatus,
+      selectedSecurityDocStatus
     );
   };
 
@@ -470,7 +525,8 @@ const SideNav = ({
       extendpickupDate,
       extendreturnDate,
       filterWarehouse,
-      selectedSalesInvoiceStatus
+      selectedSalesInvoiceStatus,
+      selectedSecurityDocStatus
     );
   };
 
@@ -493,7 +549,8 @@ const SideNav = ({
         date,
         extendreturnDate,
         filterWarehouse,
-        selectedSalesInvoiceStatus
+        selectedSalesInvoiceStatus,
+        selectedSecurityDocStatus
       );
     }
   };
@@ -511,7 +568,8 @@ const SideNav = ({
       extendpickupDate,
       date,
       filterWarehouse,
-      selectedSalesInvoiceStatus
+      selectedSalesInvoiceStatus,
+      selectedSecurityDocStatus
     );
   };
 
@@ -524,8 +582,10 @@ const SideNav = ({
     fromDate,
     toDate,
     warehouseName,
-    invoiceStatus
+    invoiceStatus,
+    securityDocStatus
   ) => {
+    console.log("all booking Data", allBookingData);
     let filtered = [...allBookingData];
 
     if (customerName) {
@@ -563,6 +623,12 @@ const SideNav = ({
         const latestInvoice = invoices[invoices.length - 1];
         return latestInvoice.invoice_status === invoiceStatus;
       });
+    }
+    console.log('securityDocStatus', securityDocStatus);
+    if (securityDocStatus) {
+      filtered = filtered.filter(
+        (entry) => entry.securityDocumentStatus === securityDocStatus
+      );
     }
 
     setCurrentPageBooking(1);
@@ -1274,8 +1340,70 @@ const SideNav = ({
                     </div>
                   )}
                 </div>
-                
-                
+
+                {/* Security Document Status Filter */}
+                <div className="relative mt-1">
+                  <div
+                    className={`bg-[#4B5150] p-2 h-8 rounded-md w-full text-white flex items-center justify-between ${
+                      isLoading
+                        ? "opacity-50 cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                    onClick={() =>
+                      !isLoading &&
+                      setIsSecurityDocStatusDropOpen(
+                        !isSecurityDocStatusDropOpen
+                      )
+                    }
+                  >
+                    <span>
+                      {selectedSecurityDocStatus ||
+                        "Filter by Security Document Status"}
+                    </span>
+                    {selectedSecurityDocStatus ? (
+                      <span
+                        className="ml-2 p-1 rounded-full bg-gray-600 hover:bg-gray-500 transition duration-200"
+                        onClick={clearSecurityDocStatus}
+                      >
+                        <MdOutlineClear className="text-white w-4 h-4 cursor-pointer" />
+                      </span>
+                    ) : (
+                      <PiCaretUpDownLight fill="text-white" />
+                    )}
+                  </div>
+                  {isSecurityDocStatusDropOpen && (
+                    <div className="absolute w-full mt-1 bg-[#4B5150] border rounded-lg shadow-lg z-10">
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border-b bg-[#4B5150] text-sm text-white"
+                        placeholder="Search document status..."
+                        value={securityDocStatusSearchTerm}
+                        onChange={(e) =>
+                          setSecurityDocStatusSearchTerm(e.target.value)
+                        }
+                      />
+                      <ul className="max-h-40 overflow-y-auto">
+                        {filteredSecurityDocStatuses.map((status, index) => (
+                          <li
+                            key={index}
+                            className="px-3 py-2 hover:bg-gray-500 cursor-pointer text-white"
+                            onClick={() =>
+                              handleFilterSecurityDocStatus(status)
+                            }
+                          >
+                            {status}
+                          </li>
+                        ))}
+                        {filteredSecurityDocStatuses.length === 0 && (
+                          <li className="px-3 py-2 text-gray-500">
+                            No document status found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
               </div>
               <button
                 onClick={onClearFilter}

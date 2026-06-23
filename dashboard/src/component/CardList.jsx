@@ -70,7 +70,7 @@ const CardList = ({
               customer_data: booking_detail.customer,
               date: new Date(booking_detail.actual_to_date),
               totalPrice: booking_detail.total_agreement_amount,
-              advanceAmount: booking_detail.amount_received,
+              advanceAmount: Number(booking_detail.amount_received || 0).toFixed(3),
               balanceAmount: booking_detail.pending_amount,
               itemName: booking_detail.rental_items[0]?.item_name,
               rentalItems,
