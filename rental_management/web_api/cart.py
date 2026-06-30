@@ -719,8 +719,50 @@ def submit_quotation_without_booking(quotation_name):
         return {"error": f"An error occurred: {str(e)}"}
         
 
+def get_tax_template(customer, company, is_inclusive_tax):
+    """
+    Helper function to determine the Sales Taxes and Charges Template.
+    """
+    # Fetch company abbreviation for standard ERPNext template naming
+    try:
+        abbr = frappe.db.get_value("Company", company, "abbr") or "RAC"
+    except Exception:
+        abbr = "RAC"
+
+    if not is_inclusive_tax:
+        return f"Exempted - {abbr}"
+
+    try:
+        # Get Customer State
+        customer_address_name = frappe.db.get_value(
+            "Dynamic Link", 
+            {"link_doctype": "Customer", "link_name": customer, "parenttype": "Address"}, 
+            "parent"
+        )
+        customer_state = frappe.db.get_value("Address", customer_address_name, "state") if customer_address_name else None
+        
+        # Get Company State
+        company_address_name = frappe.db.get_value(
+            "Dynamic Link", 
+            {"link_doctype": "Company", "link_name": company, "parenttype": "Address"}, 
+            "parent"
+        )
+        company_state = frappe.db.get_value("Address", company_address_name, "state") if company_address_name else None
+        
+        if not customer_state or not company_state:
+            # Default to In-state if unknown, since India Compliance treats unknown POS as intra-state
+            return f"Output GST In-state - {abbr}"
+            
+        if customer_state.strip().lower() == company_state.strip().lower():
+            return f"Output GST In-state - {abbr}"
+        else:
+            return f"Output GST Out-state - {abbr}"
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "Error in get_tax_template")
+        return f"Output GST In-state - {abbr}"
+
 @frappe.whitelist(allow_guest=True)
-def create_sales_order_and_booking_entry(quotation_name, sales_person=None):
+def create_sales_order_and_booking_entry(quotation_name, sales_person=None, is_inclusive_tax=True):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
@@ -777,18 +819,14 @@ def create_sales_order_and_booking_entry(quotation_name, sales_person=None):
         sales_order.custom_rental_to_date_ = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
         sales_order.custom_booking_entry = booking_entry.name  # Set custom_booking_entry field
-        tax_template = frappe.db.get_value(
-            "Sales Taxes and Charges Template",
-            {"company": sales_order.company},
-            "name"
-        )
+        tax_template = get_tax_template(sales_order.customer, sales_order.company, is_inclusive_tax)
 
         if tax_template:
             sales_order.taxes_and_charges = tax_template
             sales_order.run_method("set_missing_values")
             sales_order.run_method("calculate_taxes_and_totals")
         else:
-            frappe.throw("GST Template 'Output GST In-state' not found. Please create it.")
+            frappe.throw("GST Template not found.")
         
         # Add items to Sales Order
         for item in quotation.custom_rental_items:
@@ -870,7 +908,7 @@ def delete_quotation(customer):
 
 
 @frappe.whitelist(allow_guest=True)
-def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_inclusive_tax=False):
+def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_inclusive_tax=True):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
@@ -889,18 +927,14 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_
         sales_order.custom_rental_to_date = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date = quotation.custom_actual_to_date
         #sales_order.taxes_and_charges = "Output GST In-state"
-        tax_template = frappe.db.get_value(
-            "Sales Taxes and Charges Template",
-            {"company": sales_order.company},
-            "name"
-        )
+        tax_template = get_tax_template(sales_order.customer, sales_order.company, is_inclusive_tax)
 
         if tax_template:
             sales_order.taxes_and_charges = tax_template
             sales_order.run_method("set_missing_values")
             sales_order.run_method("calculate_taxes_and_totals")
         else:
-            frappe.throw("GST Template 'Output GST In-state' not found. Please create it.")
+            frappe.throw("GST Template not found.")
         
         if is_inclusive_tax:
             if sales_order.taxes:

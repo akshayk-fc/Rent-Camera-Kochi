@@ -9,7 +9,7 @@ def execute(filters=None):
         {"label": "Customer", "fieldname": "customer", "fieldtype": "Data", "width": 180},
         {"label": "Mobile Number", "fieldname": "mobile_number", "fieldtype": "Data", "width": 150},
         {"label": "Security Document Status", "fieldname": "security_document_status", "fieldtype": "Data", "width": 180},
-        {"label": "Document Type", "fieldname": "attachment", "fieldtype": "Data", "width": 180},
+        {"label": "Document Type", "fieldname": "attachment", "fieldtype": "Link", "options": "Security Document Type", "width": 180},
         {"label": "Method of Collecting", "fieldname": "method_of_collecting", "fieldtype": "Data", "width": 180},
         {"label": "Document Attachment", "fieldname": "document_attachment", "fieldtype": "Attach", "width": 180},
         {"label": "Status", "fieldname": "child_status", "fieldtype": "Data", "width": 120},

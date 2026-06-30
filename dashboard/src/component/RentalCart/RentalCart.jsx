@@ -59,7 +59,7 @@ function RentalCart({
   const [isCheckoutStarted, setIsCheckoutStarted] = useState(false);
   const [timer, setTimer] = useState(0);
   const timerRef = useRef(null);
-  const [isInclusiveTax, setIsInclusiveTax] = useState(false);
+  const [isInclusiveTax, setIsInclusiveTax] = useState(true);
 
   // API Functionalities.
 
@@ -984,7 +984,7 @@ function RentalCart({
                 htmlFor="inclusiveTax"
                 className="text-sm text-gray-700 font-medium"
               >
-                Inclusive Tax
+
               </label>
             </div>
           )}
