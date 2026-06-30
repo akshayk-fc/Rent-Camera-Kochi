@@ -33,13 +33,13 @@ frappe.ui.form.on("Booking Entry", {
   },
   refresh(frm) {
     //console.log("Booking Entry status:", frm.doc.status);
-    if (frm.doc.custom_returned_early) {
-            frm.dashboard.add_indicator(__("Returned Early"), "orange");
-            return;
-    }
-    frm.add_custom_button(__("Mark Early Return"), () => {
-            show_early_return_dialog(frm);
-    }).addClass("btn-warning");
+    // if (frm.doc.custom_returned_early) {
+    //         frm.dashboard.add_indicator(__("Returned Early"), "orange");
+    //         return;
+    // }
+    // frm.add_custom_button(__("Mark Early Return"), () => {
+    //         show_early_return_dialog(frm);
+    // }).addClass("btn-warning");
 
     // Show button only when the status is 'Reserved'
     if (frm.doc.status === "Reserved") {
@@ -75,6 +75,53 @@ frappe.ui.form.on("Booking Entry", {
         })
         .addClass("btn-dark");
     }
+//   #code added for Mark as Rented button
+
+    if (frm.doc.docstatus === 1 && frm.doc.status === "Reserved") {
+
+        frm.add_custom_button(__("Mark as Rented"), function () {
+
+            frappe.confirm(
+                __("Are you sure you want to mark this booking as Rented?"),
+
+                function () {
+
+                    frappe.call({
+                        method: "rental_management.rental_management.doctype.booking_entry.booking_entry.mark_as_rented",
+
+                        args: {
+                            booking_id: frm.doc.name
+                        },
+
+                        freeze: true,
+                        freeze_message: __("Updating Status..."),
+
+                        callback: function(r) {
+
+                            if (!r.exc) {
+
+                                frappe.show_alert({
+                                    message: __("Booking marked as Rented"),
+                                    indicator: "green"
+                                });
+
+                                frm.reload_doc();
+
+                            }
+
+                        }
+
+                    });
+
+                }
+
+            );
+
+        });
+
+    
+
+}
   },
 });
 

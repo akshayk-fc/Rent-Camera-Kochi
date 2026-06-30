@@ -554,3 +554,26 @@ def mark_early_return2(booking_entry, early_return_date):
         alert=True,
     )
     return amended.name
+
+#mark_as_rented button validation and status change
+
+@frappe.whitelist()
+def mark_as_rented(booking_id):
+
+    doc = frappe.get_doc("Booking Entry", booking_id)
+
+    if doc.docstatus != 1:
+        frappe.throw("Booking Entry must be submitted.")
+
+    if doc.status != "Reserved":
+        frappe.throw("Only Reserved bookings can be marked as Rented.")
+
+    doc.status = "Rented"
+
+    doc.save(ignore_permissions=True)
+
+    frappe.db.commit()
+
+    return {
+        "status": "success"
+    }
