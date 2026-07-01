@@ -21,9 +21,9 @@
   },
   {
    "fieldname": "attachment",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Document Type",
-   "options": "\nAadhar Card\nPAN Card\nPassport\nLicense\nOther"
+   "options": "Security Document Type"
   },
   {
    "fieldname": "document_attachment",
