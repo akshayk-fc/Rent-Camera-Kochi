@@ -12,6 +12,21 @@ def rental_return_booking(
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
                                             
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+
+        # Enforce WhatsApp OTP Validation for Return Booking
+        phone = booking_entry.custom_mobile_number
+        if phone:
+            recent_otp = frappe.db.sql("""
+                SELECT name FROM `tabOTP Verification` 
+                WHERE phone = %s AND verified = 1 
+                AND modified >= SUBTIME(NOW(), '0:15:0')
+            """, (phone,))
+            
+            if not recent_otp:
+                return {"error": "WhatsApp OTP Verification is required before returning."}
+        else:
+            return {"error": "Customer has no phone number. OTP Verification required."}
+
         if not booking_entry.sales_order:
             return {"error": f"No linked Sales Order found for Booking Entry '{booking_entry_id}'."}
         

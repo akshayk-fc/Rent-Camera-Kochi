@@ -38,23 +38,23 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
             be.actual_to_date,
             be.status AS booking_status,
             be.return_status AS return_status,
-            si.name AS sales_invoice,
-            si.posting_date AS invoice_date,
-            si.grand_total AS invoice_amount,
-            si.outstanding_amount AS invoice_outstanding,
-            si.status AS invoice_status,
+            si.name AS sales_order,
+            si.transaction_date AS sales_order_date,
+            si.grand_total AS sales_order_amount,
+            si.advance_paid AS sales_order_advance,
+            si.status AS sales_order_status,
             be.security_document_status AS security_document_status,
-            si.docstatus AS invoice_docstatus
+            si.docstatus AS sales_order_docstatus
         FROM
             `tabBooking Entry` be
         LEFT JOIN
-            `tabSales Invoice` si
+            `tabSales Order` si
         ON
             si.custom_booking_entry = be.name
         WHERE
             {where_clause}
         ORDER BY
-            be.name, si.posting_date ASC
+            be.name, si.transaction_date ASC
     """
 
     results = frappe.db.sql(query, params, as_dict=True)
@@ -167,7 +167,7 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
                 'booking_status': row['booking_status'],
                 'return_status': row['return_status'],
                 'date_status': date_status,
-                'sales_invoices': [],
+                'sales_orders': [],
                 'rental_items': rental_items,
                 'total_agreement_amount': 0.0,
                 'amount_received': 0.0,
@@ -176,21 +176,20 @@ def get_booking_entries_with_financial_details(customer=None, return_status=None
                 'security_document_status': row.get('security_document_status')
             }
 
-        if row['sales_invoice'] and row.get("invoice_docstatus") != 2:
-            booking_data[booking_entry]['sales_invoices'].append({
-                'sales_invoice': row['sales_invoice'],
-                'invoice_date': row['invoice_date'],
-                'invoice_amount': row['invoice_amount'],
-                'invoice_outstanding': row['invoice_outstanding'],
-                'invoice_status': row['invoice_status']
+        if row['sales_order'] and row.get("sales_order_docstatus") != 2:
+            booking_data[booking_entry]['sales_orders'].append({
+                'sales_order': row['sales_order'],
+                'sales_order_date': row['sales_order_date'],
+                'sales_order_amount': row['sales_order_amount'],
+                'sales_order_advance': row['sales_order_advance'],
+                'sales_order_status': row['sales_order_status']
             })
 
-            invoice_amount = row['invoice_amount'] or 0.0
-            outstanding_amount = row['invoice_outstanding'] or 0.0
-            amount_received = invoice_amount - outstanding_amount
+            sales_order_amount = row['sales_order_amount'] or 0.0
+            advance_paid = row['sales_order_advance'] or 0.0
 
-            booking_data[booking_entry]['total_agreement_amount'] += invoice_amount
-            booking_data[booking_entry]['amount_received'] += amount_received
+            booking_data[booking_entry]['total_agreement_amount'] += sales_order_amount
+            booking_data[booking_entry]['amount_received'] += advance_paid
 
     for entry in booking_data.values():
         entry['pending_amount'] = entry['total_agreement_amount'] - entry['amount_received']

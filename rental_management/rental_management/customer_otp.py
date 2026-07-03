@@ -8,7 +8,7 @@ from frappe.desk.reportview import delete_bulk as core_delete_bulk
 
 #function for otp generation and verification
 @frappe.whitelist()
-def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, custom_alternate_number=None, alt_otp_value=None, action=None):
+def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, custom_alternate_number=None, alt_otp_value=None, action=None, is_whatsapp=0):
     try:
         if action == "send_otp":
             if not mobile_no or len(mobile_no) != 10 or not mobile_no.isdigit():
@@ -21,11 +21,19 @@ def handle_otp_and_customer(mobile_no=None, customer_name=None, otp_value=None, 
             otp_verification = frappe.new_doc("OTP Verification")
             otp_verification.phone = mobile_no  
             otp_verification.otp = otp_code
-            otp_verification.custom_sms_type = "Onboarding"
+            otp_verification.custom_sms_type = "WhatsApp Onboarding" if frappe.utils.cint(is_whatsapp) else "Onboarding"
             otp_verification.time = datetime.now()
             otp_verification.custom_customer_name = customer_name
             otp_verification.save(ignore_permissions=True)
             
+            if frappe.utils.cint(is_whatsapp):
+                try:
+                    from rentcam_whatsapp.whatsapp_templates import send_customer_whatsapp_otp
+                    # Enqueue WhatsApp sending to avoid blocking
+                    frappe.enqueue(send_customer_whatsapp_otp, mobile_no=mobile_no, otp=otp_code, customer_name=customer_name)
+                except Exception as e:
+                    frappe.log_error(frappe.get_traceback(), "WhatsApp OTP Enqueue Error")
+
             return {"success": True, "message": "OTP sent successfully.", "otp_code": otp_code}  
         
         elif action == "verify_otp":

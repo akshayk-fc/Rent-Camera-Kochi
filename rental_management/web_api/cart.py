@@ -908,7 +908,7 @@ def delete_quotation(customer):
 
 
 @frappe.whitelist(allow_guest=True)
-def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_inclusive_tax=True):
+def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_inclusive_tax=True, payment_entry_name=None):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
@@ -974,7 +974,7 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_
             })
 
         sales_order.insert(ignore_permissions=True)
-
+        
         # Create Booking Entry
         booking_entry = frappe.new_doc("Booking Entry")
         booking_entry.customer = quotation.party_name
@@ -1002,9 +1002,21 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_
         booking_entry.insert(ignore_permissions=True)
 
         sales_order.custom_booking_entry = booking_entry.name
+        sales_order.submit()
+
+        if payment_entry_name:
+            pe_unallocated = frappe.db.get_value("Payment Entry", payment_entry_name, "unallocated_amount")
+            if pe_unallocated:
+                payment_entry = frappe.get_doc("Payment Entry", payment_entry_name)
+                payment_entry.append("references", {
+                    "reference_doctype": "Sales Order",
+                    "reference_name": sales_order.name,
+                    "allocated_amount": pe_unallocated
+                })
+                payment_entry.save(ignore_permissions=True)
+                payment_entry.submit()
 
         booking_entry.submit()
-        sales_order.submit()
 
         return {
             "message": f"Quotation '{quotation_name}' submitted, and Sales Order '{sales_order.name}' & Booking Entry '{booking_entry.name}' created successfully.",
@@ -1068,12 +1080,16 @@ def generate_otp(customer):
     otp_doc.otp = otp
     otp_doc.time = now_datetime()
     otp_doc.custom_total_amount = latest_total  # Add total amount to custom_total_amount field
-    otp_doc.custom_sms_type = "Order Confirmation"  # Set the custom_sms_type to "Order Confirmation"
+
+    if not customer_doc.get("custom_skip_notifications"):
+        otp_doc.custom_sms_type = "Order Confirmation"  # Set the custom_sms_type to "Order Confirmation"
+
     otp_doc.insert(ignore_permissions=True)
     
     # Log and Send OTP
     frappe.logger().info(f"Generated OTP: {otp} for customer {customer_doc.name}")
-    send_sms(customer_doc.mobile_no, f"Your OTP is {otp}. Quotation Amount: {latest_total}")
+    if not customer_doc.get("custom_skip_notifications"):
+        send_sms(customer_doc.mobile_no, f"Your OTP is {otp}. Quotation Amount: {latest_total}")
     
     # Return Response
     return {
@@ -1176,4 +1192,51 @@ def update_booking_entry_from_quotation(booking_entry_id, quotation_id):
 
     frappe.msgprint(f"Booking Entry {booking_entry_id} updated successfully with values from Quotation {quotation_id}.")
 
+from frappe.utils import flt
+
+@frappe.whitelist(allow_guest=True)
+def create_advance_payment(customer, amount, mode_of_payment, reference_no=None, remarks=None):
+    try:
+        # Create unallocated advance payment
+        payment_entry = frappe.new_doc("Payment Entry")
+        payment_entry.payment_type = "Receive"
+        payment_entry.party_type = "Customer"
+        payment_entry.party = customer
+        payment_entry.paid_amount = flt(amount)
+        payment_entry.received_amount = flt(amount)
+        payment_entry.mode_of_payment = mode_of_payment
+        if reference_no:
+            payment_entry.reference_no = reference_no
+        payment_entry.reference_date = frappe.utils.nowdate()
+        payment_entry.remarks = remarks or f"Advance Payment for {customer}"
+        
+        # Determine company and defaults
+        company = frappe.defaults.get_user_default("company") or frappe.get_all("Company")[0].name
+        payment_entry.company = company
+        
+        # Set accounts based on mode of payment
+        mop = frappe.get_doc("Mode of Payment", mode_of_payment)
+        paid_to = None
+        for account in mop.accounts:
+            if account.company == company:
+                paid_to = account.default_account
+                break
+        
+        if not paid_to:
+            frappe.throw(f"Default Account not found for Mode of Payment: {mode_of_payment} and Company: {company}")
+            
+        payment_entry.paid_to = paid_to
+        
+        payment_entry.flags.ignore_permissions = True
+        payment_entry.flags.ignore_mandatory = True
+        payment_entry.insert()
+        
+        return {
+            "status": "success",
+            "payment_entry": payment_entry.name,
+            "paid_amount": payment_entry.paid_amount
+        }
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "Advance Payment Creation Error")
+        return {"error": str(e)}
 

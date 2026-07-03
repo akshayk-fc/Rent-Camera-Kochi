@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { cancelBookingEntries } from "../../services/api";
+import React, { useState, useEffect } from "react";
+import { cancelBookingEntries, generateWhatsappOtp, verifyWhatsappOtp } from "../../services/api";
 
 const CancelBookingModal = ({
   isOpen,
@@ -13,6 +13,20 @@ const CancelBookingModal = ({
   bookingModal
 }) => {
   const [selectedRows, setSelectedRows] = useState([]);
+  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [otpValue, setOtpValue] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [timer, setTimer] = useState(60);
+
+  useEffect(() => {
+    let interval;
+    if (showOtpInput && timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [showOtpInput, timer]);
 
   const getCSRFToken = () => {
     return window.csrf_token;
@@ -34,8 +48,78 @@ const CancelBookingModal = ({
     }
   };
 
-  const handleCancelBooking = async () => {
+  const handleGenerateOtp = async () => {
     try {
+      setIsProcessing(true);
+      const csrfToken = getCSRFToken();
+      await generateWhatsappOtp(selectedRows, csrfToken, "cancel_booking");
+      addToast("OTP sent to your registered WhatsApp number.", "success");
+      setTimer(60);
+      setShowOtpInput(true);
+    } catch (error) {
+      addToast(error.message || "Error generating OTP.", "error");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+const handleVerifyOtp = async () => {
+
+  // Validation 1
+  if (!otpValue.trim()) {
+    addToast("Please enter OTP.", "error");
+    return;
+  }
+
+  // Validation 2
+  if (!/^\d+$/.test(otpValue)) {
+    addToast("OTP must contain only numbers.", "error");
+    return;
+  }
+
+  // Validation 3
+  if (otpValue.length !== 4) {
+    addToast("OTP must be exactly 4 digits.", "error");
+    return;
+  }
+
+  try {
+
+    setIsProcessing(true);
+    const csrfToken = getCSRFToken();
+    const firstSelectedEntry = reservedData.find(
+      (entry) => entry.booking_entry === selectedRows[0]
+    );
+    const phone = firstSelectedEntry?.custom_mobile_number;
+
+    if (!phone) {
+      throw new Error("Could not find mobile number for selected booking.");
+    }
+
+    await verifyWhatsappOtp(phone, otpValue, csrfToken);
+
+    addToast("OTP verified successfully.", "success");
+
+    setShowOtpInput(false);
+
+    // Directly call existing cancellation
+    await handleFinalCancelBooking();
+
+  } catch (error) {
+
+    addToast(error.message || "Invalid or expired OTP.", "error");
+
+  } finally {
+
+    setIsProcessing(false);
+
+  }
+
+};
+
+  const handleFinalCancelBooking = async () => {
+    try {
+      setIsProcessing(true);
       const csrfToken = getCSRFToken();
       const message = await cancelBookingEntries(selectedRows, csrfToken);
 
@@ -48,12 +132,15 @@ const CancelBookingModal = ({
         : "Successfully cancelled booking entry";
 
         addToast(alertMessage, "success");
+        setShowOtpInput(false);
+        setOtpValue("");
+        setSelectedRows([]);
         
-        // onRedirectToCameraList();
         await fetchData();
     } catch (error) {
       addToast(error.message || "Error canceling booking entries.", "error");
     } finally {
+      setIsProcessing(false);
       onClose();
     }
   };
@@ -179,31 +266,89 @@ const CancelBookingModal = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex justify-end px-6 py-4 border-t">
+        <div className="flex justify-end px-6 py-4 border-t items-center">
           <button
-            onClick={onClose}
+            onClick={() => {
+              setShowOtpInput(false);
+              setOtpValue("");
+              onClose();
+            }}
             className="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 mr-2"
           >
             Close
           </button>
-          {/* <button
-            className="bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600 mr-2"
-            disabled={selectedRows.length === 0}
-            onClick={() =>
-              console.log("Selected Rows for See Details:", selectedRows)
-            }
-          >
-            See Details
-          </button> */}
           <button
-            className="bg-[#F5C725] text-white px-4 py-2 rounded-md hover:bg-[#F5C725]"
-            disabled={selectedRows.length === 0}
-            onClick={handleCancelBooking}
+            className="bg-[#F5C725] text-white px-4 py-2 rounded-md hover:bg-[#F5C725] disabled:opacity-50"
+            disabled={selectedRows.length === 0 || isProcessing}
+            onClick={handleGenerateOtp}
           >
-            Cancel Booking
+            {isProcessing ? "Processing..." : "Cancel Booking"}
           </button>
         </div>
       </div>
+
+      {/* TEMPORARY UI TEST: Separate OTP Modal overlay */}
+      {showOtpInput && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60 z-[60]">
+          <div className="bg-white w-96 rounded-lg shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b">
+              <h2 className="text-lg font-semibold">Enter OTP</h2>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-gray-600 mb-4">Please enter the 4-digit OTP sent to your WhatsApp.</p>
+             <input
+  type="text"
+  placeholder="Enter OTP"
+  value={otpValue}
+  maxLength={4}
+  autoFocus
+  onChange={(e) => {
+    const value = e.target.value.replace(/\D/g, "");
+
+    if (value.length <= 4) {
+      setOtpValue(value);
+    }
+  }}
+  className="w-full border border-gray-300 px-3 py-2 rounded-md outline-none focus:border-[#F5C725]"
+/>
+              <div className="mt-4 flex justify-between items-center text-sm">
+                <span className="text-gray-500">
+                  {timer > 0 ? `Resend OTP in 00:${timer.toString().padStart(2, "0")}` : ""}
+                </span>
+                <button
+                  className="text-[#F5C725] font-semibold hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
+                  disabled={timer > 0 || isProcessing}
+                  onClick={handleGenerateOtp}
+                >
+                  Resend OTP
+                </button>
+              </div>
+            </div>
+            <div className="flex justify-end px-6 py-4 border-t bg-gray-50">
+              <button
+                onClick={() => {
+                  setShowOtpInput(false);
+                  setOtpValue("");
+                }}
+                className="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 mr-2"
+              >
+                Cancel
+              </button>
+              <button
+                className="bg-[#F5C725] text-white px-4 py-2 rounded-md hover:bg-[#e0b620] disabled:opacity-50"
+                disabled={
+                  otpValue.length !== 4 ||
+                  isProcessing
+              }
+                onClick={handleVerifyOtp}
+              >
+                Verify
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

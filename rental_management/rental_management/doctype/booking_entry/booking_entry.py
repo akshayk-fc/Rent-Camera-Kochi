@@ -37,6 +37,21 @@ class BookingEntry(Document):
         # SI links to BE, so it must cancel first or Frappe blocks BE cancel.
         self._cancel_linked_sales_invoices()
 
+        # Enforce WhatsApp OTP Validation unless bypassed (e.g., Early Return / System Action)
+        if not self.flags.ignore_cancel_otp:
+            phone = self.custom_mobile_number
+            if phone:
+                recent_otp = frappe.db.sql("""
+                    SELECT name FROM `tabOTP Verification` 
+                    WHERE phone = %s AND verified = 1 
+                    AND modified >= SUBTIME(NOW(), '0:15:0')
+                """, (phone,))
+                
+                if not recent_otp:
+                    frappe.throw("WhatsApp OTP Verification is required before cancellation.")
+            else:
+                frappe.throw("Customer has no phone number. OTP Verification required for cancellation.")
+
     def on_cancel(self):
         #frappe.throw(_("Could not cancel"))
         self._cancel_linked_sales_order()
@@ -482,6 +497,7 @@ def mark_early_return2(booking_entry, early_return_date):
     }
 
     # 1. Cancel BE → before_cancel cancels SI; on_cancel cancels SO + Quotation
+    be.flags.ignore_cancel_otp = True
     be.flags.ignore_permissions = True
     be.cancel()
 

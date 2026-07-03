@@ -36,7 +36,7 @@ frappe.listview_settings['Customer'] = {refresh: function(listview) {
                     { label: __('OTP Expiry Timer'), fieldname: 'otp_timer', fieldtype: 'HTML', hidden: 1 },
                     { label: __('Verify OTP'), fieldname: 'verify_otp', fieldtype: 'Button', hidden: 1, click: verifyOTP },
 
-                    { label: __('Alternative Number'), fieldname: 'custom_alternate_number', fieldtype: 'Data', hidden: 1 },
+                    { label: __('Whatsapp Number'), fieldname: 'custom_alternate_number', fieldtype: 'Data', hidden: 1 },
                     { label: __('Send Alternative OTP'), fieldname: 'send_alt_otp', fieldtype: 'Button', hidden: 1, click: sendAltOTP },
                     { label: __('Alternative OTP'), fieldname: 'alt_otp', fieldtype: 'Data', hidden: 1 },
                     { label: __('Alternative OTP Expiry Timer'), fieldname: 'alt_otp_timer', fieldtype: 'HTML', hidden: 1 },
@@ -97,7 +97,7 @@ frappe.listview_settings['Customer'] = {refresh: function(listview) {
                 }
                 frappe.call({
                     method: "rental_management.rental_management.customer_otp.handle_otp_and_customer",
-                    args: { mobile_no: data.custom_alternate_number, action: "send_otp" },
+                    args: { mobile_no: data.custom_alternate_number, action: "send_otp", is_whatsapp: 1 },
                     callback: function(r) {
                         if (r.message.success) {
                             frappe.show_alert(r.message.message);
