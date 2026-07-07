@@ -399,9 +399,10 @@ function App() {
       }
 
       const formattedData = filteredItems.map((item) => {
+        
         const itemId = item.item_id || item.name;
         const itemStock = item.stock_qty ?? 0;
-        const defaultStatus = itemStock > 0 ? "Available" : "Unavailable";
+        const defaultStatus = itemStock > 0 ? "Available" : "Rented";
 
         return {
           id: itemId,

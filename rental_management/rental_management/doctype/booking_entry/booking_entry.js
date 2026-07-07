@@ -46,32 +46,21 @@ frappe.ui.form.on("Booking Entry", {
       //console.log("Adding Cancel Booking button for status:", frm.doc.status);
       frm
         .add_custom_button(__("Cancel Booking"), function () {
-          frappe.confirm(
-            __("Are you sure you want to cancel this booking?"),
-            function () {
-              frappe.call({
-                method:
-                  "rental_management.rental_management.doctype.booking_entry.booking_entry.cancel_booking_entry",
+            frappe.call({
+                method: "rental_management.web_api.cancel_booking.generate_whatsapp_otp",
                 args: {
-                  booking_id: frm.doc.name,
+                    booking_entry_names: JSON.stringify([frm.doc.name]),
+                    action: "cancel_booking"
                 },
                 freeze: true,
-                freeze_message: __("Cancelling booking..."),
-                callback: function (response) {
-                  if (response.message) {
-                    frappe.msgprint(
-                      __("Booking {0} has been cancelled successfully.", [
-                        frm.doc.name,
-                      ])
-                    );
-                    frm.reload_doc();
-                  } else {
-                    frappe.msgprint(__("Error cancelling booking."));
-                  }
-                },
-              });
-            }
-          );
+                freeze_message: __("Sending OTP to WhatsApp..."),
+                callback: function(r) {
+                    if (r.message && r.message.status === "success") {
+                        let phone = r.message.phone;
+                        show_cancel_otp_dialog(frm, phone);
+                    }
+                }
+            });
         })
         .addClass("btn-dark");
     }
@@ -80,49 +69,44 @@ frappe.ui.form.on("Booking Entry", {
     if (frm.doc.docstatus === 1 && frm.doc.status === "Reserved") {
 
         frm.add_custom_button(__("Mark as Rented"), function () {
-
-            frappe.confirm(
-                __("Are you sure you want to mark this booking as Rented?"),
-
-                function () {
-
-                    frappe.call({
-                        method: "rental_management.rental_management.doctype.booking_entry.booking_entry.mark_as_rented",
-
-                        args: {
-                            booking_id: frm.doc.name
-                        },
-
-                        freeze: true,
-                        freeze_message: __("Updating Status..."),
-
-                        callback: function(r) {
-
-                            if (!r.exc) {
-
-                                frappe.show_alert({
-                                    message: __("Booking marked as Rented"),
-                                    indicator: "green"
-                                });
-
-                                frm.reload_doc();
-
-                            }
-
-                        }
-
-                    });
-
+            frappe.call({
+                method: "rental_management.web_api.cancel_booking.generate_whatsapp_otp",
+                args: {
+                    booking_entry_names: JSON.stringify([frm.doc.name]),
+                    action: "mark_as_rented"
+                },
+                freeze: true,
+                freeze_message: __("Sending OTP to WhatsApp..."),
+                callback: function(r) {
+                    if (r.message && r.message.status === "success") {
+                        let phone = r.message.phone;
+                        show_otp_dialog(frm, phone);
+                    }
                 }
-
-            );
-
+            });
         });
-
-    
-
-}
+    }
   },
+  before_cancel(frm) {
+    if (!frm.otp_verified) {
+      frappe.call({
+          method: "rental_management.web_api.cancel_booking.generate_whatsapp_otp",
+          args: {
+              booking_entry_names: JSON.stringify([frm.doc.name]),
+              action: "cancel_booking"
+          },
+          freeze: true,
+          freeze_message: __("Sending OTP to WhatsApp..."),
+          callback: function(r) {
+              if (r.message && r.message.status === "success") {
+                  let phone = r.message.phone;
+                  show_cancel_otp_dialog(frm, phone);
+              }
+          }
+      });
+      return false; // Intercept and block the standard cancellation
+    }
+  }
 });
 
 
@@ -272,3 +256,161 @@ function show_early_return_dialog(frm) {
     d.show();
 }
 
+function show_otp_dialog(frm, phone) {
+    const d = new frappe.ui.Dialog({
+        title: __("WhatsApp OTP Verification"),
+        fields: [
+            {
+                fieldname: "info_html",
+                fieldtype: "HTML",
+                options: `<div class="text-muted small" style="margin-bottom:10px;">
+                    Enter the 4-digit OTP sent to WhatsApp number: <b>${phone}</b>
+                </div>`,
+            },
+            {
+                fieldname: "otp",
+                label: __("Enter OTP"),
+                fieldtype: "Data",
+                reqd: 1,
+            }
+        ],
+        primary_action_label: __("Verify"),
+        primary_action(values) {
+            let otp = values.otp;
+            if (!otp || otp.length !== 4 || !/^\d+$/.test(otp)) {
+                frappe.msgprint(__("OTP must be exactly 4 digits."));
+                return;
+            }
+            
+            frappe.call({
+                method: "rental_management.web_api.cancel_booking.verify_whatsapp_otp",
+                args: {
+                    phone: phone,
+                    otp: otp
+                },
+                freeze: true,
+                freeze_message: __("Verifying OTP..."),
+                callback: function(r) {
+                    if (r.message && r.message.verified) {
+                        d.hide();
+                        frappe.show_alert({ message: __("OTP Verified Successfully"), indicator: "green" });
+                        
+                        // Proceed to mark as rented
+                        frappe.call({
+                            method: "rental_management.rental_management.doctype.booking_entry.booking_entry.mark_as_rented",
+                            args: { booking_id: frm.doc.name },
+                            freeze: true,
+                            freeze_message: __("Updating Status..."),
+                            callback: function(r2) {
+                                if (!r2.exc) {
+                                    frappe.show_alert({ message: __("Booking marked as Rented"), indicator: "green" });
+                                    frm.reload_doc();
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    });
+    
+    // Disable verify button initially
+    d.get_primary_btn().prop("disabled", true);
+    
+    // Listen for keyup to enforce numeric & 4-digit validation live
+    d.$wrapper.find('input[data-fieldname="otp"]').on('input', function() {
+        let val = $(this).val();
+        val = val.replace(/\\D/g, "");
+        if (val.length > 4) val = val.substring(0, 4);
+        $(this).val(val);
+        d.set_value("otp", val); // sync with dialog state
+        
+        if (val.length === 4) {
+            d.get_primary_btn().prop("disabled", false);
+        } else {
+            d.get_primary_btn().prop("disabled", true);
+        }
+    });
+
+    d.show();
+}
+
+function show_cancel_otp_dialog(frm, phone) {
+    const d = new frappe.ui.Dialog({
+        title: __("Verify WhatsApp OTP"),
+        fields: [
+            {
+                fieldname: "info_html",
+                fieldtype: "HTML",
+                options: `<div class="text-muted small" style="margin-bottom:10px;">
+                    Enter the 4-digit OTP sent to WhatsApp number: <b>${phone}</b>
+                </div>`,
+            },
+            {
+                fieldname: "otp",
+                label: __("OTP"),
+                fieldtype: "Data",
+                reqd: 1,
+            }
+        ],
+        primary_action_label: __("Verify"),
+        primary_action(values) {
+            let otp = values.otp;
+            if (!otp || otp.length !== 4 || !/^\d+$/.test(otp)) {
+                frappe.msgprint(__("OTP must be exactly 4 digits."));
+                return;
+            }
+            
+            frappe.call({
+                method: "rental_management.web_api.cancel_booking.verify_whatsapp_otp",
+                args: { phone: phone, otp: otp },
+                freeze: true,
+                freeze_message: __("Verifying OTP..."),
+                callback: function(r) {
+                    if (r.message && r.message.verified) {
+                        d.hide();
+                        frappe.show_alert({ message: __("OTP Verified Successfully"), indicator: "green" });
+                        
+                        frm.otp_verified = true;
+                        
+                        // Proceed to cancel using the custom backend function natively expected by "Cancel Booking"
+                        frappe.call({
+                            method: "rental_management.rental_management.doctype.booking_entry.booking_entry.cancel_booking_entry",
+                            args: { booking_id: frm.doc.name },
+                            freeze: true,
+                            freeze_message: __("Cancelling booking..."),
+                            callback: function(r2) {
+                                if (!r2.exc) {
+                                    frappe.show_alert({ message: __("Booking Cancelled"), indicator: "green" });
+                                    frm.reload_doc();
+                                } else {
+                                    frappe.msgprint(__("Error cancelling booking."));
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    });
+    
+    // Disable verify button initially
+    d.get_primary_btn().prop("disabled", true);
+    
+    // Listen for keyup to enforce numeric & 4-digit validation live
+    d.$wrapper.find('input[data-fieldname="otp"]').on('input', function() {
+        let val = $(this).val();
+        val = val.replace(/\D/g, "");
+        if (val.length > 4) val = val.substring(0, 4);
+        $(this).val(val);
+        d.set_value("otp", val);
+        
+        if (val.length === 4) {
+            d.get_primary_btn().prop("disabled", false);
+        } else {
+            d.get_primary_btn().prop("disabled", true);
+        }
+    });
+
+    d.show();
+}

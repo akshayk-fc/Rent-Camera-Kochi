@@ -551,13 +551,15 @@ export const CreateSaleOrder = async (
   quotationName,
   salesPerson,
   csrfToken,
-  isInclusiveTax
+  isInclusiveTax,
+  paymentEntryName = null
 ) => {
   try {
     const payload = {
       quotation_name: quotationName,
       sales_person: salesPerson,
       is_inclusive_tax: isInclusiveTax,
+      payment_entry_name: paymentEntryName
     };
     const response = await axios.post(
       `${VITE_PUBLIC_CART_URL}.submit_and_create_sales_order_booking`,
@@ -592,6 +594,31 @@ export const CreateSaleOrder = async (
       "Failed to create sale order";
 
     throw new Error(errorMessage);
+  }
+};
+
+export const createAdvancePayment = async (customer, amount, modeOfPayment, referenceNo, remarks, csrfToken) => {
+  try {
+    const payload = {
+      customer,
+      amount,
+      mode_of_payment: modeOfPayment,
+      reference_no: referenceNo,
+      remarks,
+    };
+    const response = await axios.post(
+      `${VITE_PUBLIC_CART_URL}.create_advance_payment`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Failed to create advance payment");
   }
 };
 
@@ -756,5 +783,43 @@ export const rentalReturnBooking = async (
     throw new Error(
       error.response?.data?.message || "Error processing rental return booking"
     );
+  }
+};
+
+export const generateWhatsappOtp = async (bookingEntryNames, csrfToken, action = "cancel_booking") => {
+  try {
+    const payload = { booking_entry_names: bookingEntryNames, action: action };
+    const response = await axios.post(
+      `${VITE_PUBLIC_CANCEL_BOOKING}.generate_whatsapp_otp`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+    return response.data.message;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Failed to generate whatsapp otp");
+  }
+};
+
+export const verifyWhatsappOtp = async (phone, enteredOtp, csrfToken) => {
+  try {
+    const payload = { phone: phone, otp: enteredOtp };
+    const response = await axios.post(
+      `${VITE_PUBLIC_CANCEL_BOOKING}.verify_whatsapp_otp`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": csrfToken,
+        },
+      }
+    );
+    return response.data.message;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Failed to verify whatsapp otp");
   }
 };

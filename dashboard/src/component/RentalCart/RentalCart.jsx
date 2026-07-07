@@ -18,6 +18,7 @@ import {
 } from "../../services/api.jsx";
 import ConfirmCheckoutModal from "../ConfirmationModal/ConfirmCheckoutModal.jsx";
 import QuotationSubmitModal from "../ConfirmationModal/QuotationSubmitModal.jsx";
+import AdvancePaymentModal from "../AdvancePaymentModal/AdvancePaymentModal.jsx";
 import {
   VITE_PUBLIC_REDIRECT_URL,
   VITE_PUBLIC_SINGLE_CART,
@@ -60,6 +61,8 @@ function RentalCart({
   const [timer, setTimer] = useState(0);
   const timerRef = useRef(null);
   const [isInclusiveTax, setIsInclusiveTax] = useState(true);
+  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
+  const [advancePaymentDetails, setAdvancePaymentDetails] = useState(null);
 
   // API Functionalities.
 
@@ -244,7 +247,8 @@ function RentalCart({
             quotationName,
             selectedSalesPerson,
             csrfToken,
-            isInclusiveTax
+            isInclusiveTax,
+            advancePaymentDetails ? advancePaymentDetails.payment_entry : null
           );
 
           if (submitResponse.message?.message) {
@@ -264,7 +268,7 @@ function RentalCart({
             }
           } else {
             addToast(
-              "An error occurred while processing the checkout.",
+              submitResponse.message?.error || "An error occurred while processing the checkout.",
               "error"
             );
           }
@@ -1037,17 +1041,48 @@ function RentalCart({
             </div>
           </div>
 
-          <button
-            onClick={confirmToCheckout}
-            className={`mt-4 px-4 py-2 rounded-lg ${
-              isOtpVerified
-                ? "bg-green-500 font-semibold text-white"
-                : "bg-gray-300 text-gray cursor-not-allowed"
-            }`}
-            disabled={!isOtpVerified}
-          >
-            Confirm to Checkout
-          </button>
+          {isOtpVerified && !advancePaymentDetails && (
+            <div className="flex flex-col sm:flex-row gap-4 w-full mt-4">
+              <button
+                onClick={() => setShowAdvanceModal(true)}
+                className="w-full sm:w-1/2 bg-yellow-500 font-semibold text-white px-4 py-2 rounded-lg hover:bg-yellow-600"
+              >
+                Collect Advance Payment
+              </button>
+              <button
+                onClick={confirmToCheckout}
+                className="w-full sm:w-1/2 bg-gray-500 font-semibold text-white px-4 py-2 rounded-lg hover:bg-gray-600"
+              >
+                Skip & Confirm Booking
+              </button>
+            </div>
+          )}
+
+          {advancePaymentDetails && (
+            <div className="mt-4 p-4 border border-green-500 rounded-lg bg-green-50">
+              <h3 className="font-semibold text-green-700">Advance Paid: Rs {advancePaymentDetails.paid_amount}</h3>
+              <p className="text-sm text-green-600 mb-2">Payment Entry: {advancePaymentDetails.payment_entry}</p>
+              <button
+                onClick={confirmToCheckout}
+                className="w-full bg-green-500 font-semibold text-white px-4 py-2 rounded-lg hover:bg-green-600"
+              >
+                Confirm Booking
+              </button>
+            </div>
+          )}
+
+          <AdvancePaymentModal
+            isOpen={showAdvanceModal}
+            onClose={() => setShowAdvanceModal(false)}
+            onSuccess={(data) => {
+              setAdvancePaymentDetails(data);
+              setShowAdvanceModal(false);
+            }}
+            customer={selectedCustomer}
+            defaultAmount={grandTotal}
+            csrfToken={getCSRFToken()}
+            addToast={addToast}
+          />
 
           <QuotationSubmitModal
             isOpen={isClearCartModalOpen}

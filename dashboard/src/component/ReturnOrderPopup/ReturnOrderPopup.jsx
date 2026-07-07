@@ -13,6 +13,8 @@ import {
   rentalReturnBooking,
   getProductBundleList,
   createPaymentEntry,
+  generateWhatsappOtp,
+  verifyWhatsappOtp,
 } from "../../services/api";
 import { IoMdClose } from "react-icons/io";
 import ExtendBookingItem from "./ExtendBookingItem";
@@ -44,6 +46,22 @@ function ReturnOrderPopup({
   const [selectedRows, setSelectedRows] = useState([]);
   const [itemNames, setItemNames] = useState([]);
   const [bundleIds, setBundleIds] = useState(new Set());
+  
+  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [otpValue, setOtpValue] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [timer, setTimer] = useState(60);
+  const [phoneNumber, setPhoneNumber] = useState("");
+
+  useEffect(() => {
+    let interval;
+    if (showOtpInput && timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [showOtpInput, timer]);
 
   const handleOpenExtendModal = () => setExtendModalOpen(true);
   const handleCloseExtendModal = () => setExtendModalOpen(false);
@@ -176,7 +194,66 @@ function ReturnOrderPopup({
   }, [show, initialTab]);
 
 
-  const handleReturnBooking = async () => {
+  const handleGenerateOtp = async () => {
+    try {
+      setIsProcessing(true);
+      const csrfToken = getCSRFToken();
+      const response = await generateWhatsappOtp([id], csrfToken, "return_booking");
+      
+      // The API response structure depends on the backend implementation, but we know
+      // the backend returns {status: "success", message: "...", phone: "..."}. 
+      // The generateWhatsappOtp API wrapper in services/api.jsx returns `response.data.message` 
+      // which means we get the object containing the phone number.
+      if (response && response.phone) {
+        setPhoneNumber(response.phone);
+      }
+      addToast("OTP sent to your registered WhatsApp number.", "success");
+      setTimer(60);
+      setShowOtpInput(true);
+    } catch (error) {
+      addToast(error.message || "Error generating OTP.", "error");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otpValue.trim()) {
+      addToast("Please enter OTP.", "error");
+      return;
+    }
+    if (!/^\d+$/.test(otpValue)) {
+      addToast("OTP must contain only numbers.", "error");
+      return;
+    }
+    if (otpValue.length !== 4) {
+      addToast("OTP must be exactly 4 digits.", "error");
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      const csrfToken = getCSRFToken();
+      
+      if (!phoneNumber) {
+        throw new Error("Phone number is missing. Please regenerate OTP.");
+      }
+
+      await verifyWhatsappOtp(phoneNumber, otpValue, csrfToken);
+      
+      addToast("OTP verified successfully.", "success");
+      setShowOtpInput(false);
+      
+      // Proceed with the final return booking
+      await handleFinalReturnBooking();
+    } catch(error) {
+      addToast(error.message || "Invalid or expired OTP.", "error");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handlePreReturnBooking = async () => {
     try {
       if (selectedItems.some((item) => !item.item_code || !item.rate)) {
         addToast(
@@ -194,11 +271,22 @@ function ReturnOrderPopup({
         return;
       }
 
-      if (acceptedItems === false) {
+      if (acceptedItems === false || Object.keys(acceptedItems).length === 0) {
         addToast("Please choose any item before Returning", "error");
         return;
       }
 
+      // If validations pass, generate OTP instead of returning directly
+      await handleGenerateOtp();
+
+    } catch (error) {
+      console.error("Pre Return Validation Failed:", error);
+    }
+  };
+
+  const handleFinalReturnBooking = async () => {
+    try {
+      setIsProcessing(true);
       const bookingEntryId = id;
       const additionalCharges = selectedItems;
       const itemWarehouses = Object.entries(selectedWarehouses).map(
@@ -245,6 +333,9 @@ function ReturnOrderPopup({
       }
     } catch (error) {
       console.error("Return Booking Failed:", error);
+      addToast(error.message || "Return Booking Failed.", "error");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -593,10 +684,11 @@ function ReturnOrderPopup({
                 </button>
                 {!isBookingReturned && (
                   <button
-                    className="ml-2 text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold cursor-pointer"
-                    onClick={handleReturnBooking}
+                    className="ml-2 text-black px-4 py-2 rounded-lg border bg-yellow-400 border-yellow-400 text-sm font-bold cursor-pointer disabled:opacity-50"
+                    onClick={handlePreReturnBooking}
+                    disabled={isProcessing}
                   >
-                    Return Booking
+                    {isProcessing ? "Processing..." : "Return Booking"}
                   </button>
                 )}
               </div>
@@ -674,6 +766,67 @@ function ReturnOrderPopup({
         itemNames={itemNames}
         fetchData={fetchData}
       />
+
+      {/* WhatsApp OTP Verification Modal Overlay */}
+      {showOtpInput && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60 z-[60]">
+          <div className="bg-white w-96 rounded-lg shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b">
+              <h2 className="text-lg font-semibold">Verify WhatsApp OTP</h2>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-gray-600 mb-4">Please enter the 4-digit OTP sent to your WhatsApp.</p>
+              <input
+                type="text"
+                placeholder="Enter OTP"
+                value={otpValue}
+                maxLength={4}
+                autoFocus
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, "");
+                  if (value.length <= 4) {
+                    setOtpValue(value);
+                  }
+                }}
+                className="w-full border border-gray-300 px-3 py-2 rounded-md outline-none focus:border-[#F5C725]"
+              />
+              <div className="mt-4 flex justify-between items-center text-sm">
+                <span className="text-gray-500">
+                  {timer > 0 ? `Resend OTP in 00:${timer.toString().padStart(2, "0")}` : ""}
+                </span>
+                <button
+                  className="text-[#F5C725] font-semibold hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
+                  disabled={timer > 0 || isProcessing}
+                  onClick={handleGenerateOtp}
+                >
+                  Resend OTP
+                </button>
+              </div>
+            </div>
+            <div className="flex justify-end px-6 py-4 border-t bg-gray-50">
+              <button
+                onClick={() => {
+                  setShowOtpInput(false);
+                  setOtpValue("");
+                }}
+                className="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 mr-2"
+              >
+                Cancel
+              </button>
+              <button
+                className="bg-[#F5C725] text-white px-4 py-2 rounded-md hover:bg-[#e0b620] disabled:opacity-50"
+                disabled={
+                  otpValue.length !== 4 ||
+                  isProcessing
+                }
+                onClick={handleVerifyOtp}
+              >
+                Verify
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
