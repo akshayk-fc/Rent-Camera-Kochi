@@ -35,7 +35,7 @@ const AdvancePaymentModal = ({
         customer,
         amount,
         modeOfPayment,
-        referenceNo,
+        // referenceNo,
         remarks,
         csrfToken
       );
@@ -90,7 +90,7 @@ const AdvancePaymentModal = ({
               <option value="Cheque">Cheque</option>
             </select>
           </div>
-          <div className="mb-4">
+          {/* <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Reference Number
             </label>
@@ -101,7 +101,7 @@ const AdvancePaymentModal = ({
               className="w-full border border-gray-300 rounded-md p-2 text-black"
               placeholder="e.g. Transaction ID"
             />
-          </div>
+          </div> */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Remarks

@@ -12,9 +12,14 @@ def rental_return_booking(
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
                                             
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+        
+        # Parse additional_charges early so that "[]" becomes an empty list and evaluates to False
+        if isinstance(additional_charges, str):
+            additional_charges = frappe.parse_json(additional_charges)
 
         # Enforce WhatsApp OTP Validation for Return Booking
-        phone = booking_entry.custom_mobile_number
+        customer_doc = frappe.get_doc("Customer", booking_entry.customer)
+        phone = customer_doc.custom_alternate_number or booking_entry.custom_mobile_number
         if phone:
             recent_otp = frappe.db.sql("""
                 SELECT name FROM `tabOTP Verification` 
@@ -35,7 +40,6 @@ def rental_return_booking(
             additional_charge_invoice(booking_entry_id, additional_charges)
             return {"message": "Additional charges added successfully."}
 
-        customer = update_customer_status(booking_entry_id, black_list, yellow_list, remarks)
         stock_response = create_stock_entry_on_return(booking_entry_id, item_warehouses)
         
         remark_responses = []
@@ -44,72 +48,82 @@ def rental_return_booking(
                 if "item_name" in item and "remark" in item:
                     remark_responses.append(add_remark_to_item(item["item_name"], item["remark"]))
         
-        # If no additional charges, return only stock and customer updates
-        if not additional_charges:
+        # If no additional charges and no item warehouses, we can't do much
+        if not additional_charges and not item_warehouses:
             return {
                 "stock_response": stock_response, 
                 "customer": customer,
                 "remark_responses": remark_responses
             }
         
+        existing_invoice = frappe.db.get_value("Sales Invoice Item", {"sales_order": booking_entry.sales_order, "docstatus": ["!=", 2]}, "parent")
 
+        if existing_invoice:
+            customer = update_customer_status(booking_entry_id, black_list, yellow_list, remarks)
+            if additional_charges:
+                additional_response = additional_charge_invoice(booking_entry_id, additional_charges)
+                return {
+                    "message": "Additional charges invoice created successfully.",
+                    "additional_invoice": additional_response.get("sales_invoice_name"),
+                    "stock_response": stock_response,
+                    "customer": customer,
+                    "remark_responses": remark_responses
+                }
+            else:
+                return {
+                    "stock_response": stock_response, 
+                    "customer": customer,
+                    "remark_responses": remark_responses
+                }
+        
+
+        from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
         sales_order = frappe.get_doc("Sales Order", booking_entry.sales_order)
-        sales_invoice = get_mapped_doc("Sales Order", sales_order.name, {
-            "Sales Order": {
-                "doctype": "Sales Invoice",
-                "field_map": {
-                    "name": "sales_order",
-                    "customer": "customer",
-                    "custom_rental_from_date": "custom_rental_from_date",
-                    "custom_rental_to_date": "custom_rental_to_date",
-                    "custom_actual_to_date": "custom_actual_to_date"
-                }
-            },
-            "Booking Details": {
-                "doctype": "Booking Details SAL",
-                "field_map": {
-                    "rental_item_id": "rental_item_id",
-                    "item_name": "item_name",
-                    "pricelist_name": "pricelist_name",
-                    "price": "price",
-                    "quantity": "quantity",
-                    "amount": "amount",
-                }
-            }
-        }, ignore_permissions=True)
+        sales_invoice = make_sales_invoice(sales_order.name, ignore_permissions=True)
+        
+        # Manually map custom rental items since standard mapper skips custom child tables
+        for item in sales_order.custom_rental_items:
+            sales_invoice.append("custom_rental_items", {
+                "rental_item_id": item.rental_item_id,
+                "item_name": item.item_name,
+                "pricelist_name": item.pricelist_name,
+                "price": item.price,
+                "quantity": item.quantity,
+                "amount": item.amount
+            })
 
         sales_invoice.custom_booking_entry = booking_entry_id
         sales_invoice.due_date = frappe.utils.nowdate()
 
         total_amount = sum(item.amount for item in sales_invoice.items)
 
-        # Convert additional_charges from JSON string (if necessary)
-        if isinstance(additional_charges, str):
-            additional_charges = frappe.parse_json(additional_charges)
-
         # Validate and append additional charge items
-        for charge in additional_charges:
-            item_code = charge.get("item_code")
-            rate = charge.get("rate", 0)
+        if additional_charges:
+            for charge in additional_charges:
+                item_code = charge.get("item_code")
+                rate = charge.get("rate", 0)
 
-            if not item_code:
-                return {"error": "Missing 'item_code' in additional_charges."}
-            
-            if not frappe.db.exists("Item", item_code):
-                return {"error": f"Item '{item_code}' does not exist."}
+                if not item_code:
+                    return {"error": "Missing 'item_code' in additional_charges."}
+                
+                if not frappe.db.exists("Item", item_code):
+                    return {"error": f"Item '{item_code}' does not exist."}
 
-            sales_invoice.append("items", {
-                "item_code": item_code,
-                "qty": 1,
-                "rate": rate,
-                "amount": rate
-            })
-            total_amount += float(rate)
+                sales_invoice.append("items", {
+                    "item_code": item_code,
+                    "qty": 1,
+                    "rate": rate,
+                    "amount": rate
+                })
+                total_amount += float(rate)
 
         sales_invoice.flags.ignore_permissions = True
         sales_invoice.save()
         sales_invoice.submit()
         frappe.db.commit()
+
+        # Update customer status at the very end to prevent ERPNext blacklist validation from blocking invoice submission
+        customer = update_customer_status(booking_entry_id, black_list, yellow_list, remarks)
 
         return {
             "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry '{booking_entry_id}'.",
@@ -187,7 +201,7 @@ def create_stock_entry_on_return(booking_entry_id, item_warehouses=None):
         stock_entry.flags.ignore_permissions = True                      
         stock_entry.insert()
         stock_entry.submit()
-        frappe.db.commit()
+        # frappe.db.commit()
         
         if stock_entry:
             status = update_status(booking_entry_id=booking_entry_id)
@@ -234,7 +248,7 @@ def update_customer_status(booking_entry_id, black_list=None, yellow_list=None, 
         "custom_yellow_list": 1 if yellow_list else 0,
         "custom_remarks": remarks or ""
     })
-    frappe.db.commit() 
+    # frappe.db.commit() 
 
     return {
         "status": "success",
@@ -303,12 +317,8 @@ def update_status(booking_entry_id):
     #     status = 'Document pending to return'
 
     if status:
-        frappe.db.sql("""
-            UPDATE `tabBooking Entry`
-            SET status = %s
-            WHERE name = %s
-        """, (status, booking_entry_id))
-        frappe.db.commit()
+        frappe.db.set_value("Booking Entry", booking_entry_id, "status", status)
+        # frappe.db.commit()
 
     return status
 
@@ -420,44 +430,31 @@ def update_fully_returned_items(booking_entry_id):
         
     if updated:
         booking_entry.save()
-        frappe.db.commit()  
+        # frappe.db.commit()  
         
         
 def additional_charge_invoice(booking_entry_id, additional_charges):
     booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
+    from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
     sales_order = frappe.get_doc("Sales Order", booking_entry.sales_order)
-    sales_invoice = get_mapped_doc("Sales Order", sales_order.name, {
-        "Sales Order": {
-            "doctype": "Sales Invoice",
-            "field_map": {
-                "name": "sales_order",
-                "customer": "customer",
-                "custom_rental_from_date": "custom_rental_from_date",
-                "custom_rental_to_date": "custom_rental_to_date",
-                "custom_actual_to_date": "custom_actual_to_date"
-            }
-        },
-        "Booking Details": {
-            "doctype": "Booking Details SAL",
-            "field_map": {
-                "rental_item_id": "rental_item_id",
-                "item_name": "item_name",
-                "pricelist_name": "pricelist_name",
-                "price": "price",
-                "quantity": "quantity",
-                "amount": "amount",
-            }
-        }
-    }, ignore_permissions=True)
+    sales_invoice = make_sales_invoice(sales_order.name, ignore_permissions=True)
+    
+    for item in sales_order.custom_rental_items:
+        sales_invoice.append("custom_rental_items", {
+            "rental_item_id": item.rental_item_id,
+            "item_name": item.item_name,
+            "pricelist_name": item.pricelist_name,
+            "price": item.price,
+            "quantity": item.quantity,
+            "amount": item.amount
+        })
 
     sales_invoice.custom_booking_entry = booking_entry_id
     sales_invoice.due_date = frappe.utils.nowdate()
 
-    total_amount = sum(item.amount for item in sales_invoice.items)
-
-    # Convert additional_charges from JSON string (if necessary)
-    if isinstance(additional_charges, str):
-        additional_charges = frappe.parse_json(additional_charges)
+    # Clear mapped items to make this a purely standalone additional charges invoice
+    sales_invoice.set("items", [])
+    total_amount = 0
 
     # Validate and append additional charge items
     for charge in additional_charges:
@@ -481,7 +478,7 @@ def additional_charge_invoice(booking_entry_id, additional_charges):
     sales_invoice.flags.ignore_permissions = True
     sales_invoice.save()
     sales_invoice.submit()
-    frappe.db.commit()
+    # frappe.db.commit()
 
     return {
         "message": f"Sales Invoice '{sales_invoice.name}' created successfully for Booking Entry Additional Charges '{booking_entry_id}'.",

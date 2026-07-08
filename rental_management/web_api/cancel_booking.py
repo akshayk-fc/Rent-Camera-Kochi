@@ -144,7 +144,7 @@ def generate_whatsapp_otp(booking_entry_names, action="cancel_booking"):
 
 @frappe.whitelist(allow_guest=True)
 def verify_whatsapp_otp(phone, otp):
-    otp_entry = frappe.get_all("OTP Verification", filters={"phone": phone, "otp": otp, "verified": 0}, limit=1)
+    otp_entry = frappe.get_all("OTP Verification", filters={"phone": phone, "otp": otp, "verified": 0}, limit=1, ignore_permissions=True)
     
     if otp_entry:
         doc = frappe.get_doc("OTP Verification", otp_entry[0].name)
