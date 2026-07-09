@@ -12,7 +12,7 @@ def rental_return_booking(
             return {"error": f"Booking Entry '{booking_entry_id}' does not exist."}
                                             
         booking_entry = frappe.get_doc("Booking Entry", booking_entry_id)
-        
+        booking_entry.set("status", "Returned")
         # Parse additional_charges early so that "[]" becomes an empty list and evaluates to False
         if isinstance(additional_charges, str):
             additional_charges = frappe.parse_json(additional_charges)

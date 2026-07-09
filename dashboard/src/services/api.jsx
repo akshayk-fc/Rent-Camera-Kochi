@@ -552,14 +552,17 @@ export const CreateSaleOrder = async (
   salesPerson,
   csrfToken,
   isInclusiveTax,
-  paymentEntryName = null
+  paymentEntryName = null,
+  deliveryCharges,
 ) => {
   try {
     const payload = {
       quotation_name: quotationName,
       sales_person: salesPerson,
       is_inclusive_tax: isInclusiveTax,
-      payment_entry_name: paymentEntryName
+      payment_entry_name: paymentEntryName,
+      delivery_charges: deliveryCharges,
+
     };
     const response = await axios.post(
       `${VITE_PUBLIC_CART_URL}.submit_and_create_sales_order_booking`,

@@ -398,6 +398,7 @@ def process_quotation(quotation_name, booking_entry_id):
         sales_order.custom_rental_to_date = quotation.custom_rental_to_date
         sales_order.custom_actual_to_date_ = quotation.custom_actual_to_date
         sales_order.custom_is_extension = 1
+        sales_order.custom_booking_entry = booking_entry_id  # Link to
         be = frappe.get_doc("Booking Entry", booking_entry_id)
         # Ensure taxes are loaded once (if template exists)
         # Load taxes only if not already present
@@ -464,72 +465,72 @@ def process_quotation(quotation_name, booking_entry_id):
         # -----------------------------
         # Create Sales Invoice
         # -----------------------------
-        sales_invoice = frappe.new_doc("Sales Invoice")
-        sales_invoice.customer = quotation.party_name
-        sales_invoice.due_date = delivery_date
+        # sales_invoice = frappe.new_doc("Sales Invoice")
+        # sales_invoice.customer = quotation.party_name
+        # sales_invoice.due_date = delivery_date
 
-        sales_invoice.custom_rental_from_date = quotation.custom_rental_from_date
-        sales_invoice.custom_rental_to_date = quotation.custom_rental_to_date
-        sales_invoice.custom_actual_to_date_ = quotation.custom_actual_to_date
-        sales_invoice.custom_is_extended = 1
-        sales_invoice.custom_booking_entry = booking_entry_id
-        #sales_invoice.taxes_and_charges = "Output GST In-state"
-        # if be.custom_is_gst:
+        # sales_invoice.custom_rental_from_date = quotation.custom_rental_from_date
+        # sales_invoice.custom_rental_to_date = quotation.custom_rental_to_date
+        # sales_invoice.custom_actual_to_date_ = quotation.custom_actual_to_date
+        # sales_invoice.custom_is_extended = 1
+        # sales_invoice.custom_booking_entry = booking_entry_id
+        # #sales_invoice.taxes_and_charges = "Output GST In-state"
+        # # if be.custom_is_gst:
+        # #     tax_template = frappe.db.get_value(
+        # #         "Sales Taxes and Charges Template",
+        # #         {"company": sales_order.company},
+        # #         "name"
+        # #     )
+        # #     if tax_template:
+        # #         sales_invoice.taxes_and_charges = tax_template
+        # #         sales_invoice.run_method("set_missing_values")
+        # #         sales_invoice.run_method("calculate_taxes_and_totals")
+        # # else:
+        # #     sales_invoice.taxes_and_charges = ""
+        # #     sales_invoice.set("taxes", [])
+        # #     sales_invoice.total_taxes_and_charges = 0
+        # #     sales_invoice.base_total_taxes_and_charges = 0
+        # # Load taxes only if not already present
+        # if not sales_invoice.taxes:
         #     tax_template = frappe.db.get_value(
         #         "Sales Taxes and Charges Template",
-        #         {"company": sales_order.company},
+        #         {"company": sales_invoice.company},
         #         "name"
         #     )
         #     if tax_template:
         #         sales_invoice.taxes_and_charges = tax_template
-        #         sales_invoice.run_method("set_missing_values")
-        #         sales_invoice.run_method("calculate_taxes_and_totals")
-        # else:
-        #     sales_invoice.taxes_and_charges = ""
-        #     sales_invoice.set("taxes", [])
-        #     sales_invoice.total_taxes_and_charges = 0
-        #     sales_invoice.base_total_taxes_and_charges = 0
-        # Load taxes only if not already present
-        if not sales_invoice.taxes:
-            tax_template = frappe.db.get_value(
-                "Sales Taxes and Charges Template",
-                {"company": sales_invoice.company},
-                "name"
-            )
-            if tax_template:
-                sales_invoice.taxes_and_charges = tax_template
-                sales_invoice.run_method("set_taxes")  # ✅ correct method
+        #         sales_invoice.run_method("set_taxes")  # ✅ correct method
 
-        # Toggle "Is this Tax included in Basic Rate?"
-        if sales_invoice.taxes:
-            for tax in sales_invoice.taxes:
-                tax.included_in_print_rate = 1 if be.custom_is_gst else 0
+        # # Toggle "Is this Tax included in Basic Rate?"
+        # if sales_invoice.taxes:
+        #     for tax in sales_invoice.taxes:
+        #         tax.included_in_print_rate = 1 if be.custom_is_gst else 0
 
-        # Recalculate totals
-        sales_invoice.run_method("calculate_taxes_and_totals")
+        # # Recalculate totals
+        # sales_invoice.run_method("calculate_taxes_and_totals")
 
-        # Custom Rental Items
-        for item in quotation.custom_rental_items:
-            sales_invoice.append("custom_rental_items", {
-                "rental_item_id": item.rental_item_id,
-                "item_name": item.item_name,
-                "quantity": item.quantity,
-                "pricelist_name": item.pricelist_name,
-                "price": item.price,
-                "amount": item.amount
-            })
+        # # Custom Rental Items
+        # for item in quotation.custom_rental_items:
+        #     sales_invoice.append("custom_rental_items", {
+        #         "rental_item_id": item.rental_item_id,
+        #         "item_name": item.item_name,
+        #         "quantity": item.quantity,
+        #         "pricelist_name": item.pricelist_name,
+        #         "price": item.price,
+        #         "amount": item.amount
+        #     })
 
-        # Standard Items
-        for item in quotation.items:
-            sales_invoice.append("items", {
-                "item_code": item.item_code,
-                "qty": item.qty,
-                "rate": item.rate,
-                "amount": item.amount
-            })
+        # # Standard Items
+        # for item in quotation.items:
+        #     sales_invoice.append("items", {
+        #         "item_code": item.item_code,
+        #         "qty": item.qty,
+        #         "rate": item.rate,
+        #         "amount": item.amount
+        #     })
 
-        sales_invoice.insert(ignore_permissions=True)
-        sales_invoice.submit()
+        # sales_invoice.insert(ignore_permissions=True)
+        # sales_invoice.submit()
 
         # -----------------------------
         # Update Booking Entry
@@ -574,9 +575,9 @@ def process_quotation(quotation_name, booking_entry_id):
         frappe.db.commit()
 
         return {
-            "message": f"Sales Order '{sales_order.name}' and Sales Invoice '{sales_invoice.name}' created successfully.",
+            "message": f"Sales Order '{sales_order.name}'  created successfully.",
             "sales_order_name": sales_order.name,
-            "sales_invoice_name": sales_invoice.name
+            "sales_invoice_name": ""
         }
 
     except Exception as e:

@@ -3,7 +3,7 @@ import json
 import random
 from frappe.model.document import Document
 from frappe import _
-from frappe.utils import getdate
+from frappe.utils import getdate, flt
 from frappe.utils import now_datetime, get_datetime
 from datetime import datetime
 
@@ -908,11 +908,13 @@ def delete_quotation(customer):
 
 
 @frappe.whitelist(allow_guest=True)
-def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_inclusive_tax=True, payment_entry_name=None):
+def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_inclusive_tax=True, payment_entry_name=None,  delivery_charges=None):
     try:
         if not frappe.db.exists("Quotation", quotation_name):
             return {"error": f"Quotation '{quotation_name}' does not exist."}
         quotation = frappe.get_doc("Quotation", quotation_name)
+        if not quotation.custom_rental_items:
+            return {"error": "Cannot checkout: this quotation has no items in the cart."}
 
         # If the quotation is not submitted yet, submit it.
         if quotation.docstatus == 0:
@@ -939,11 +941,26 @@ def submit_and_create_sales_order_booking(quotation_name, sales_person=None, is_
         if is_inclusive_tax:
             if sales_order.taxes:
                 for tax in sales_order.taxes:
-                    tax.included_in_print_rate = 1
+                    tax.included_in_print_rate = 0
         else:
             if sales_order.taxes:
                 for tax in sales_order.taxes:
-                    tax.included_in_print_rate = 0
+                    tax.included_in_print_rate = 1
+
+        delivery_charges = flt(delivery_charges)
+        #frappe.throw(f"Delivery Charges: {delivery_charges}")
+        if delivery_charges:
+            company_abbr = frappe.db.get_value("Company", sales_order.company, "abbr")
+            shipping_account = frappe.db.get_value("Account", f"shipping charges - {company_abbr}", "name")
+            if not shipping_account:
+                frappe.throw(f"Shipping Charge account not found for company {sales_order.company}.")
+            sales_order.append("taxes", {
+                "charge_type": "Actual",
+                "account_head": shipping_account,
+                "description": "Delivery Charges",
+                "tax_amount": delivery_charges
+            })
+
 
         # Add items from Quotation to Sales Order
         for item in quotation.custom_rental_items:
