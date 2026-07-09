@@ -63,6 +63,8 @@ function RentalCart({
   const [isInclusiveTax, setIsInclusiveTax] = useState(true);
   const [showAdvanceModal, setShowAdvanceModal] = useState(false);
   const [advancePaymentDetails, setAdvancePaymentDetails] = useState(null);
+  const [deliveryCharges, setDeliveryCharges] = useState("");
+
 
   // API Functionalities.
 
@@ -225,10 +227,10 @@ function RentalCart({
           }
           setMainCartItems([]);
 
-          // const salesOrderName = extendResponse.message.sales_order_name;
-          const salesInvoiceName = extendResponse.message.sales_invoice_name; //redirect to sales invoice
-          if (salesInvoiceName) {
-            const redirectUrl = `${VITE_PUBLIC_SALE_INVOICE_URL}/${salesInvoiceName}`;
+          const salesOrderName = extendResponse.message.sales_order_name;
+          //const salesInvoiceName = extendResponse.message.sales_invoice_name; //redirect to sales invoice
+          if (salesOrderName) {
+            const redirectUrl = `${VITE_PUBLIC_REDIRECT_URL}/${salesOrderName}`;
             window.location.href = redirectUrl;
           } else {
             addToast("Sales order name not found in the response.", "error");
@@ -248,7 +250,8 @@ function RentalCart({
             selectedSalesPerson,
             csrfToken,
             isInclusiveTax,
-            advancePaymentDetails ? advancePaymentDetails.payment_entry : null
+            advancePaymentDetails ? advancePaymentDetails.payment_entry : null,
+            deliveryCharges
           );
 
           if (submitResponse.message?.message) {
@@ -961,6 +964,9 @@ function RentalCart({
             type="text"
             className="bg-[#4B5150] p-2 h-8 rounded-lg w-full text-white text-sm"
             placeholder="Delivery Charges"
+            value={deliveryCharges}
+            onChange={(e) => setDeliveryCharges(e.target.value)}
+
           />
           <input
             type="text"
